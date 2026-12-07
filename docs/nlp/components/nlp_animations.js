@@ -89,10 +89,10 @@ export const TOPIC_ANIMATIONS = {
   "pos-ner-tagging": {
     title: "POS Grammatical Tagging & NER Span Extraction",
     steps: [
-      { label: "1. Input Sentence", nodes: ["Dr. Ada", "teaches", "at", "NDU"], active: 0, detail: "Read the raw token sequence preserving capitalization cues." },
+      { label: "1. Input Sentence", nodes: ["Dr. Ada", "teaches", "at", "Oxford"], active: 0, detail: "Read the raw token sequence preserving capitalization cues." },
       { label: "2. POS Role Assignment", nodes: ["PROPN", "VERB", "ADP", "PROPN"], active: 1, detail: "Assign each token its grammatical Part-of-Speech tag using lexical and context cues." },
-      { label: "3. Span Boundary Detection", nodes: ["[Dr. Ada]", "teaches", "at", "[NDU]"], active: 2, detail: "Group contiguous proper-noun tokens into named entity spans." },
-      { label: "4. Entity Classification", nodes: ["Dr. Ada → PER", "teaches (O)", "at (O)", "NDU → ORG ✓"], active: 3, detail: "Label each entity span (PER, ORG, LOC, DATE) for downstream information extraction." },
+      { label: "3. Span Boundary Detection", nodes: ["[Dr. Ada]", "teaches", "at", "[Oxford]"], active: 2, detail: "Group contiguous proper-noun tokens into named entity spans." },
+      { label: "4. Entity Classification", nodes: ["Dr. Ada → PER", "teaches (O)", "at (O)", "Oxford → ORG ✓"], active: 3, detail: "Label each entity span (PER, ORG, LOC, DATE) for downstream information extraction." },
     ],
   },
   "word-embeddings": {
@@ -225,9 +225,9 @@ export const TOPIC_ANIMATIONS = {
     title: "Responsible NLP: Bias Audit, PII Redaction & Guardrails",
     steps: [
       { label: "1. Bias Audit (WEAT)", nodes: ["Target Groups", "Attribute Words", "Effect Size d", "Flag Skew"], active: 0, detail: "Measure differential cosine associations in embeddings to detect social or occupational bias." },
-      { label: "2. PII Detection", nodes: ["'ada@ndu.edu.ng'", "'0803-555-0199'", "Regex + NER Scan", "Sensitive Spans"], active: 1, detail: "Identify emails, phone numbers, IDs, and personal names before logging or model calls." },
+      { label: "2. PII Detection", nodes: ["'ada@example.edu'", "'555-019-9421'", "Regex + NER Scan", "Sensitive Spans"], active: 1, detail: "Identify emails, phone numbers, IDs, and personal names before logging or model calls." },
       { label: "3. Redaction & Guardrails", nodes: ["[EMAIL]", "[PHONE]", "Block Injection", "Policy Filter"], active: 2, detail: "Mask sensitive PII spans and block prompt-injection or unsafe instruction overrides." },
-      { label: "4. Safe Output", nodes: ["Privacy Preserved", "Bias Mitigated", "CSC 402 Compliant", "Safe Delivery ✓"], active: 3, detail: "Defense-in-depth combines auditing, redaction, and guardrails for trustworthy NLP." },
+      { label: "4. Safe Output", nodes: ["Privacy Preserved", "Bias Mitigated", "Policy Compliant", "Safe Delivery ✓"], active: 3, detail: "Defense-in-depth combines auditing, redaction, and guardrails for trustworthy NLP." },
     ],
   },
 };

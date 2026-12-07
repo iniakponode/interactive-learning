@@ -1,7 +1,7 @@
 /**
  * Syllabus-aligned Knowledge Check Quizzes for all 25 No-Code NLP topics (B1-B7, I1-I10, A1-A8).
- * Aligned with NUC CCMAS (CSC 309 / CSC 335 / CSC 402), Jurafsky & Martin (3rd Ed.),
- * CMU 11-411, and Stanford CS224N.
+ * Aligned with standard university NLP curricula (Jurafsky & Martin 3rd Ed.,
+ * CMU 11-411, and Stanford CS224N).
  */
 
 export const TOPIC_QUIZZES = {
@@ -338,7 +338,7 @@ export const TOPIC_QUIZZES = {
   ],
   "predicate-logic-resolution": [
     {
-      q: "In NUC CCMAS CSC 309, how does Resolution prove that a query Q follows from a knowledge base KB?",
+      q: "In First-Order Logic reasoning, how does Resolution prove that a query Q follows from a knowledge base KB?",
       options: [
         "Convert KB and the negation of Q (¬Q) into Conjunctive Normal Form (CNF) clauses and derive the empty clause (contradiction)",
         "Compute the TF-IDF score of Q against KB",
@@ -597,7 +597,7 @@ export const TOPIC_QUIZZES = {
         "To disable HTTPS encryption",
       ],
       answer: 0,
-      explain: "Redacting PII minimizes privacy leakage and aligns with data-protection principles taught in NUC CCMAS CSC 402.",
+      explain: "Redacting PII minimizes privacy leakage and aligns with Responsible AI and data-protection principles.",
     },
   ],
 };

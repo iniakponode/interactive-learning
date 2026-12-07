@@ -238,7 +238,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <p className="font-semibold text-slate-700 dark:text-slate-300 truncate">
           Dr. Iniakpokeikiye Peter Thompson
         </p>
-        <p className="truncate">Lecturer, NDU · Hon. Research Fellow, Aberdeen</p>
+        <p className="truncate">Computer Science Educator &amp; Researcher</p>
         <a
           href="https://iniakpothompson.com"
           target="_blank"
