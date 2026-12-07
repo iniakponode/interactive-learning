@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Database, Play, Search, Table2 } from 'lucide-react';
 import { SYLLABUS_WEEKS } from '../../data/syllabus';
 import { ConceptCard, LabCheckItem, QuizQuestion } from '../../types/course';
@@ -192,6 +192,21 @@ export const Week09DatabaseSql: React.FC<{
 
   const [normIdx, setNormIdx] = useState(2);
   const [tableRows, setTableRows] = useState(100000);
+  const [raceTick, setRaceTick] = useState(100);
+  const [racingDb, setRacingDb] = useState(false);
+
+  useEffect(() => {
+    if (!racingDb) return;
+    if (raceTick >= 100) {
+      setRacingDb(false);
+      return;
+    }
+    const t = setTimeout(() => setRaceTick((v) => Math.min(100, v + 5)), 65);
+    return () => clearTimeout(t);
+  }, [racingDb, raceTick]);
+
+  const btreePct = Math.min(100, raceTick * 8);
+  const scanPct = raceTick;
   const [sqlCode, setSqlCode] = useState(STARTER_SQL);
   const [results, setResults] = useState<SqlResultSet[]>([]);
   const [sqlError, setSqlError] = useState<string | null>(null);
@@ -294,14 +309,48 @@ export const Week09DatabaseSql: React.FC<{
 
       {/* B-Tree Index vs Full Table Scan Visualizer */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
-        <div>
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Search className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-            B-Tree Index Lookup O(log N) vs. Full Table Scan O(N)
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-            Slide the table size from 1,000 to 1,000,000 rows to see why indexing is crucial for web scalability.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Search className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+              B-Tree Index Lookup O(log N) vs. Full Table Scan O(N)
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+              Slide the table size and click &quot;Race Lookups&quot; to watch a B-Tree index finish instantly vs. a linear scan.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setRaceTick(0);
+              setRacingDb(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 cursor-pointer"
+          >
+            <Play className="w-3.5 h-3.5" />
+            Race Lookups
+          </button>
+        </div>
+
+        <div className="space-y-2 text-xs font-mono">
+          <div>
+            <div className="flex justify-between mb-1">
+              <span className="text-emerald-600 dark:text-emerald-400 font-bold">B-Tree Index ({btreeSteps} hops)</span>
+              <span>{btreePct}%</span>
+            </div>
+            <div className="w-full h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div className="h-full bg-emerald-500 transition-all duration-100" style={{ width: `${btreePct}%` }} />
+            </div>
+          </div>
+          <div>
+            <div className="flex justify-between mb-1">
+              <span className="text-rose-600 dark:text-rose-400 font-bold">Full Table Scan ({tableRows.toLocaleString()} rows)</span>
+              <span>{scanPct}%</span>
+            </div>
+            <div className="w-full h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div className="h-full bg-rose-500 transition-all duration-100" style={{ width: `${scanPct}%` }} />
+            </div>
+          </div>
         </div>
 
         <div>

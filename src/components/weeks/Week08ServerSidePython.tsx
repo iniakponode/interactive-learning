@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Boxes, Loader2, Play, ServerCog, Workflow } from 'lucide-react';
 import { SYLLABUS_WEEKS } from '../../data/syllabus';
 import { ConceptCard, LabCheckItem, QuizQuestion } from '../../types/course';
@@ -168,7 +168,18 @@ export const Week08ServerSidePython: React.FC<{
   const { state, recordQuizResult } = useProgress();
 
   const [stageIdx, setStageIdx] = useState(0);
+  const [stagePlaying, setStagePlaying] = useState(false);
   const [archView, setArchView] = useState<'monolith' | 'micro'>('monolith');
+
+  useEffect(() => {
+    if (!stagePlaying) return;
+    if (stageIdx >= PIPELINE_STAGES.length - 1) {
+      setStagePlaying(false);
+      return;
+    }
+    const t = setTimeout(() => setStageIdx((s) => s + 1), 650);
+    return () => clearTimeout(t);
+  }, [stagePlaying, stageIdx]);
   const [pyCode, setPyCode] = useState(STARTER_PYTHON);
   const [running, setRunning] = useState(false);
   const [output, setOutput] = useState<string>('');
@@ -223,14 +234,34 @@ export const Week08ServerSidePython: React.FC<{
   const visualizer = (
     <div className="space-y-5">
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
-        <div>
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Workflow className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-            Server-Side Request Lifecycle (Layered Architecture)
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-            Click each stage to trace how a web server processes a form submission safely.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Workflow className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+              Server-Side Request Lifecycle (Layered Architecture)
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+              Animate or click each stage to trace how a web server processes a form submission safely.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setStageIdx(0);
+              setStagePlaying(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 cursor-pointer"
+          >
+            <Play className="w-3.5 h-3.5" />
+            Animate Request
+          </button>
+        </div>
+
+        <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+          <div
+            className="h-full bg-indigo-600 transition-all duration-300"
+            style={{ width: `${((stageIdx + 1) / PIPELINE_STAGES.length) * 100}%` }}
+          />
         </div>
 
         <div className="grid sm:grid-cols-5 gap-2">

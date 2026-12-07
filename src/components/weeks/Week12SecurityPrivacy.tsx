@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { KeyRound, ShieldCheck, ShieldOff } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { KeyRound, Play, ShieldCheck, ShieldOff } from 'lucide-react';
 import { SYLLABUS_WEEKS } from '../../data/syllabus';
 import { ConceptCard, LabCheckItem, QuizQuestion } from '../../types/course';
 import { LessonLayout } from '../common/LessonLayout';
@@ -124,6 +124,17 @@ export const Week12SecurityPrivacy: React.FC<{
   const { state, recordQuizResult } = useProgress();
 
   const [oauthIdx, setOauthIdx] = useState(0);
+  const [oauthAuto, setOauthAuto] = useState(false);
+
+  useEffect(() => {
+    if (!oauthAuto) return;
+    if (oauthIdx >= OAUTH_STEPS.length - 1) {
+      setOauthAuto(false);
+      return;
+    }
+    const t = setTimeout(() => setOauthIdx((i) => i + 1), 850);
+    return () => clearTimeout(t);
+  }, [oauthAuto, oauthIdx]);
 
   // Synthetic Security Audit Lab toggles
   const [sqliInput, setSqliInput] = useState("' OR '1'='1");
@@ -177,11 +188,25 @@ export const Week12SecurityPrivacy: React.FC<{
           Animated OAuth 2.0 / OIDC (PKCE) Sequence Diagram
         </h2>
         <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setOauthIdx(0);
+              setOauthAuto(true);
+            }}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 cursor-pointer"
+          >
+            <Play className="w-3 h-3" />
+            Auto-Play
+          </button>
           {OAUTH_STEPS.map((st, idx) => (
             <button
               key={st.step}
               type="button"
-              onClick={() => setOauthIdx(idx)}
+              onClick={() => {
+                setOauthAuto(false);
+                setOauthIdx(idx);
+              }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
                 oauthIdx === idx
                   ? 'bg-indigo-600 text-white'
@@ -209,16 +234,16 @@ export const Week12SecurityPrivacy: React.FC<{
           <line x1="610" y1="38" x2="610" y2="175" stroke="#475569" strokeWidth="2" strokeDasharray="4 4" />
 
           <line x1="90" y1="62" x2="605" y2="62" stroke={oauthIdx === 0 ? '#818cf8' : '#334155'} strokeWidth={oauthIdx === 0 ? 3.5 : 2} className={oauthIdx === 0 ? 'animate-packet-flow' : ''} />
-          <text x="350" y="56" textAnchor="middle" fill={oauthIdx === 0 ? '#c7d2fe' : '#64748b'} fontSize="10" fontWeight="600">1. Redirect to SSO + PKCE Challenge</text>
+          <text x="350" y="56" textAnchor="middle" fill={oauthIdx === 0 ? '#c7d2fe' : '#64748b'} fontSize="10" fontWeight="600">1. Redirect to SSO + PKCE Challenge ▶</text>
 
           <line x1="90" y1="94" x2="605" y2="94" stroke={oauthIdx === 1 ? '#34d399' : '#334155'} strokeWidth={oauthIdx === 1 ? 3.5 : 2} className={oauthIdx === 1 ? 'animate-packet-flow' : ''} />
-          <text x="350" y="88" textAnchor="middle" fill={oauthIdx === 1 ? '#6ee7b7' : '#64748b'} fontSize="10" fontWeight="600">2. User Authenticates + MFA Directly at IdP</text>
+          <text x="350" y="88" textAnchor="middle" fill={oauthIdx === 1 ? '#6ee7b7' : '#64748b'} fontSize="10" fontWeight="600">2. User Authenticates + MFA Directly at IdP ▶</text>
 
-          <line x1="610" y1="126" x2="355" y2="126" stroke={oauthIdx === 2 ? '#fbbf24' : '#334155'} strokeWidth={oauthIdx === 2 ? 3.5 : 2} className={oauthIdx === 2 ? 'animate-packet-flow' : ''} />
-          <text x="482" y="120" textAnchor="middle" fill={oauthIdx === 2 ? '#fcd34d' : '#64748b'} fontSize="10" fontWeight="600">3. Short-Lived Auth Code</text>
+          <line x1="610" y1="126" x2="355" y2="126" stroke={oauthIdx === 2 ? '#fbbf24' : '#334155'} strokeWidth={oauthIdx === 2 ? 3.5 : 2} className={oauthIdx === 2 ? 'animate-packet-flow-reverse' : ''} />
+          <text x="482" y="120" textAnchor="middle" fill={oauthIdx === 2 ? '#fcd34d' : '#64748b'} fontSize="10" fontWeight="600">◀ 3. Short-Lived Auth Code</text>
 
           <line x1="350" y1="158" x2="605" y2="158" stroke={oauthIdx === 3 ? '#10b981' : '#334155'} strokeWidth={oauthIdx === 3 ? 3.5 : 2} className={oauthIdx === 3 ? 'animate-packet-flow' : ''} />
-          <text x="482" y="152" textAnchor="middle" fill={oauthIdx === 3 ? '#34d399' : '#64748b'} fontSize="10" fontWeight="600">4. Back-Channel Token Exchange (JWT + Access Token)</text>
+          <text x="482" y="152" textAnchor="middle" fill={oauthIdx === 3 ? '#34d399' : '#64748b'} fontSize="10" fontWeight="600">4. Back-Channel Token Exchange (JWT + Access Token) ↔</text>
         </svg>
         <p className="text-xs text-slate-300 mt-2 text-center">
           <strong className="text-emerald-400">{OAUTH_STEPS[oauthIdx].step}:</strong> {OAUTH_STEPS[oauthIdx].detail}

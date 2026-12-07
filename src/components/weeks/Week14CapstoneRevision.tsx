@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Layers } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Layers, Play } from 'lucide-react';
 import { SYLLABUS_WEEKS } from '../../data/syllabus';
 import { ConceptCard } from '../../types/course';
 import { LessonLayout } from '../common/LessonLayout';
@@ -55,17 +55,47 @@ export const Week14CapstoneRevision: React.FC<{
 }> = ({ onNavigateWeek }) => {
   const meta = SYLLABUS_WEEKS[13];
   const [stageIdx, setStageIdx] = useState(0);
+  const [tourPlaying, setTourPlaying] = useState(false);
+
+  useEffect(() => {
+    if (!tourPlaying) return;
+    if (stageIdx >= TRACE_STAGES.length - 1) {
+      setTourPlaying(false);
+      return;
+    }
+    const t = setTimeout(() => setStageIdx((s) => s + 1), 850);
+    return () => clearTimeout(t);
+  }, [tourPlaying, stageIdx]);
 
   const visualizer = (
     <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
-      <div>
-        <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <Layers className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-          Interactive End-to-End Request Trace Across All 14 Weeks
-        </h2>
-        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-          Click any stage below to see how every week of CSC 817 connects in a single real-world transaction.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Layers className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+            Interactive End-to-End Request Trace Across All 14 Weeks
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+            Animate or click any stage below to see how every week of CSC 817 connects in a single real-world transaction.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setStageIdx(0);
+            setTourPlaying(true);
+          }}
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 cursor-pointer"
+        >
+          <Play className="w-3.5 h-3.5" />
+          Auto-Play Tour
+        </button>
+      </div>
+      <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+        <div
+          className="h-full bg-indigo-600 transition-all duration-300"
+          style={{ width: `${((stageIdx + 1) / TRACE_STAGES.length) * 100}%` }}
+        />
       </div>
 
       <div className="grid sm:grid-cols-5 gap-2">

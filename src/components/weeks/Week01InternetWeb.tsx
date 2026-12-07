@@ -363,12 +363,12 @@ export const Week01InternetWeb: React.FC<{
         </div>
 
         <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-950 p-4">
-          <svg viewBox="0 0 800 180" className="w-full min-w-[640px] h-44">
+          <svg viewBox="0 0 800 185" className="w-full min-w-[640px] h-44">
             <line
               x1="60"
-              y1="82"
+              y1="86"
               x2="735"
-              y2="82"
+              y2="86"
               stroke="#334155"
               strokeWidth="4"
               strokeLinecap="round"
@@ -376,26 +376,50 @@ export const Week01InternetWeb: React.FC<{
             {animStep >= 0 && (
               <line
                 x1="60"
-                y1="82"
+                y1="86"
                 x2="735"
-                y2="82"
+                y2="86"
                 stroke={isReturnTrip ? '#10b981' : '#6366f1'}
                 strokeWidth="4"
-                className="animate-packet-flow"
+                className={isReturnTrip ? 'animate-packet-flow-reverse' : 'animate-packet-flow'}
               />
+            )}
+
+            {/* Smoothly gliding packet orb */}
+            {activeHopIndex >= 0 && (
+              <g
+                style={{
+                  transform: `translate(${HOPS[activeHopIndex].x}px, 50px)`,
+                  transition: 'transform 360ms cubic-bezier(0.4, 0, 0.2, 1)',
+                }}
+              >
+                <rect
+                  x="-26"
+                  y="-12"
+                  width="52"
+                  height="20"
+                  rx="6"
+                  fill={isReturnTrip ? '#10b981' : '#6366f1'}
+                  stroke="#ffffff"
+                  strokeWidth="1.5"
+                />
+                <text y="2" textAnchor="middle" fill="#fff" fontSize="9" fontWeight="800">
+                  {isReturnTrip ? '◀ 200 OK' : 'GET ▶'}
+                </text>
+              </g>
             )}
 
             {HOPS.map((hop, idx) => {
               const isActive = activeHopIndex === idx;
               return (
-                <g key={hop.id} transform={`translate(${hop.x}, 82)`}>
+                <g key={hop.id} transform={`translate(${hop.x}, 86)`}>
                   {isActive && (
                     <circle
                       r="28"
                       fill="none"
                       stroke={isReturnTrip ? '#34d399' : '#818cf8'}
                       strokeWidth="3"
-                      opacity="0.7"
+                      opacity="0.75"
                     />
                   )}
                   <circle
@@ -425,7 +449,7 @@ export const Week01InternetWeb: React.FC<{
 
             <text
               x="400"
-              y="24"
+              y="22"
               textAnchor="middle"
               fill={isReturnTrip ? '#6ee7b7' : '#a5b4fc'}
               fontSize="12"

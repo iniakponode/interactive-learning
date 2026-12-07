@@ -142,7 +142,8 @@ export const Week03StandardsDnsDiagnostics: React.FC<{
     'Scenario: "portal.campus.local" is failing to load! Diagnose DNS & HTTP and fix it.',
   ]);
 
-  const maxSteps = cachedMode ? 2 : 5;
+  const forwardHops = cachedMode ? 2 : 5;
+  const maxSteps = forwardHops * 2 - 1;
 
   useEffect(() => {
     if (!dnsPlaying) return;
@@ -150,9 +151,17 @@ export const Week03StandardsDnsDiagnostics: React.FC<{
       setDnsPlaying(false);
       return;
     }
-    const t = setTimeout(() => setDnsStep((s) => s + 1), 500);
+    const t = setTimeout(() => setDnsStep((s) => s + 1), 420);
     return () => clearTimeout(t);
   }, [dnsPlaying, dnsStep, maxSteps]);
+
+  const dnsReturning = dnsStep >= forwardHops;
+  const activeDnsNode =
+    dnsStep < 0
+      ? -1
+      : dnsStep < forwardHops
+      ? dnsStep
+      : forwardHops * 2 - 2 - dnsStep;
 
   const runDnsAnim = (isCached: boolean) => {
     setCachedMode(isCached);
@@ -316,24 +325,55 @@ export const Week03StandardsDnsDiagnostics: React.FC<{
         </div>
 
         <div className="overflow-x-auto rounded-xl bg-slate-950 p-4">
-          <svg viewBox="0 0 810 165" className="w-full min-w-[620px] h-40">
+          <svg viewBox="0 0 810 180" className="w-full min-w-[620px] h-44">
             <line
               x1="75"
-              y1="82"
+              y1="90"
               x2={cachedMode ? 245 : 735}
-              y2="82"
-              stroke={dnsStep >= 0 ? (cachedMode ? '#10b981' : '#6366f1') : '#334155'}
+              y2="90"
+              stroke={dnsStep >= 0 ? (dnsReturning || cachedMode ? '#10b981' : '#6366f1') : '#334155'}
               strokeWidth="4"
-              className={dnsStep >= 0 ? 'animate-packet-flow' : ''}
+              className={dnsStep >= 0 ? (dnsReturning ? 'animate-packet-flow-reverse' : 'animate-packet-flow') : ''}
             />
+            {activeDnsNode >= 0 && (
+              <g
+                style={{
+                  transform: `translate(${DNS_NODES[activeDnsNode].x}px, 52px)`,
+                  transition: 'transform 360ms cubic-bezier(0.4, 0, 0.2, 1)',
+                }}
+              >
+                <rect
+                  x="-32"
+                  y="-11"
+                  width="64"
+                  height="20"
+                  rx="6"
+                  fill={dnsReturning ? '#10b981' : '#4f46e5'}
+                  stroke="#ffffff"
+                  strokeWidth="1.5"
+                />
+                <text y="2" textAnchor="middle" fill="#fff" fontSize="9" fontWeight="800">
+                  {dnsReturning ? '◀ A Record' : 'Query ▶'}
+                </text>
+              </g>
+            )}
             {DNS_NODES.map((node, idx) => {
               const dimmed = cachedMode && idx > 1;
-              const active = dnsStep === idx;
+              const active = activeDnsNode === idx;
               return (
-                <g key={node.id} transform={`translate(${node.x}, 82)`} opacity={dimmed ? 0.3 : 1}>
+                <g key={node.id} transform={`translate(${node.x}, 90)`} opacity={dimmed ? 0.3 : 1}>
+                  {active && (
+                    <circle
+                      r="30"
+                      fill="none"
+                      stroke={dnsReturning || cachedMode ? '#34d399' : '#818cf8'}
+                      strokeWidth="2.5"
+                      opacity="0.7"
+                    />
+                  )}
                   <circle
                     r="22"
-                    fill={active ? (cachedMode ? '#10b981' : '#4f46e5') : '#1e293b'}
+                    fill={active ? (dnsReturning || cachedMode ? '#10b981' : '#4f46e5') : '#1e293b'}
                     stroke={active ? '#ffffff' : '#475569'}
                     strokeWidth="2.5"
                   />
@@ -351,17 +391,19 @@ export const Week03StandardsDnsDiagnostics: React.FC<{
             })}
             <text
               x="405"
-              y="24"
+              y="22"
               textAnchor="middle"
-              fill={cachedMode ? '#6ee7b7' : '#a5b4fc'}
+              fill={dnsReturning || cachedMode ? '#6ee7b7' : '#a5b4fc'}
               fontSize="12"
               fontWeight="600"
             >
               {dnsStep < 0
-                ? 'Choose Uncached or Cached Lookup above to animate DNS resolution'
+                ? 'Choose Uncached or Cached Lookup above to animate round-trip DNS resolution'
                 : cachedMode
                 ? 'Cache HIT! Local Resolver returns 196.46.245.10 in 2 ms without contacting Root/TLD.'
-                : `Step ${dnsStep + 1}/5: Querying ${DNS_NODES[dnsStep]?.label}...`}
+                : dnsReturning
+                ? `Returning A Record (196.46.245.10) via ${DNS_NODES[activeDnsNode]?.label} (Total: ~142 ms)`
+                : `Forward Query: Asking ${DNS_NODES[activeDnsNode]?.label}...`}
             </text>
           </svg>
         </div>

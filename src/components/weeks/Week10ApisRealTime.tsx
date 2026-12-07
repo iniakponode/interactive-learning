@@ -176,6 +176,7 @@ export const Week10ApisRealTime: React.FC<{
   const [apiOut, setApiOut] = useState('');
   const [apiErr, setApiErr] = useState('');
   const [apiPassed, setApiPassed] = useState(false);
+  const [rtMode, setRtMode] = useState<'polling' | 'sse' | 'ws'>('sse');
   const [events, setEvents] = useState<{ id: number; time: string; msg: string }[]>([]);
 
   const pushSseEvent = (msg: string) => {
@@ -227,6 +228,76 @@ export const Week10ApisRealTime: React.FC<{
 
   const visualizer = (
     <div className="space-y-5">
+      {/* Animated Real-Time Transport Visualizer */}
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Radio className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+              Animated Real-Time Communication: Polling vs. SSE vs. WebSockets
+            </h2>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              Switch modes to compare packet directions and connection efficiency.
+            </p>
+          </div>
+          <div className="flex gap-1.5">
+            {([
+              { id: 'polling', label: 'HTTP Polling' },
+              { id: 'sse', label: 'Server-Sent Events' },
+              { id: 'ws', label: 'WebSockets (2-Way)' },
+            ] as const).map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setRtMode(m.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                  rtMode === m.id
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="overflow-x-auto rounded-xl bg-slate-950 p-4">
+          <svg viewBox="0 0 680 125" className="w-full min-w-[500px] h-32">
+            <rect x="25" y="38" width="120" height="48" rx="10" fill="#4f46e5" />
+            <text x="85" y="66" textAnchor="middle" fill="#fff" fontSize="12" fontWeight="700">Browser Client</text>
+
+            <rect x="535" y="38" width="120" height="48" rx="10" fill="#059669" />
+            <text x="595" y="66" textAnchor="middle" fill="#fff" fontSize="12" fontWeight="700">API Server</text>
+
+            {rtMode === 'polling' && (
+              <>
+                <line x1="150" y1="50" x2="530" y2="50" stroke="#fbbf24" strokeWidth="3" className="animate-packet-flow" />
+                <text x="340" y="42" textAnchor="middle" fill="#fcd34d" fontSize="10" fontWeight="600">Repeated GET /updates? (Every 2s — High Overhead) ▶</text>
+                <line x1="530" y1="74" x2="150" y2="74" stroke="#94a3b8" strokeWidth="2.5" className="animate-packet-flow-reverse" />
+                <text x="340" y="92" textAnchor="middle" fill="#cbd5e1" fontSize="10">◀ 200 OK (Usually Empty)</text>
+              </>
+            )}
+            {rtMode === 'sse' && (
+              <>
+                <line x1="150" y1="48" x2="530" y2="48" stroke="#64748b" strokeWidth="2" />
+                <text x="340" y="40" textAnchor="middle" fill="#94a3b8" fontSize="10">1× HTTP GET /events (Keep-Alive Stream Opened) ▶</text>
+                <line x1="530" y1="74" x2="150" y2="74" stroke="#10b981" strokeWidth="4" className="animate-packet-flow-reverse" />
+                <text x="340" y="94" textAnchor="middle" fill="#6ee7b7" fontSize="11" fontWeight="700">◀ Instant 1-Way Server Push Events (text/event-stream)</text>
+              </>
+            )}
+            {rtMode === 'ws' && (
+              <>
+                <line x1="150" y1="50" x2="530" y2="50" stroke="#818cf8" strokeWidth="3.5" className="animate-packet-flow" />
+                <text x="340" y="41" textAnchor="middle" fill="#c7d2fe" fontSize="10" fontWeight="700">Client Frames (Chat / Cursor Moves) ▶</text>
+                <line x1="530" y1="74" x2="150" y2="74" stroke="#34d399" strokeWidth="3.5" className="animate-packet-flow-reverse" />
+                <text x="340" y="94" textAnchor="middle" fill="#6ee7b7" fontSize="10" fontWeight="700">◀ Server Frames (Full-Duplex Bidirectional TCP)</text>
+              </>
+            )}
+          </svg>
+        </div>
+      </div>
+
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
         <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
           <Radio className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />

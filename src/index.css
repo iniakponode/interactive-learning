@@ -17,19 +17,38 @@
   100% { stroke-dashoffset: 0; }
 }
 
+@keyframes packet-flow-reverse {
+  0% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: 24; }
+}
+
 .animate-packet-flow {
   stroke-dasharray: 6 6;
-  animation: packet-flow 0.9s linear infinite;
+  animation: packet-flow 0.75s linear infinite;
+}
+
+.animate-packet-flow-reverse {
+  stroke-dasharray: 6 6;
+  animation: packet-flow-reverse 0.75s linear infinite;
 }
 
 @keyframes pulse-ring {
-  0% { transform: scale(0.95); opacity: 0.7; }
-  70% { transform: scale(1.15); opacity: 0; }
-  100% { transform: scale(1.15); opacity: 0; }
+  0% { transform: scale(0.95); opacity: 0.75; }
+  70% { transform: scale(1.22); opacity: 0; }
+  100% { transform: scale(1.22); opacity: 0; }
 }
 
 .animate-pulse-ring {
-  animation: pulse-ring 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  animation: pulse-ring 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes slide-stream {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-slide-stream {
+  animation: slide-stream 8s linear infinite;
 }
 
 /* Clean custom scrollbars */

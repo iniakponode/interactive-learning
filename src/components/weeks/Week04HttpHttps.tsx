@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link2, Lock, Play, Send, Zap } from 'lucide-react';
 import { SYLLABUS_WEEKS } from '../../data/syllabus';
 import { ConceptCard, LabCheckItem, QuizQuestion } from '../../types/course';
@@ -131,8 +131,39 @@ export const Week04HttpHttps: React.FC<{
 
   // Visualizer state
   const [packetLoss, setPacketLoss] = useState(true);
+  const [raceTick, setRaceTick] = useState(100);
+  const [racing, setRacing] = useState(false);
   const [tlsStep, setTlsStep] = useState(0);
+  const [tlsAutoPlaying, setTlsAutoPlaying] = useState(false);
   const [sampleUrl, setSampleUrl] = useState('https://portal.campus.edu:8443/api/courses?sem=2#top');
+
+  useEffect(() => {
+    if (!racing) return;
+    if (raceTick >= 100) {
+      setRacing(false);
+      return;
+    }
+    const t = setTimeout(() => setRaceTick((v) => Math.min(100, v + 5)), 70);
+    return () => clearTimeout(t);
+  }, [racing, raceTick]);
+
+  useEffect(() => {
+    if (!tlsAutoPlaying) return;
+    if (tlsStep >= 2) {
+      setTlsAutoPlaying(false);
+      setInspectedTls(true);
+      return;
+    }
+    const t = setTimeout(() => setTlsStep((s) => s + 1), 900);
+    return () => clearTimeout(t);
+  }, [tlsAutoPlaying, tlsStep]);
+
+  const h1Pct = Math.min(100, Math.round(raceTick * (packetLoss ? 0.65 : 0.78)));
+  const h2Pct =
+    packetLoss && raceTick > 35 && raceTick < 70
+      ? 35 // TCP Head-of-Line freeze!
+      : Math.min(100, Math.round(raceTick * (packetLoss ? 0.92 : 1.15)));
+  const h3Pct = Math.min(100, Math.round(raceTick * (packetLoss ? 1.25 : 1.35)));
 
   // HTTP Lab Playground state
   const [method, setMethod] = useState<'GET' | 'POST' | 'PUT' | 'DELETE'>('GET');
@@ -287,66 +318,73 @@ export const Week04HttpHttps: React.FC<{
               Toggle packet loss to see why QUIC (HTTP/3) outperforms HTTP/2 on lossy mobile networks.
             </p>
           </div>
-          <label className="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={packetLoss}
-              onChange={(e) => setPacketLoss(e.target.checked)}
-              className="accent-rose-600"
-            />
-            Simulate 1 Dropped Packet on Stream A
-          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={packetLoss}
+                onChange={(e) => setPacketLoss(e.target.checked)}
+                className="accent-rose-600"
+              />
+              Simulate 1 Dropped Packet
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                setRaceTick(0);
+                setRacing(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 cursor-pointer"
+            >
+              <Play className="w-3.5 h-3.5" />
+              Run Live Race
+            </button>
+          </div>
         </div>
 
         <div className="space-y-3 text-xs font-mono">
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-            <div className="flex justify-between mb-1.5">
-              <span className="font-bold text-slate-800 dark:text-slate-200">HTTP/1.1 (Sequential per TCP connection)</span>
-              <span className="text-rose-600 dark:text-rose-400 font-bold">{packetLoss ? '620 ms' : '480 ms'}</span>
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+            <div className="flex justify-between">
+              <span className="font-bold text-slate-800 dark:text-slate-200">HTTP/1.1 (Sequential Queue)</span>
+              <span className="text-rose-600 dark:text-rose-400 font-bold">{h1Pct}% ({packetLoss ? '620 ms' : '480 ms'})</span>
             </div>
-            <div className="flex gap-1 h-6">
-              <div className="w-1/4 bg-indigo-500 text-white rounded flex items-center justify-center">HTML</div>
-              <div className="w-1/4 bg-sky-500 text-white rounded flex items-center justify-center">CSS</div>
-              <div className="w-1/4 bg-amber-500 text-white rounded flex items-center justify-center">JS</div>
-              <div className="w-1/4 bg-emerald-500 text-white rounded flex items-center justify-center">IMG</div>
+            <div className="w-full h-5 rounded-lg bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div className="h-full bg-indigo-500 transition-all duration-100 flex items-center px-2 text-[10px] text-white font-bold" style={{ width: `${h1Pct}%` }}>
+                {h1Pct > 20 ? 'HTML → CSS → JS → IMG' : ''}
+              </div>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-            <div className="flex justify-between mb-1.5">
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+            <div className="flex justify-between">
               <span className="font-bold text-slate-800 dark:text-slate-200">HTTP/2 (Multiplexed over 1 TCP Pipe)</span>
-              <span className={packetLoss ? 'text-amber-600 dark:text-amber-400 font-bold' : 'text-emerald-600 font-bold'}>
-                {packetLoss ? '390 ms (ALL streams stalled by TCP loss!)' : '210 ms'}
+              <span className={packetLoss && h2Pct === 35 ? 'text-rose-500 font-bold' : 'text-amber-600 dark:text-amber-400 font-bold'}>
+                {packetLoss && h2Pct === 35 ? 'STALLED (TCP HoL Block!)' : `${h2Pct}% (${packetLoss ? '390 ms' : '210 ms'})`}
               </span>
             </div>
-            <div className="grid grid-cols-4 gap-1 h-6">
-              <div className="bg-indigo-500 text-white rounded flex items-center justify-center">HTML</div>
-              <div className={`${packetLoss ? 'bg-rose-500' : 'bg-sky-500'} text-white rounded flex items-center justify-center`}>
-                {packetLoss ? 'TCP Stall!' : 'CSS'}
-              </div>
-              <div className={`${packetLoss ? 'bg-rose-400/70' : 'bg-amber-500'} text-white rounded flex items-center justify-center`}>
-                {packetLoss ? 'Blocked' : 'JS'}
-              </div>
-              <div className={`${packetLoss ? 'bg-rose-400/70' : 'bg-emerald-500'} text-white rounded flex items-center justify-center`}>
-                {packetLoss ? 'Blocked' : 'IMG'}
+            <div className="w-full h-5 rounded-lg bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div
+                className={`h-full transition-all duration-100 flex items-center px-2 text-[10px] text-white font-bold ${
+                  packetLoss && h2Pct === 35 ? 'bg-rose-500' : 'bg-amber-500'
+                }`}
+                style={{ width: `${h2Pct}%` }}
+              >
+                {packetLoss && h2Pct === 35 ? 'Paused on lost TCP packet' : h2Pct > 20 ? 'Multiplexed TCP Streams' : ''}
               </div>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900">
-            <div className="flex justify-between mb-1.5">
+          <div className="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900 space-y-2">
+            <div className="flex justify-between">
               <span className="font-bold text-emerald-900 dark:text-emerald-200">HTTP/3 (Independent QUIC Streams over UDP)</span>
               <span className="text-emerald-700 dark:text-emerald-300 font-bold">
-                {packetLoss ? '240 ms (Other streams keep flowing!)' : '185 ms'}
+                {h3Pct}% ({packetLoss ? '240 ms — Winner!' : '185 ms — Winner!'})
               </span>
             </div>
-            <div className="grid grid-cols-4 gap-1 h-6">
-              <div className="bg-indigo-600 text-white rounded flex items-center justify-center">HTML ✓</div>
-              <div className={`${packetLoss ? 'bg-amber-500' : 'bg-sky-600'} text-white rounded flex items-center justify-center`}>
-                {packetLoss ? 'CSS retry' : 'CSS ✓'}
+            <div className="w-full h-5 rounded-lg bg-emerald-100 dark:bg-slate-800 overflow-hidden">
+              <div className="h-full bg-emerald-600 transition-all duration-100 flex items-center px-2 text-[10px] text-white font-bold" style={{ width: `${h3Pct}%` }}>
+                {h3Pct > 20 ? 'Independent QUIC Streams (No Stall ✓)' : ''}
               </div>
-              <div className="bg-emerald-600 text-white rounded flex items-center justify-center">JS ✓</div>
-              <div className="bg-emerald-600 text-white rounded flex items-center justify-center">IMG ✓</div>
             </div>
           </div>
         </div>
@@ -359,12 +397,24 @@ export const Week04HttpHttps: React.FC<{
             <Lock className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             Animated TLS 1.3 1-RTT Handshake Sequence Diagram
           </h2>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setTlsStep(0);
+                setTlsAutoPlaying(true);
+              }}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 cursor-pointer"
+            >
+              <Play className="w-3 h-3" />
+              Auto-Play
+            </button>
             {TLS_STEPS.map((s, idx) => (
               <button
                 key={s.step}
                 type="button"
                 onClick={() => {
+                  setTlsAutoPlaying(false);
                   setTlsStep(idx);
                   if (idx === 2) setInspectedTls(true);
                 }}
@@ -400,7 +450,7 @@ export const Week04HttpHttps: React.FC<{
               className={tlsStep === 0 ? 'animate-packet-flow' : ''}
             />
             <text x="340" y="62" textAnchor="middle" fill={tlsStep === 0 ? '#c7d2fe' : '#64748b'} fontSize="11" fontWeight="600">
-              1. ClientHello + Ephemeral KeyShare (ECDHE)
+              1. ClientHello + Ephemeral KeyShare (ECDHE) ▶
             </text>
 
             <line
@@ -410,10 +460,10 @@ export const Week04HttpHttps: React.FC<{
               y2="118"
               stroke={tlsStep >= 1 ? '#34d399' : '#334155'}
               strokeWidth={tlsStep === 1 ? 3.5 : 2}
-              className={tlsStep === 1 ? 'animate-packet-flow' : ''}
+              className={tlsStep === 1 ? 'animate-packet-flow-reverse' : ''}
             />
             <text x="340" y="102" textAnchor="middle" fill={tlsStep === 1 ? '#6ee7b7' : '#64748b'} fontSize="11" fontWeight="600">
-              2. ServerHello + KeyShare + X.509 Certificate + Finished
+              ◀ 2. ServerHello + KeyShare + X.509 Certificate + Finished
             </text>
 
             <line

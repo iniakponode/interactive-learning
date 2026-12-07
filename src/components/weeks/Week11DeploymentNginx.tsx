@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Container, Network, Play, Server, ShieldAlert } from 'lucide-react';
 import { SYLLABUS_WEEKS } from '../../data/syllabus';
 import { ConceptCard, LabCheckItem, QuizQuestion } from '../../types/course';
@@ -138,6 +138,17 @@ export const Week11DeploymentNginx: React.FC<{
   const { state, recordQuizResult } = useProgress();
 
   const [cicdIdx, setCicdIdx] = useState(0);
+  const [cicdPlaying, setCicdPlaying] = useState(false);
+
+  useEffect(() => {
+    if (!cicdPlaying) return;
+    if (cicdIdx >= CICD_STAGES.length - 1) {
+      setCicdPlaying(false);
+      return;
+    }
+    const t = setTimeout(() => setCicdIdx((i) => i + 1), 700);
+    return () => clearTimeout(t);
+  }, [cicdPlaying, cicdIdx]);
   const [nginxConf, setNginxConf] = useState(STARTER_NGINX);
   const [envPerm, setEnvPerm] = useState('644');
   const [testedHealth, setTestedHealth] = useState(false);
@@ -209,10 +220,29 @@ export const Week11DeploymentNginx: React.FC<{
 
       {/* CI/CD Pipeline */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
-        <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <Container className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-          CI/CD Deployment &amp; Zero-Downtime Rollback Pipeline
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Container className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+            CI/CD Deployment &amp; Zero-Downtime Rollback Pipeline
+          </h2>
+          <button
+            type="button"
+            onClick={() => {
+              setCicdIdx(0);
+              setCicdPlaying(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 cursor-pointer"
+          >
+            <Play className="w-3.5 h-3.5" />
+            Animate Deploy &amp; Rollback
+          </button>
+        </div>
+        <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+          <div
+            className={`h-full transition-all duration-300 ${cicdIdx === 4 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+            style={{ width: `${((cicdIdx + 1) / CICD_STAGES.length) * 100}%` }}
+          />
+        </div>
         <div className="grid sm:grid-cols-5 gap-2">
           {CICD_STAGES.map((st, idx) => (
             <button

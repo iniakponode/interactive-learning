@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Code2, Cpu, Play } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Code2, Cpu, Pause, Play, RefreshCw } from 'lucide-react';
 import { SYLLABUS_WEEKS } from '../../data/syllabus';
 import { ConceptCard, LabCheckItem, QuizQuestion } from '../../types/course';
 import { LessonLayout } from '../common/LessonLayout';
@@ -184,9 +184,18 @@ export const Week07JavaScriptAsync: React.FC<{
   const { state, recordQuizResult } = useProgress();
 
   const [loopStep, setLoopStep] = useState(0);
+  const [loopAutoPlay, setLoopAutoPlay] = useState(false);
   const [jsCode, setJsCode] = useState(STARTER_JS);
   const [simulateError, setSimulateError] = useState(false);
   const [testedErrorMode, setTestedErrorMode] = useState(false);
+
+  useEffect(() => {
+    if (!loopAutoPlay) return;
+    const t = setInterval(() => {
+      setLoopStep((s) => (s + 1) % EVENT_LOOP_FRAMES.length);
+    }, 1100);
+    return () => clearInterval(t);
+  }, [loopAutoPlay]);
 
   const frame = EVENT_LOOP_FRAMES[loopStep];
 
@@ -229,11 +238,31 @@ export const Week07JavaScriptAsync: React.FC<{
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => setLoopAutoPlay((p) => !p)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 cursor-pointer"
+          >
+            {loopAutoPlay ? (
+              <>
+                <Pause className="w-3.5 h-3.5" />
+                Pause Loop
+              </>
+            ) : (
+              <>
+                <RefreshCw className="w-3.5 h-3.5" />
+                Auto-Play Loop
+              </>
+            )}
+          </button>
           {EVENT_LOOP_FRAMES.map((s, idx) => (
             <button
               key={s.label}
               type="button"
-              onClick={() => setLoopStep(idx)}
+              onClick={() => {
+                setLoopAutoPlay(false);
+                setLoopStep(idx);
+              }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
                 loopStep === idx
                   ? 'bg-indigo-600 text-white'

@@ -121,6 +121,9 @@ export const Week13EmergingPerf: React.FC<{
   const meta = SYLLABUS_WEEKS[12];
   const { state, recordQuizResult } = useProgress();
 
+  // Animated Multi-Tier Cache Visualizer
+  const [cacheTier, setCacheTier] = useState<'sw' | 'cdn' | 'origin'>('cdn');
+
   // PWA Offline Sync Simulator
   const [isOnline, setIsOnline] = useState(true);
   const [queuedWrites, setQueuedWrites] = useState<string[]>([]);
@@ -219,23 +222,57 @@ export const Week13EmergingPerf: React.FC<{
   const visualizer = (
     <div className="space-y-5">
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
-        <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <Cloud className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-          Multi-Tier Caching: Service Worker → CDN Edge → Origin
-        </h2>
-        <div className="grid md:grid-cols-3 gap-3 text-xs">
-          <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900">
-            <p className="font-bold text-emerald-800 dark:text-emerald-300 mb-1">1. Browser Service Worker (~2 ms)</p>
-            <p className="text-slate-600 dark:text-slate-300">Serves app shell &amp; recent data offline even if campus Wi-Fi drops.</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Cloud className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+            Animated Multi-Tier Caching: Cache HIT vs. Cache MISS
+          </h2>
+          <div className="flex flex-wrap gap-1.5">
+            {([
+              { id: 'sw', label: 'SW Offline Hit (~2 ms)' },
+              { id: 'cdn', label: 'CDN Edge Hit (~18 ms)' },
+              { id: 'origin', label: 'Origin DB Miss (~185 ms)' },
+            ] as const).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setCacheTier(t.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                  cacheTier === t.id
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
           </div>
-          <div className="p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900">
-            <p className="font-bold text-indigo-800 dark:text-indigo-300 mb-1">2. Regional CDN Edge (~18 ms)</p>
-            <p className="text-slate-600 dark:text-slate-300">Serves cacheable static assets &amp; API responses close to the student.</p>
-          </div>
-          <div className="p-4 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-            <p className="font-bold text-slate-800 dark:text-slate-200 mb-1">3. Origin Server + DB (~180+ ms)</p>
-            <p className="text-slate-600 dark:text-slate-300">Only contacted on cache misses or authenticated write operations.</p>
-          </div>
+        </div>
+
+        <div className="overflow-x-auto rounded-xl bg-slate-950 p-4">
+          <svg viewBox="0 0 740 120" className="w-full min-w-[540px] h-28">
+            <line
+              x1="125"
+              y1="60"
+              x2={cacheTier === 'sw' ? 255 : cacheTier === 'cdn' ? 450 : 620}
+              y2="60"
+              stroke={cacheTier === 'origin' ? '#fb7185' : '#10b981'}
+              strokeWidth="4"
+              className="animate-packet-flow"
+            />
+            {[
+              { x: 70, label: 'Browser', sub: 'User Click', fill: '#4f46e5', active: true },
+              { x: 255, label: 'Service Worker', sub: '~2 ms (Offline)', fill: cacheTier === 'sw' ? '#10b981' : '#1e293b', active: true },
+              { x: 450, label: 'CDN Edge Node', sub: '~18 ms (Regional)', fill: cacheTier === 'cdn' ? '#10b981' : '#1e293b', active: cacheTier !== 'sw' },
+              { x: 645, label: 'Origin + SQL DB', sub: '~185 ms (Miss)', fill: cacheTier === 'origin' ? '#f43f5e' : '#1e293b', active: cacheTier === 'origin' },
+            ].map((node) => (
+              <g key={node.label} transform={`translate(${node.x}, 60)`} opacity={node.active ? 1 : 0.35}>
+                <rect x="-56" y="-24" width="112" height="48" rx="10" fill={node.fill} stroke="#94a3b8" strokeWidth="1.5" />
+                <text y="-3" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">{node.label}</text>
+                <text y="13" textAnchor="middle" fill="#e2e8f0" fontSize="9">{node.sub}</text>
+              </g>
+            ))}
+          </svg>
         </div>
       </div>
 

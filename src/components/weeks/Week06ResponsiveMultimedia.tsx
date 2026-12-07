@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Film, Gauge, LayoutGrid, Sliders } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Film, Gauge, LayoutGrid, Pause, Play, Sliders } from 'lucide-react';
 import { SYLLABUS_WEEKS } from '../../data/syllabus';
 import { ConceptCard, LabCheckItem, QuizQuestion } from '../../types/course';
 import { LessonLayout } from '../common/LessonLayout';
@@ -172,12 +172,33 @@ export const Week06ResponsiveMultimedia: React.FC<{
 
   // Visualizer 2: Adaptive Bitrate Streaming (ABR)
   const [abrMbps, setAbrMbps] = useState(3.2);
+  const [abrPlaying, setAbrPlaying] = useState(true);
+  const [abrHistory, setAbrHistory] = useState<
+    { id: number; res: string; color: string }[]
+  >([
+    { id: 1, res: '720p', color: 'bg-indigo-600' },
+    { id: 2, res: '720p', color: 'bg-indigo-600' },
+    { id: 3, res: '720p', color: 'bg-indigo-600' },
+    { id: 4, res: '720p', color: 'bg-indigo-600' },
+  ]);
+
   const abrTier =
     abrMbps < 1.2
-      ? { res: '360p (Low Bandwidth)', bitrate: '0.6 Mbps', codec: 'AV1 / H.264', color: 'bg-amber-600' }
+      ? { short: '360p', res: '360p (Low Bandwidth)', bitrate: '0.6 Mbps', codec: 'AV1 / H.264', color: 'bg-amber-600' }
       : abrMbps < 4.5
-      ? { res: '720p HD (Balanced)', bitrate: '2.5 Mbps', codec: 'H.264 / VP9', color: 'bg-indigo-600' }
-      : { res: '1080p Full HD', bitrate: '5.0 Mbps', codec: 'VP9 / AV1', color: 'bg-emerald-600' };
+      ? { short: '720p', res: '720p HD (Balanced)', bitrate: '2.5 Mbps', codec: 'H.264 / VP9', color: 'bg-indigo-600' }
+      : { short: '1080p', res: '1080p Full HD', bitrate: '5.0 Mbps', codec: 'VP9 / AV1', color: 'bg-emerald-600' };
+
+  useEffect(() => {
+    if (!abrPlaying) return;
+    const t = setInterval(() => {
+      setAbrHistory((prev) => {
+        const nextId = (prev[prev.length - 1]?.id ?? 0) + 1;
+        return [...prev.slice(-7), { id: nextId, res: abrTier.short, color: abrTier.color }];
+      });
+    }, 950);
+    return () => clearInterval(t);
+  }, [abrPlaying, abrTier.short, abrTier.color]);
 
   // Live Lab state
   const [cssCode, setCssCode] = useState(STARTER_CSS);
@@ -313,19 +334,32 @@ export const Week06ResponsiveMultimedia: React.FC<{
           />
         </div>
 
-        <div className="rounded-xl bg-slate-950 p-4 text-white flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <span className={`inline-block px-2.5 py-1 rounded-lg text-xs font-bold ${abrTier.color}`}>
-              Selected Stream: {abrTier.res}
-            </span>
-            <p className="text-xs text-slate-300 font-mono mt-2">
-              Segment Bitrate: {abrTier.bitrate} | Codec: {abrTier.codec} | Buffer Health: 100% (No Stall!)
-            </p>
+        <div className="rounded-xl bg-slate-950 p-4 text-white space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className={`inline-block px-2.5 py-1 rounded-lg text-xs font-bold ${abrTier.color}`}>
+                Selected Stream: {abrTier.res}
+              </span>
+              <p className="text-xs text-slate-300 font-mono mt-1.5">
+                Segment Bitrate: {abrTier.bitrate} | Codec: {abrTier.codec} | Buffer Health: 100% (No Stall!)
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAbrPlaying((p) => !p)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold cursor-pointer"
+            >
+              {abrPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+              {abrPlaying ? 'Pause Stream' : 'Resume Stream'}
+            </button>
           </div>
-          <div className="flex gap-1.5 font-mono text-[11px]">
-            {['Seg #1', 'Seg #2', 'Seg #3', 'Seg #4'].map((seg) => (
-              <span key={seg} className={`px-2 py-1.5 rounded ${abrTier.color}`}>
-                {seg}
+          <div className="flex gap-1.5 font-mono text-[11px] overflow-x-auto pb-1">
+            {abrHistory.map((seg) => (
+              <span
+                key={seg.id}
+                className={`px-2.5 py-1.5 rounded ${seg.color} transition-all duration-300 shrink-0`}
+              >
+                #{seg.id} ({seg.res})
               </span>
             ))}
           </div>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CartesianGrid,
   Line,
@@ -189,9 +189,20 @@ export const Week02ArchitectureProtocols: React.FC<{
 
   const [encapLevel, setEncapLevel] = useState<number>(3);
   const [dropPacket3, setDropPacket3] = useState<boolean>(true);
-  const [simRunCount, setSimRunCount] = useState<number>(0);
+  const [simStep, setSimStep] = useState<number>(5);
+  const [simPlaying, setSimPlaying] = useState<boolean>(false);
   const [simProtocol, setSimProtocol] = useState<'tcp' | 'udp'>('tcp');
   const [testedProtocols, setTestedProtocols] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (!simPlaying) return;
+    if (simStep >= 5) {
+      setSimPlaying(false);
+      return;
+    }
+    const timer = setTimeout(() => setSimStep((s) => s + 1), 620);
+    return () => clearTimeout(timer);
+  }, [simPlaying, simStep]);
 
   const [calcIp, setCalcIp] = useState('192.168.10.14');
   const [calcPrefix, setCalcPrefix] = useState(26);
@@ -203,7 +214,8 @@ export const Week02ArchitectureProtocols: React.FC<{
 
   const runTransportSim = (proto: 'tcp' | 'udp') => {
     setSimProtocol(proto);
-    setSimRunCount((c) => c + 1);
+    setSimStep(1);
+    setSimPlaying(true);
     setTestedProtocols((prev) => new Set(prev).add(proto));
   };
 
@@ -331,32 +343,31 @@ export const Week02ArchitectureProtocols: React.FC<{
               type="button"
               onClick={() => runTransportSim('tcp')}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${
-                simProtocol === 'tcp' && simRunCount > 0
+                simProtocol === 'tcp'
                   ? 'bg-indigo-600 text-white'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
               }`}
             >
               <Play className="w-3 h-3 inline mr-1" />
-              Simulate TCP
+              Animate TCP
             </button>
             <button
               type="button"
               onClick={() => runTransportSim('udp')}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${
-                simProtocol === 'udp' && simRunCount > 0
+                simProtocol === 'udp'
                   ? 'bg-emerald-600 text-white'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
               }`}
             >
               <Play className="w-3 h-3 inline mr-1" />
-              Simulate UDP
+              Animate UDP
             </button>
           </div>
         </div>
 
         <div className="overflow-x-auto rounded-xl bg-slate-950 p-4">
           <svg viewBox="0 0 680 230" className="w-full min-w-[540px] h-56">
-            {/* Client and Server vertical lifelines */}
             <rect x="60" y="10" width="120" height="28" rx="6" fill="#4f46e5" />
             <text x="120" y="29" textAnchor="middle" fill="#fff" fontSize="12" fontWeight="700">Client (Sender)</text>
             <line x1="120" y1="38" x2="120" y2="220" stroke="#475569" strokeWidth="2" strokeDasharray="4 4" />
@@ -367,28 +378,43 @@ export const Week02ArchitectureProtocols: React.FC<{
 
             {simProtocol === 'tcp' ? (
               <>
-                <line x1="120" y1="60" x2="555" y2="75" stroke="#38bdf8" strokeWidth="2.5" className="animate-packet-flow" />
-                <text x="340" y="60" textAnchor="middle" fill="#7dd3fc" fontSize="11" fontWeight="600">1. SYN (Seq=0)</text>
-
-                <line x1="560" y1="85" x2="125" y2="100" stroke="#38bdf8" strokeWidth="2.5" className="animate-packet-flow" />
-                <text x="340" y="88" textAnchor="middle" fill="#7dd3fc" fontSize="11" fontWeight="600">2. SYN-ACK (Ack=1)</text>
-
-                <line x1="120" y1="112" x2="555" y2="124" stroke="#34d399" strokeWidth="2.5" />
-                <text x="340" y="112" textAnchor="middle" fill="#6ee7b7" fontSize="11" fontWeight="600">3. ACK + Data Pkt #1 &amp; #2 ✓</text>
-
-                {dropPacket3 ? (
-                  <>
-                    <line x1="120" y1="145" x2="360" y2="155" stroke="#fb7185" strokeWidth="2.5" strokeDasharray="5 3" />
-                    <text x="385" y="159" fill="#fb7185" fontSize="12" fontWeight="700">✗ Pkt #3 DROPPED!</text>
-
-                    <line x1="120" y1="185" x2="555" y2="198" stroke="#fbbf24" strokeWidth="2.5" className="animate-packet-flow" />
-                    <text x="340" y="185" textAnchor="middle" fill="#fcd34d" fontSize="11" fontWeight="600">4. TCP Retransmits Pkt #3 (cwnd ÷ 2) → Ordered [1,2,3,4] ✓</text>
-                  </>
-                ) : (
-                  <>
-                    <line x1="120" y1="155" x2="555" y2="168" stroke="#34d399" strokeWidth="2.5" />
-                    <text x="340" y="154" textAnchor="middle" fill="#6ee7b7" fontSize="11" fontWeight="600">4. Data Pkt #3 &amp; #4 Delivered in Order ✓</text>
-                  </>
+                {simStep >= 1 && (
+                  <g>
+                    <line x1="120" y1="60" x2="555" y2="75" stroke="#38bdf8" strokeWidth={simStep === 1 ? 3.5 : 2} className="animate-packet-flow" />
+                    <text x="340" y="59" textAnchor="middle" fill="#7dd3fc" fontSize="11" fontWeight="600">1. SYN (Seq=0) ▶</text>
+                  </g>
+                )}
+                {simStep >= 2 && (
+                  <g>
+                    <line x1="560" y1="88" x2="125" y2="103" stroke="#38bdf8" strokeWidth={simStep === 2 ? 3.5 : 2} className="animate-packet-flow-reverse" />
+                    <text x="340" y="88" textAnchor="middle" fill="#7dd3fc" fontSize="11" fontWeight="600">◀ 2. SYN-ACK (Ack=1)</text>
+                  </g>
+                )}
+                {simStep >= 3 && (
+                  <g>
+                    <line x1="120" y1="116" x2="555" y2="128" stroke="#34d399" strokeWidth={simStep === 3 ? 3.5 : 2} className="animate-packet-flow" />
+                    <text x="340" y="114" textAnchor="middle" fill="#6ee7b7" fontSize="11" fontWeight="600">3. ACK + Data Pkt #1 &amp; #2 ▶ ✓</text>
+                  </g>
+                )}
+                {simStep >= 4 && (
+                  dropPacket3 ? (
+                    <g>
+                      <line x1="120" y1="148" x2="360" y2="158" stroke="#fb7185" strokeWidth="3" strokeDasharray="5 3" />
+                      <circle cx="362" cy="158" r="6" fill="#fb7185" />
+                      <text x="376" y="162" fill="#fb7185" fontSize="12" fontWeight="700">✗ Pkt #3 DROPPED!</text>
+                    </g>
+                  ) : (
+                    <g>
+                      <line x1="120" y1="155" x2="555" y2="168" stroke="#34d399" strokeWidth="2.5" className="animate-packet-flow" />
+                      <text x="340" y="154" textAnchor="middle" fill="#6ee7b7" fontSize="11" fontWeight="600">4. Data Pkt #3 &amp; #4 Delivered in Order ▶ ✓</text>
+                    </g>
+                  )
+                )}
+                {simStep >= 5 && dropPacket3 && (
+                  <g>
+                    <line x1="120" y1="188" x2="555" y2="201" stroke="#fbbf24" strokeWidth="3.5" className="animate-packet-flow" />
+                    <text x="340" y="186" textAnchor="middle" fill="#fcd34d" fontSize="11" fontWeight="700">5. TCP Retransmits Pkt #3 (cwnd ÷ 2) ▶ Ordered [1,2,3,4] ✓</text>
+                  </g>
                 )}
               </>
             ) : (
@@ -396,22 +422,31 @@ export const Week02ArchitectureProtocols: React.FC<{
                 <text x="340" y="64" textAnchor="middle" fill="#94a3b8" fontSize="11" fontStyle="italic">
                   (0-RTT: No Handshake — UDP streams immediately!)
                 </text>
-                <line x1="120" y1="90" x2="555" y2="100" stroke="#34d399" strokeWidth="2.5" className="animate-packet-flow" />
-                <text x="340" y="88" textAnchor="middle" fill="#6ee7b7" fontSize="11" fontWeight="600">Datagram #1 &amp; #2 ✓</text>
-
-                {dropPacket3 ? (
-                  <>
-                    <line x1="120" y1="132" x2="360" y2="142" stroke="#fb7185" strokeWidth="2.5" strokeDasharray="5 3" />
-                    <text x="385" y="146" fill="#fb7185" fontSize="12" fontWeight="700">✗ Datagram #3 Lost (Not Resent)</text>
-                  </>
-                ) : (
-                  <line x1="120" y1="132" x2="555" y2="142" stroke="#34d399" strokeWidth="2.5" />
+                {simStep >= 1 && (
+                  <g>
+                    <line x1="120" y1="90" x2="555" y2="100" stroke="#34d399" strokeWidth="3" className="animate-packet-flow" />
+                    <text x="340" y="88" textAnchor="middle" fill="#6ee7b7" fontSize="11" fontWeight="600">Datagram #1 &amp; #2 ▶ ✓</text>
+                  </g>
                 )}
-
-                <line x1="120" y1="178" x2="555" y2="188" stroke="#34d399" strokeWidth="2.5" className="animate-packet-flow" />
-                <text x="340" y="176" textAnchor="middle" fill="#6ee7b7" fontSize="11" fontWeight="600">
-                  Datagram #4 Arrives Immediately (Zero Stall — Ideal for Live Video!)
-                </text>
+                {simStep >= 3 && (
+                  dropPacket3 ? (
+                    <g>
+                      <line x1="120" y1="132" x2="360" y2="142" stroke="#fb7185" strokeWidth="3" strokeDasharray="5 3" />
+                      <circle cx="362" cy="142" r="6" fill="#fb7185" />
+                      <text x="376" y="146" fill="#fb7185" fontSize="12" fontWeight="700">✗ Datagram #3 Lost (Not Resent)</text>
+                    </g>
+                  ) : (
+                    <line x1="120" y1="132" x2="555" y2="142" stroke="#34d399" strokeWidth="2.5" className="animate-packet-flow" />
+                  )
+                )}
+                {simStep >= 4 && (
+                  <g>
+                    <line x1="120" y1="178" x2="555" y2="188" stroke="#34d399" strokeWidth="3.5" className="animate-packet-flow" />
+                    <text x="340" y="176" textAnchor="middle" fill="#6ee7b7" fontSize="11" fontWeight="700">
+                      Datagram #4 Arrives Immediately ▶ (Zero Stall — Ideal for Live Video!)
+                    </text>
+                  </g>
+                )}
               </>
             )}
           </svg>
