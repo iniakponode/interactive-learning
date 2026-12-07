@@ -23,6 +23,8 @@
         --emerald-soft: #ecfdf5;
         --violet: #7c3aed;
         --violet-soft: #f5f3ff;
+        --amber: #d97706;
+        --amber-soft: #fffbeb;
         --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.04);
         --shadow-hover: 0 8px 30px rgba(15, 23, 42, 0.1);
       }
@@ -41,6 +43,8 @@
         --emerald-soft: rgba(16, 185, 129, 0.15);
         --violet: #a78bfa;
         --violet-soft: rgba(139, 92, 246, 0.18);
+        --amber: #fbbf24;
+        --amber-soft: rgba(245, 158, 11, 0.18);
         --shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
         --shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.55);
       }
@@ -317,6 +321,11 @@
         color: var(--violet);
       }
 
+      .badge-amber {
+        background: var(--amber-soft);
+        color: var(--amber);
+      }
+
       .level-tag {
         font-size: 0.75rem;
         font-weight: 700;
@@ -418,6 +427,9 @@
       }
       .launch-violet {
         background: #7c3aed;
+      }
+      .launch-amber {
+        background: #d97706;
       }
 
       .empty-state {
@@ -588,8 +600,8 @@
             animations, live executable coding labs, and syllabus-aligned self-assessments.
           </p>
           <div class="hero-stats">
-            <div class="stat-chip"><strong id="courseCount">3</strong> Active Courses</div>
-            <div class="stat-chip"><strong>53</strong> Interactive Modules &amp; Playgrounds</div>
+            <div class="stat-chip"><strong id="courseCount">4</strong> Active Courses</div>
+            <div class="stat-chip"><strong>67</strong> Interactive Modules &amp; Playgrounds</div>
             <div class="stat-chip"><strong>Offline-Friendly</strong> Browser Progress Saving</div>
           </div>
         </div>
@@ -764,6 +776,23 @@
           keywords:
             'nlp natural language processing no-code python tokenization regex bpe tfidf sentiment pos ner embeddings hmm viterbi cfg logic attention transformer rag llm ethics ccmas',
         },
+        {
+          id: 'ml',
+          code: 'ML Algorithms',
+          title: 'Introduction to Machine Learning Algorithms',
+          level: 'MSc',
+          programme: 'MSc Computer Science',
+          path: './ml/',
+          storageKey: 'ml_algorithms_msc_progress_v1',
+          accent: 'amber',
+          weeks: 14,
+          language: 'Python 3 (Live WASM)',
+          assessment: 'Labs 20% · Mid 10% · Project 20% · Final 50%',
+          description:
+            'Progress from ML paradigms, linear algebra, gradient descent, and leakage-aware pipelines to regression, classification, ensembles, clustering, PCA, neural networks, Q-learning, generalization theory, ROC/PR-AUC, and Responsible ML.',
+          keywords:
+            'machine learning algorithms ml regression classification ridge lasso logistic knn svm decision tree random forest xgboost kmeans dbscan pca neural network backprop reinforcement learning q-learning bias variance roc auc fairness shap msc',
+        },
       ];
 
       function computeCourseProgress(course) {
@@ -840,15 +869,25 @@
               ? 'badge-emerald'
               : c.accent === 'violet'
                 ? 'badge-violet'
-                : 'badge-indigo';
+                : c.accent === 'amber'
+                  ? 'badge-amber'
+                  : 'badge-indigo';
           const btnClass =
             c.accent === 'emerald'
               ? 'launch-emerald'
               : c.accent === 'violet'
                 ? 'launch-violet'
-                : 'launch-indigo';
+                : c.accent === 'amber'
+                  ? 'launch-amber'
+                  : 'launch-indigo';
           const barColor =
-            c.accent === 'emerald' ? '#059669' : c.accent === 'violet' ? '#7c3aed' : '#4f46e5';
+            c.accent === 'emerald'
+              ? '#059669'
+              : c.accent === 'violet'
+                ? '#7c3aed'
+                : c.accent === 'amber'
+                  ? '#d97706'
+                  : '#4f46e5';
 
           const card = document.createElement('article');
           card.className = 'course-card';
