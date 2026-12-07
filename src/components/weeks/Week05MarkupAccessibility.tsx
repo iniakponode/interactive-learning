@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Accessibility, ArrowRightLeft, Code2, TreePine } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Accessibility, ArrowRightLeft, Code2, Keyboard, Play, TreePine } from 'lucide-react';
 import { SYLLABUS_WEEKS } from '../../data/syllabus';
 import { ConceptCard, LabCheckItem, QuizQuestion } from '../../types/course';
 import { LessonLayout } from '../common/LessonLayout';
@@ -159,6 +159,18 @@ export const Week05MarkupAccessibility: React.FC<{
   const [dataError, setDataError] = useState<string | null>(null);
   const [didXmlToJson, setDidXmlToJson] = useState(false);
   const [didJsonToXml, setDidJsonToXml] = useState(false);
+  const [tabFocusIdx, setTabFocusIdx] = useState(0);
+  const [tabAnimating, setTabAnimating] = useState(false);
+
+  useEffect(() => {
+    if (!tabAnimating) return;
+    if (tabFocusIdx >= 3) {
+      setTabAnimating(false);
+      return;
+    }
+    const t = setTimeout(() => setTabFocusIdx((i) => i + 1), 700);
+    return () => clearTimeout(t);
+  }, [tabAnimating, tabFocusIdx]);
 
   const audit = useMemo(() => {
     const parser = new DOMParser();
@@ -278,34 +290,90 @@ export const Week05MarkupAccessibility: React.FC<{
   ];
 
   const visualizer = (
-    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
-      <div className="flex items-center gap-2">
-        <TreePine className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-        <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-          Live DOM Tree &amp; WCAG Accessibility Landmark Inspector
-        </h2>
+    <div className="space-y-5">
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+        <div className="flex items-center gap-2">
+          <TreePine className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            Live DOM Tree &amp; WCAG Accessibility Landmark Inspector
+          </h2>
+        </div>
+        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+          As you edit HTML in the Live Lab, the browser parses it into this exact Document Object Model (DOM) tree:
+        </p>
+        <div className="grid md:grid-cols-2 gap-4">
+          <pre className="rounded-xl bg-slate-950 text-emerald-300 font-mono text-xs p-4 overflow-x-auto leading-relaxed">
+            {audit.treeLines.join('\n') || '(Empty document)'}
+          </pre>
+          <div className="rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 p-4 space-y-2.5 text-xs">
+            <p className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+              <Accessibility className="w-4 h-4 text-indigo-500" />
+              Live WCAG Quick Audit
+            </p>
+            <p className={audit.hasMain ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}>
+              {audit.hasMain ? '✓' : '✗'} Main landmark (&lt;main&gt;) present
+            </p>
+            <p className={audit.allControlsLabeled ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}>
+              {audit.allControlsLabeled ? '✓' : '✗'} Every input/select has a matching &lt;label for&gt;
+            </p>
+            <p className={audit.hasRealButton ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}>
+              {audit.hasRealButton ? '✓' : '✗'} Native keyboard-operable &lt;button&gt; used (no clickable &lt;div&gt;)
+            </p>
+          </div>
+        </div>
       </div>
-      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-        As you edit HTML in the Live Lab, the browser parses it into this exact Document Object Model (DOM) tree:
-      </p>
-      <div className="grid md:grid-cols-2 gap-4">
-        <pre className="rounded-xl bg-slate-950 text-emerald-300 font-mono text-xs p-4 overflow-x-auto leading-relaxed">
-          {audit.treeLines.join('\n') || '(Empty document)'}
-        </pre>
-        <div className="rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 p-4 space-y-2.5 text-xs">
-          <p className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-            <Accessibility className="w-4 h-4 text-indigo-500" />
-            Live WCAG Quick Audit
-          </p>
-          <p className={audit.hasMain ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}>
-            {audit.hasMain ? '✓' : '✗'} Main landmark (&lt;main&gt;) present
-          </p>
-          <p className={audit.allControlsLabeled ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}>
-            {audit.allControlsLabeled ? '✓' : '✗'} Every input/select has a matching &lt;label for&gt;
-          </p>
-          <p className={audit.hasRealButton ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}>
-            {audit.hasRealButton ? '✓' : '✗'} Native keyboard-operable &lt;button&gt; used (no clickable &lt;div&gt;)
-          </p>
+
+      {/* Animated Keyboard Tab-Order Visualizer */}
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Keyboard className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+              Animated Keyboard Navigation (Tab Order) — Semantic vs. Clickable &lt;div&gt;
+            </h2>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              Watch how pressing Tab moves focus through native HTML controls—and completely skips an inaccessible &lt;div onclick&gt;!
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setTabFocusIdx(0);
+              setTabAnimating(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 cursor-pointer"
+          >
+            <Play className="w-3.5 h-3.5" />
+            Animate Tab Key
+          </button>
+        </div>
+
+        <div className="grid sm:grid-cols-4 gap-3 text-xs font-mono">
+          {[
+            { idx: 0, tag: '<input id="name">', status: 'Focusable ✓', focusable: true },
+            { idx: 1, tag: '<select id="course">', status: 'Focusable ✓', focusable: true },
+            { idx: -1, tag: '<div onclick="...">', status: 'SKIPPED by Tab ✗', focusable: false },
+            { idx: 2, tag: '<button type="submit">', status: 'Focusable + Enter ✓', focusable: true },
+          ].map((item) => {
+            const isFocused = item.focusable && tabFocusIdx === item.idx;
+            return (
+              <div
+                key={item.tag}
+                className={`p-3.5 rounded-xl border-2 transition-all ${
+                  isFocused
+                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/60 ring-4 ring-indigo-500/30 scale-[1.02]'
+                    : !item.focusable
+                    ? 'border-dashed border-rose-400 bg-rose-50/50 dark:bg-rose-950/20 opacity-75'
+                    : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60'
+                }`}
+              >
+                <p className="font-bold text-slate-900 dark:text-white">{item.tag}</p>
+                <p className={`mt-1 text-[11px] ${item.focusable ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500 font-bold'}`}>
+                  {item.status}
+                </p>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>

@@ -453,6 +453,41 @@ export const Week02ArchitectureProtocols: React.FC<{
         </div>
       </div>
 
+      {/* Animated NAT & ARP Visualizer */}
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Network className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+            Animated NAT (Network Address Translation) Flow
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+            See how a campus router translates private LAN IPv4 addresses into one shared public IPv4 address using port numbers.
+          </p>
+        </div>
+        <div className="overflow-x-auto rounded-xl bg-slate-950 p-4">
+          <svg viewBox="0 0 720 125" className="w-full min-w-[540px] h-32">
+            <rect x="20" y="38" width="145" height="48" rx="10" fill="#4f46e5" />
+            <text x="92" y="59" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">Campus Laptop</text>
+            <text x="92" y="75" textAnchor="middle" fill="#c7d2fe" fontSize="9">192.168.1.5 : 51420</text>
+
+            <rect x="285" y="32" width="150" height="60" rx="10" fill="#d97706" />
+            <text x="360" y="57" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">Campus NAT Router</text>
+            <text x="360" y="73" textAnchor="middle" fill="#fef3c7" fontSize="9">NAT Table: 51420 ↔ 40001</text>
+
+            <rect x="555" y="38" width="145" height="48" rx="10" fill="#059669" />
+            <text x="627" y="59" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">Public Web Server</text>
+            <text x="627" y="75" textAnchor="middle" fill="#d1fae5" fontSize="9">Sees 196.46.12.8 : 40001</text>
+
+            <line x1="165" y1="54" x2="285" y2="54" stroke="#818cf8" strokeWidth="3" className="animate-packet-flow" />
+            <line x1="435" y1="54" x2="555" y2="54" stroke="#34d399" strokeWidth="3" className="animate-packet-flow" />
+            <line x1="555" y1="74" x2="435" y2="74" stroke="#38bdf8" strokeWidth="2.5" className="animate-packet-flow-reverse" />
+            <line x1="285" y1="74" x2="165" y2="74" stroke="#38bdf8" strokeWidth="2.5" className="animate-packet-flow-reverse" />
+            <text x="225" y="45" textAnchor="middle" fill="#c7d2fe" fontSize="9">Private IP ▶</text>
+            <text x="495" y="45" textAnchor="middle" fill="#6ee7b7" fontSize="9">Public IP ▶</text>
+          </svg>
+        </div>
+      </div>
+
       {/* TCP Congestion Window (cwnd) Sawtooth Chart */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
         <div>

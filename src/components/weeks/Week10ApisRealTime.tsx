@@ -176,7 +176,10 @@ export const Week10ApisRealTime: React.FC<{
   const [apiOut, setApiOut] = useState('');
   const [apiErr, setApiErr] = useState('');
   const [apiPassed, setApiPassed] = useState(false);
-  const [rtMode, setRtMode] = useState<'polling' | 'sse' | 'ws'>('sse');
+  const [rtMode, setRtMode] = useState<
+    'rest' | 'graphql' | 'soap' | 'polling' | 'sse' | 'ws' | 'webhook' | 'mqtt'
+  >('rest');
+  const [backoffJitter, setBackoffJitter] = useState(true);
   const [events, setEvents] = useState<{ id: number; time: string; msg: string }[]>([]);
 
   const pushSseEvent = (msg: string) => {
@@ -228,29 +231,34 @@ export const Week10ApisRealTime: React.FC<{
 
   const visualizer = (
     <div className="space-y-5">
-      {/* Animated Real-Time Transport Visualizer */}
+      {/* Animated Real-Time & API Communication Visualizer — Covers ALL Patterns */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <Radio className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-              Animated Real-Time Communication: Polling vs. SSE vs. WebSockets
+              Animated API &amp; Real-Time Communication Visualizer (All 8 Patterns)
             </h2>
             <p className="text-xs text-slate-600 dark:text-slate-400">
-              Switch modes to compare packet directions and connection efficiency.
+              Select any API or real-time pattern below (or click any card in the Matrix) to animate its exact message flow.
             </p>
           </div>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {([
+              { id: 'rest', label: 'REST (HTTP)' },
+              { id: 'graphql', label: 'GraphQL' },
+              { id: 'soap', label: 'SOAP (XML)' },
               { id: 'polling', label: 'HTTP Polling' },
-              { id: 'sse', label: 'Server-Sent Events' },
+              { id: 'sse', label: 'SSE (1-Way)' },
               { id: 'ws', label: 'WebSockets (2-Way)' },
+              { id: 'webhook', label: 'Webhooks' },
+              { id: 'mqtt', label: 'MQTT (Pub/Sub)' },
             ] as const).map((m) => (
               <button
                 key={m.id}
                 type="button"
                 onClick={() => setRtMode(m.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
                   rtMode === m.id
                     ? 'bg-indigo-600 text-white'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
@@ -263,56 +271,160 @@ export const Week10ApisRealTime: React.FC<{
         </div>
 
         <div className="overflow-x-auto rounded-xl bg-slate-950 p-4">
-          <svg viewBox="0 0 680 125" className="w-full min-w-[500px] h-32">
-            <rect x="25" y="38" width="120" height="48" rx="10" fill="#4f46e5" />
-            <text x="85" y="66" textAnchor="middle" fill="#fff" fontSize="12" fontWeight="700">Browser Client</text>
+          <svg viewBox="0 0 700 140" className="w-full min-w-[520px] h-36">
+            {rtMode === 'mqtt' ? (
+              <>
+                <rect x="20" y="45" width="125" height="48" rx="10" fill="#4f46e5" />
+                <text x="82" y="66" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">IoT Sensor</text>
+                <text x="82" y="81" textAnchor="middle" fill="#c7d2fe" fontSize="9">Publisher</text>
 
-            <rect x="535" y="38" width="120" height="48" rx="10" fill="#059669" />
-            <text x="595" y="66" textAnchor="middle" fill="#fff" fontSize="12" fontWeight="700">API Server</text>
+                <rect x="285" y="45" width="130" height="48" rx="10" fill="#d97706" />
+                <text x="350" y="66" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">MQTT Broker</text>
+                <text x="350" y="81" textAnchor="middle" fill="#fef3c7" fontSize="9">Topic: campus/temp</text>
 
-            {rtMode === 'polling' && (
-              <>
-                <line x1="150" y1="50" x2="530" y2="50" stroke="#fbbf24" strokeWidth="3" className="animate-packet-flow" />
-                <text x="340" y="42" textAnchor="middle" fill="#fcd34d" fontSize="10" fontWeight="600">Repeated GET /updates? (Every 2s — High Overhead) ▶</text>
-                <line x1="530" y1="74" x2="150" y2="74" stroke="#94a3b8" strokeWidth="2.5" className="animate-packet-flow-reverse" />
-                <text x="340" y="92" textAnchor="middle" fill="#cbd5e1" fontSize="10">◀ 200 OK (Usually Empty)</text>
+                <rect x="550" y="14" width="130" height="40" rx="8" fill="#059669" />
+                <text x="615" y="38" textAnchor="middle" fill="#fff" fontSize="10" fontWeight="700">Subscriber A (Web)</text>
+                <rect x="550" y="84" width="130" height="40" rx="8" fill="#0284c7" />
+                <text x="615" y="108" textAnchor="middle" fill="#fff" fontSize="10" fontWeight="700">Subscriber B (Mobile)</text>
+
+                <line x1="145" y1="69" x2="285" y2="69" stroke="#818cf8" strokeWidth="3.5" className="animate-packet-flow" />
+                <text x="215" y="58" textAnchor="middle" fill="#c7d2fe" fontSize="9" fontWeight="700">PUBLISH 28.4°C ▶</text>
+
+                <line x1="415" y1="62" x2="550" y2="34" stroke="#34d399" strokeWidth="3" className="animate-packet-flow" />
+                <line x1="415" y1="76" x2="550" y2="104" stroke="#38bdf8" strokeWidth="3" className="animate-packet-flow" />
+                <text x="485" y="25" textAnchor="middle" fill="#6ee7b7" fontSize="9" fontWeight="600">Fan-out ▶</text>
               </>
-            )}
-            {rtMode === 'sse' && (
+            ) : rtMode === 'webhook' ? (
               <>
-                <line x1="150" y1="48" x2="530" y2="48" stroke="#64748b" strokeWidth="2" />
-                <text x="340" y="40" textAnchor="middle" fill="#94a3b8" fontSize="10">1× HTTP GET /events (Keep-Alive Stream Opened) ▶</text>
-                <line x1="530" y1="74" x2="150" y2="74" stroke="#10b981" strokeWidth="4" className="animate-packet-flow-reverse" />
-                <text x="340" y="94" textAnchor="middle" fill="#6ee7b7" fontSize="11" fontWeight="700">◀ Instant 1-Way Server Push Events (text/event-stream)</text>
+                <rect x="25" y="44" width="150" height="50" rx="10" fill="#7c3aed" />
+                <text x="100" y="66" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">External Service</text>
+                <text x="100" y="81" textAnchor="middle" fill="#ddd6fe" fontSize="9">(Payment / GitHub)</text>
+
+                <rect x="520" y="44" width="155" height="50" rx="10" fill="#059669" />
+                <text x="597" y="66" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">Your Webhook URL</text>
+                <text x="597" y="81" textAnchor="middle" fill="#d1fae5" fontSize="9">POST /webhooks/pay</text>
+
+                <line x1="175" y1="58" x2="520" y2="58" stroke="#a78bfa" strokeWidth="3.5" className="animate-packet-flow" />
+                <text x="348" y="48" textAnchor="middle" fill="#ddd6fe" fontSize="10" fontWeight="700">Server-to-Server HTTP POST + HMAC Signature ▶</text>
+                <line x1="520" y1="82" x2="175" y2="82" stroke="#34d399" strokeWidth="2.5" className="animate-packet-flow-reverse" />
+                <text x="348" y="100" textAnchor="middle" fill="#6ee7b7" fontSize="10">◀ 200 OK (Event Received &amp; Verified)</text>
               </>
-            )}
-            {rtMode === 'ws' && (
+            ) : (
               <>
-                <line x1="150" y1="50" x2="530" y2="50" stroke="#818cf8" strokeWidth="3.5" className="animate-packet-flow" />
-                <text x="340" y="41" textAnchor="middle" fill="#c7d2fe" fontSize="10" fontWeight="700">Client Frames (Chat / Cursor Moves) ▶</text>
-                <line x1="530" y1="74" x2="150" y2="74" stroke="#34d399" strokeWidth="3.5" className="animate-packet-flow-reverse" />
-                <text x="340" y="94" textAnchor="middle" fill="#6ee7b7" fontSize="10" fontWeight="700">◀ Server Frames (Full-Duplex Bidirectional TCP)</text>
+                <rect x="25" y="44" width="125" height="48" rx="10" fill="#4f46e5" />
+                <text x="87" y="72" textAnchor="middle" fill="#fff" fontSize="12" fontWeight="700">Browser / App</text>
+
+                <rect x="550" y="44" width="125" height="48" rx="10" fill="#059669" />
+                <text x="612" y="72" textAnchor="middle" fill="#fff" fontSize="12" fontWeight="700">API Server</text>
+
+                {rtMode === 'rest' && (
+                  <>
+                    <line x1="150" y1="56" x2="550" y2="56" stroke="#818cf8" strokeWidth="3.5" className="animate-packet-flow" />
+                    <text x="350" y="46" textAnchor="middle" fill="#c7d2fe" fontSize="10" fontWeight="700">GET /api/v1/books?limit=2 (Stateless Resource Request) ▶</text>
+                    <line x1="550" y1="80" x2="150" y2="80" stroke="#34d399" strokeWidth="3.5" className="animate-packet-flow-reverse" />
+                    <text x="350" y="100" textAnchor="middle" fill="#6ee7b7" fontSize="10" fontWeight="700">◀ 200 OK JSON + Cache-Control + ETag</text>
+                  </>
+                )}
+                {rtMode === 'graphql' && (
+                  <>
+                    <line x1="150" y1="56" x2="550" y2="56" stroke="#e879f9" strokeWidth="3.5" className="animate-packet-flow" />
+                    <text x="350" y="46" textAnchor="middle" fill="#f5d0fe" fontSize="10" fontWeight="700">POST /graphql {"{ books { title author } }"} (Exact Fields Only) ▶</text>
+                    <line x1="550" y1="80" x2="150" y2="80" stroke="#34d399" strokeWidth="3.5" className="animate-packet-flow-reverse" />
+                    <text x="350" y="100" textAnchor="middle" fill="#6ee7b7" fontSize="10" fontWeight="700">◀ 200 OK Compact JSON (Zero Over-Fetching!)</text>
+                  </>
+                )}
+                {rtMode === 'soap' && (
+                  <>
+                    <line x1="150" y1="56" x2="550" y2="56" stroke="#fbbf24" strokeWidth="3.5" className="animate-packet-flow" />
+                    <text x="350" y="46" textAnchor="middle" fill="#fde68a" fontSize="10" fontWeight="700">POST /soap (&lt;soap:Envelope&gt; Strict XML + WSDL Contract) ▶</text>
+                    <line x1="550" y1="80" x2="150" y2="80" stroke="#38bdf8" strokeWidth="3.5" className="animate-packet-flow-reverse" />
+                    <text x="350" y="100" textAnchor="middle" fill="#bae6fd" fontSize="10" fontWeight="700">◀ 200 OK (&lt;soap:Envelope&gt; Validated XML Response)</text>
+                  </>
+                )}
+                {rtMode === 'polling' && (
+                  <>
+                    <line x1="150" y1="56" x2="550" y2="56" stroke="#fbbf24" strokeWidth="3" className="animate-packet-flow" />
+                    <text x="350" y="46" textAnchor="middle" fill="#fcd34d" fontSize="10" fontWeight="600">Repeated GET /updates? (Every 2s — High Overhead) ▶</text>
+                    <line x1="550" y1="80" x2="150" y2="80" stroke="#94a3b8" strokeWidth="2.5" className="animate-packet-flow-reverse" />
+                    <text x="350" y="100" textAnchor="middle" fill="#cbd5e1" fontSize="10">◀ 200 OK (Usually Empty)</text>
+                  </>
+                )}
+                {rtMode === 'sse' && (
+                  <>
+                    <line x1="150" y1="54" x2="550" y2="54" stroke="#64748b" strokeWidth="2" />
+                    <text x="350" y="44" textAnchor="middle" fill="#94a3b8" fontSize="10">1× HTTP GET /events (Keep-Alive Stream Opened) ▶</text>
+                    <line x1="550" y1="80" x2="150" y2="80" stroke="#10b981" strokeWidth="4" className="animate-packet-flow-reverse" />
+                    <text x="350" y="100" textAnchor="middle" fill="#6ee7b7" fontSize="11" fontWeight="700">◀ Instant 1-Way Server Push Events (text/event-stream)</text>
+                  </>
+                )}
+                {rtMode === 'ws' && (
+                  <>
+                    <line x1="150" y1="56" x2="550" y2="56" stroke="#818cf8" strokeWidth="3.5" className="animate-packet-flow" />
+                    <text x="350" y="46" textAnchor="middle" fill="#c7d2fe" fontSize="10" fontWeight="700">Client Frames (Chat / Cursor Moves) ▶</text>
+                    <line x1="550" y1="80" x2="150" y2="80" stroke="#34d399" strokeWidth="3.5" className="animate-packet-flow-reverse" />
+                    <text x="350" y="100" textAnchor="middle" fill="#6ee7b7" fontSize="10" fontWeight="700">◀ Server Frames (Full-Duplex Bidirectional TCP)</text>
+                  </>
+                )}
               </>
             )}
           </svg>
+        </div>
+
+        {/* Exponential Backoff + Jitter Interactive Comparison */}
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-3.5 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
+              API Resilience: Exponential Backoff + Random Jitter
+            </p>
+            <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+              <input
+                type="checkbox"
+                checked={backoffJitter}
+                onChange={(e) => setBackoffJitter(e.target.checked)}
+                className="accent-emerald-600"
+              />
+              Enable Random Jitter
+            </label>
+          </div>
+          <div className="grid grid-cols-4 gap-2 text-center font-mono text-[11px]">
+            {[1, 2, 4, 8].map((sec, i) => (
+              <div
+                key={sec}
+                className={`p-2 rounded-lg border ${
+                  backoffJitter
+                    ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+                    : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+                }`}
+              >
+                <p className="font-bold">Retry #{i + 1}</p>
+                <p>{backoffJitter ? `${sec}s + rand(0–${sec * 250}ms)` : `Exact ${sec}.0s (Spike!)`}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
         <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
           <Radio className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-          API &amp; Real-Time Communication Patterns Matrix
+          API &amp; Real-Time Communication Patterns Matrix (Click Any Card to Animate)
         </h2>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {COMM_PATTERNS.map((p) => (
-            <div
+            <button
               key={p.id}
-              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-4 space-y-1.5"
+              type="button"
+              onClick={() => setRtMode(p.id as typeof rtMode)}
+              className={`text-left rounded-xl border p-4 space-y-1.5 transition-all cursor-pointer ${
+                rtMode === p.id
+                  ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/50 ring-1 ring-indigo-500'
+                  : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 hover:border-indigo-400'
+              }`}
             >
               <p className="font-bold text-sm text-indigo-700 dark:text-indigo-300">{p.name}</p>
               <p className="text-xs font-mono text-slate-500">{p.dir}</p>
               <p className="text-xs text-slate-700 dark:text-slate-300">Best for: {p.best}</p>
-            </div>
+            </button>
           ))}
         </div>
       </div>

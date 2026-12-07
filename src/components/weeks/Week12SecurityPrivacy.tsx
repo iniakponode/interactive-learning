@@ -125,6 +125,7 @@ export const Week12SecurityPrivacy: React.FC<{
 
   const [oauthIdx, setOauthIdx] = useState(0);
   const [oauthAuto, setOauthAuto] = useState(false);
+  const [secAnimMode, setSecAnimMode] = useState<'cors' | 'csrf'>('cors');
 
   useEffect(() => {
     if (!oauthAuto) return;
@@ -181,73 +182,137 @@ export const Week12SecurityPrivacy: React.FC<{
   ];
 
   const visualizer = (
-    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <KeyRound className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-          Animated OAuth 2.0 / OIDC (PKCE) Sequence Diagram
-        </h2>
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              setOauthIdx(0);
-              setOauthAuto(true);
-            }}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 cursor-pointer"
-          >
-            <Play className="w-3 h-3" />
-            Auto-Play
-          </button>
-          {OAUTH_STEPS.map((st, idx) => (
+    <div className="space-y-5">
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <KeyRound className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+            Animated OAuth 2.0 / OIDC (PKCE) Sequence Diagram
+          </h2>
+          <div className="flex flex-wrap gap-1.5">
             <button
-              key={st.step}
               type="button"
               onClick={() => {
-                setOauthAuto(false);
-                setOauthIdx(idx);
+                setOauthIdx(0);
+                setOauthAuto(true);
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                oauthIdx === idx
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-              }`}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 cursor-pointer"
             >
-              {st.step}
+              <Play className="w-3 h-3" />
+              Auto-Play
             </button>
-          ))}
+            {OAUTH_STEPS.map((st, idx) => (
+              <button
+                key={st.step}
+                type="button"
+                onClick={() => {
+                  setOauthAuto(false);
+                  setOauthIdx(idx);
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                  oauthIdx === idx
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {st.step}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="overflow-x-auto rounded-xl bg-slate-950 p-4">
+          <svg viewBox="0 0 700 185" className="w-full min-w-[540px] h-44">
+            <rect x="30" y="10" width="120" height="28" rx="6" fill="#4f46e5" />
+            <text x="90" y="29" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">Browser</text>
+            <line x1="90" y1="38" x2="90" y2="175" stroke="#475569" strokeWidth="2" strokeDasharray="4 4" />
+
+            <rect x="290" y="10" width="120" height="28" rx="6" fill="#0284c7" />
+            <text x="350" y="29" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">Campus App</text>
+            <line x1="350" y1="38" x2="350" y2="175" stroke="#475569" strokeWidth="2" strokeDasharray="4 4" />
+
+            <rect x="550" y="10" width="120" height="28" rx="6" fill="#059669" />
+            <text x="610" y="29" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">Identity Provider</text>
+            <line x1="610" y1="38" x2="610" y2="175" stroke="#475569" strokeWidth="2" strokeDasharray="4 4" />
+
+            <line x1="90" y1="62" x2="605" y2="62" stroke={oauthIdx === 0 ? '#818cf8' : '#334155'} strokeWidth={oauthIdx === 0 ? 3.5 : 2} className={oauthIdx === 0 ? 'animate-packet-flow' : ''} />
+            <text x="350" y="56" textAnchor="middle" fill={oauthIdx === 0 ? '#c7d2fe' : '#64748b'} fontSize="10" fontWeight="600">1. Redirect to SSO + PKCE Challenge ▶</text>
+
+            <line x1="90" y1="94" x2="605" y2="94" stroke={oauthIdx === 1 ? '#34d399' : '#334155'} strokeWidth={oauthIdx === 1 ? 3.5 : 2} className={oauthIdx === 1 ? 'animate-packet-flow' : ''} />
+            <text x="350" y="88" textAnchor="middle" fill={oauthIdx === 1 ? '#6ee7b7' : '#64748b'} fontSize="10" fontWeight="600">2. User Authenticates + MFA Directly at IdP ▶</text>
+
+            <line x1="610" y1="126" x2="355" y2="126" stroke={oauthIdx === 2 ? '#fbbf24' : '#334155'} strokeWidth={oauthIdx === 2 ? 3.5 : 2} className={oauthIdx === 2 ? 'animate-packet-flow-reverse' : ''} />
+            <text x="482" y="120" textAnchor="middle" fill={oauthIdx === 2 ? '#fcd34d' : '#64748b'} fontSize="10" fontWeight="600">◀ 3. Short-Lived Auth Code</text>
+
+            <line x1="350" y1="158" x2="605" y2="158" stroke={oauthIdx === 3 ? '#10b981' : '#334155'} strokeWidth={oauthIdx === 3 ? 3.5 : 2} className={oauthIdx === 3 ? 'animate-packet-flow' : ''} />
+            <text x="482" y="152" textAnchor="middle" fill={oauthIdx === 3 ? '#34d399' : '#64748b'} fontSize="10" fontWeight="600">4. Back-Channel Token Exchange (JWT + Access Token) ↔</text>
+          </svg>
+          <p className="text-xs text-slate-300 mt-2 text-center">
+            <strong className="text-emerald-400">{OAUTH_STEPS[oauthIdx].step}:</strong> {OAUTH_STEPS[oauthIdx].detail}
+          </p>
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-xl bg-slate-950 p-4">
-        <svg viewBox="0 0 700 185" className="w-full min-w-[540px] h-44">
-          <rect x="30" y="10" width="120" height="28" rx="6" fill="#4f46e5" />
-          <text x="90" y="29" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">Browser</text>
-          <line x1="90" y1="38" x2="90" y2="175" stroke="#475569" strokeWidth="2" strokeDasharray="4 4" />
+      {/* Animated CORS Preflight & CSRF Defense Visualizer */}
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+            Animated Browser Defenses: CORS Preflight vs. CSRF Protection
+          </h2>
+          <div className="flex gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSecAnimMode('cors')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                secAnimMode === 'cors' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+              }`}
+            >
+              CORS Preflight (OPTIONS)
+            </button>
+            <button
+              type="button"
+              onClick={() => setSecAnimMode('csrf')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                secAnimMode === 'csrf' ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+              }`}
+            >
+              CSRF vs. SameSite=Lax
+            </button>
+          </div>
+        </div>
 
-          <rect x="290" y="10" width="120" height="28" rx="6" fill="#0284c7" />
-          <text x="350" y="29" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">Campus App</text>
-          <line x1="350" y1="38" x2="350" y2="175" stroke="#475569" strokeWidth="2" strokeDasharray="4 4" />
-
-          <rect x="550" y="10" width="120" height="28" rx="6" fill="#059669" />
-          <text x="610" y="29" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">Identity Provider</text>
-          <line x1="610" y1="38" x2="610" y2="175" stroke="#475569" strokeWidth="2" strokeDasharray="4 4" />
-
-          <line x1="90" y1="62" x2="605" y2="62" stroke={oauthIdx === 0 ? '#818cf8' : '#334155'} strokeWidth={oauthIdx === 0 ? 3.5 : 2} className={oauthIdx === 0 ? 'animate-packet-flow' : ''} />
-          <text x="350" y="56" textAnchor="middle" fill={oauthIdx === 0 ? '#c7d2fe' : '#64748b'} fontSize="10" fontWeight="600">1. Redirect to SSO + PKCE Challenge ▶</text>
-
-          <line x1="90" y1="94" x2="605" y2="94" stroke={oauthIdx === 1 ? '#34d399' : '#334155'} strokeWidth={oauthIdx === 1 ? 3.5 : 2} className={oauthIdx === 1 ? 'animate-packet-flow' : ''} />
-          <text x="350" y="88" textAnchor="middle" fill={oauthIdx === 1 ? '#6ee7b7' : '#64748b'} fontSize="10" fontWeight="600">2. User Authenticates + MFA Directly at IdP ▶</text>
-
-          <line x1="610" y1="126" x2="355" y2="126" stroke={oauthIdx === 2 ? '#fbbf24' : '#334155'} strokeWidth={oauthIdx === 2 ? 3.5 : 2} className={oauthIdx === 2 ? 'animate-packet-flow-reverse' : ''} />
-          <text x="482" y="120" textAnchor="middle" fill={oauthIdx === 2 ? '#fcd34d' : '#64748b'} fontSize="10" fontWeight="600">◀ 3. Short-Lived Auth Code</text>
-
-          <line x1="350" y1="158" x2="605" y2="158" stroke={oauthIdx === 3 ? '#10b981' : '#334155'} strokeWidth={oauthIdx === 3 ? 3.5 : 2} className={oauthIdx === 3 ? 'animate-packet-flow' : ''} />
-          <text x="482" y="152" textAnchor="middle" fill={oauthIdx === 3 ? '#34d399' : '#64748b'} fontSize="10" fontWeight="600">4. Back-Channel Token Exchange (JWT + Access Token) ↔</text>
-        </svg>
-        <p className="text-xs text-slate-300 mt-2 text-center">
-          <strong className="text-emerald-400">{OAUTH_STEPS[oauthIdx].step}:</strong> {OAUTH_STEPS[oauthIdx].detail}
-        </p>
+        <div className="overflow-x-auto rounded-xl bg-slate-950 p-4">
+          <svg viewBox="0 0 700 135" className="w-full min-w-[520px] h-32">
+            {secAnimMode === 'cors' ? (
+              <>
+                <rect x="20" y="42" width="145" height="48" rx="10" fill="#4f46e5" />
+                <text x="92" y="64" textAnchor="middle" fill="#fff" fontSize="10" fontWeight="700">Browser Origin</text>
+                <text x="92" y="79" textAnchor="middle" fill="#c7d2fe" fontSize="9">app.campus.edu</text>
+                <rect x="535" y="42" width="145" height="48" rx="10" fill="#059669" />
+                <text x="607" y="64" textAnchor="middle" fill="#fff" fontSize="10" fontWeight="700">API Origin</text>
+                <text x="607" y="79" textAnchor="middle" fill="#d1fae5" fontSize="9">api.campus.edu</text>
+                <line x1="165" y1="52" x2="535" y2="52" stroke="#fbbf24" strokeWidth="3" className="animate-packet-flow" />
+                <text x="350" y="42" textAnchor="middle" fill="#fcd34d" fontSize="10" fontWeight="700">1. OPTIONS Preflight (Origin: https://app.campus.edu) ▶</text>
+                <line x1="535" y1="80" x2="165" y2="80" stroke="#34d399" strokeWidth="3" className="animate-packet-flow-reverse" />
+                <text x="350" y="100" textAnchor="middle" fill="#6ee7b7" fontSize="10" fontWeight="700">◀ 2. Access-Control-Allow-Origin: https://app.campus.edu ✓</text>
+              </>
+            ) : (
+              <>
+                <rect x="20" y="42" width="145" height="48" rx="10" fill="#e11d48" />
+                <text x="92" y="64" textAnchor="middle" fill="#fff" fontSize="10" fontWeight="700">Evil Site Tab</text>
+                <text x="92" y="79" textAnchor="middle" fill="#fecdd3" fontSize="9">Forged POST Form</text>
+                <rect x="535" y="42" width="145" height="48" rx="10" fill="#059669" />
+                <text x="607" y="64" textAnchor="middle" fill="#fff" fontSize="10" fontWeight="700">Campus Portal</text>
+                <text x="607" y="79" textAnchor="middle" fill="#d1fae5" fontSize="9">SameSite=Lax + Token</text>
+                <line x1="165" y1="66" x2="430" y2="66" stroke="#fb7185" strokeWidth="3" strokeDasharray="5 4" />
+                <circle cx="435" cy="66" r="10" fill="#e11d48" />
+                <text x="435" y="70" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="800">✗</text>
+                <text x="350" y="42" textAnchor="middle" fill="#fda4af" fontSize="10" fontWeight="700">Browser strips SameSite=Lax cookie &amp; Server rejects missing CSRF Token!</text>
+              </>
+            )}
+          </svg>
+        </div>
       </div>
     </div>
   );

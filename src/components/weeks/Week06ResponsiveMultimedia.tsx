@@ -166,9 +166,10 @@ export const Week06ResponsiveMultimedia: React.FC<{
   const meta = SYLLABUS_WEEKS[5];
   const { state, recordQuizResult } = useProgress();
 
-  // Visualizer 1: Flexbox + Box Model
+  // Visualizer 1: Flexbox + CSS Grid + Box Model
   const [justify, setJustify] = useState<'flex-start' | 'center' | 'space-between' | 'space-around'>('space-between');
   const [boxPadding, setBoxPadding] = useState(16);
+  const [gridCols, setGridCols] = useState<1 | 2 | 3>(3);
 
   // Visualizer 2: Adaptive Bitrate Streaming (ABR)
   const [abrMbps, setAbrMbps] = useState(3.2);
@@ -299,11 +300,49 @@ export const Week06ResponsiveMultimedia: React.FC<{
             <div
               key={label}
               style={{ padding: `${boxPadding}px` }}
-              className="rounded-xl bg-indigo-600 text-white font-bold text-xs shadow-xs border-2 border-indigo-300"
+              className="rounded-xl bg-indigo-600 text-white font-bold text-xs shadow-xs border-2 border-indigo-300 transition-all duration-200"
             >
               {label}
             </div>
           ))}
+        </div>
+
+        {/* Interactive 2D CSS Grid Columns Visualizer */}
+        <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
+              2D CSS Grid Responsive Columns (<code className="font-mono">grid-template-columns: repeat({gridCols}, 1fr)</code>)
+            </p>
+            <div className="flex gap-1.5">
+              {([1, 2, 3] as const).map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setGridCols(n)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-mono cursor-pointer ${
+                    gridCols === n
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  {n} Col{n > 1 ? 's' : ''} ({n === 1 ? 'Mobile' : n === 2 ? 'Tablet' : 'Desktop'})
+                </button>
+              ))}
+            </div>
+          </div>
+          <div
+            className="grid gap-2.5 transition-all duration-300"
+            style={{ gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))` }}
+          >
+            {['Hero Module', 'Lecture Notes', 'Lab Sandbox', 'Quiz Check', 'Slides PDF', 'Grades'].map((cell) => (
+              <div
+                key={cell}
+                className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-900 dark:text-emerald-200 text-center"
+              >
+                {cell}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 

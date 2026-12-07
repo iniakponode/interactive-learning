@@ -139,6 +139,7 @@ export const Week11DeploymentNginx: React.FC<{
 
   const [cicdIdx, setCicdIdx] = useState(0);
   const [cicdPlaying, setCicdPlaying] = useState(false);
+  const [virtMode, setVirtMode] = useState<'containers' | 'vm'>('containers');
 
   useEffect(() => {
     if (!cicdPlaying) return;
@@ -264,6 +265,83 @@ export const Week11DeploymentNginx: React.FC<{
             {CICD_STAGES[cicdIdx].name}:
           </span>
           {CICD_STAGES[cicdIdx].detail}
+        </div>
+      </div>
+
+      {/* Containers vs Virtual Machines Interactive Stack */}
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Server className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+            Containers (Docker) vs. Virtual Machines (VMs) Stack Comparison
+          </h2>
+          <div className="flex gap-1.5">
+            <button
+              type="button"
+              onClick={() => setVirtMode('containers')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                virtMode === 'containers' ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+              }`}
+            >
+              Docker Containers (Shared Kernel)
+            </button>
+            <button
+              type="button"
+              onClick={() => setVirtMode('vm')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                virtMode === 'vm' ? 'bg-amber-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+              }`}
+            >
+              Virtual Machines (Full Guest OS)
+            </button>
+          </div>
+        </div>
+
+        <div className="rounded-xl bg-slate-950 p-4 font-mono text-xs text-white space-y-2">
+          {virtMode === 'containers' ? (
+            <>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="p-2.5 rounded-lg bg-indigo-600">App A + Python Libs</div>
+                <div className="p-2.5 rounded-lg bg-sky-600">App B + Node Libs</div>
+                <div className="p-2.5 rounded-lg bg-emerald-600">Nginx Proxy</div>
+              </div>
+              <div className="p-2.5 rounded-lg bg-teal-700 text-center font-bold">
+                Container Runtime (Namespaces + cgroups)
+              </div>
+              <div className="p-2.5 rounded-lg bg-slate-800 text-center text-slate-300">
+                Single Shared Host Linux Kernel + Hardware
+              </div>
+              <p className="text-emerald-300 pt-1">
+                Boot time: ~0.4 seconds • RAM Overhead: ~30 MB per container ✓
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="p-2 rounded-lg bg-indigo-600 space-y-1">
+                  <div>App A</div>
+                  <div className="p-1 rounded bg-rose-700 text-[10px]">Full Guest OS (2 GB)</div>
+                </div>
+                <div className="p-2 rounded-lg bg-sky-600 space-y-1">
+                  <div>App B</div>
+                  <div className="p-1 rounded bg-rose-700 text-[10px]">Full Guest OS (2 GB)</div>
+                </div>
+                <div className="p-2 rounded-lg bg-emerald-600 space-y-1">
+                  <div>Nginx</div>
+                  <div className="p-1 rounded bg-rose-700 text-[10px]">Full Guest OS (2 GB)</div>
+                </div>
+              </div>
+              <div className="p-2.5 rounded-lg bg-amber-700 text-center font-bold">
+                Hypervisor (KVM / VMware / Hyper-V)
+              </div>
+              <div className="p-2.5 rounded-lg bg-slate-800 text-center text-slate-300">
+                Host OS + Physical Server Hardware
+              </div>
+              <p className="text-amber-300 pt-1">
+                Boot time: ~30–60 seconds • RAM Overhead: Gigabytes per Guest OS (stronger kernel isolation)
+              </p>
+            </>
+          )}
         </div>
       </div>
     </div>

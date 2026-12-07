@@ -194,6 +194,7 @@ export const Week09DatabaseSql: React.FC<{
   const [tableRows, setTableRows] = useState(100000);
   const [raceTick, setRaceTick] = useState(100);
   const [racingDb, setRacingDb] = useState(false);
+  const [queryPattern, setQueryPattern] = useState<'join' | 'nplus1'>('join');
 
   useEffect(() => {
     if (!racingDb) return;
@@ -387,6 +388,67 @@ export const Week09DatabaseSql: React.FC<{
               {Math.round(tableRows / btreeSteps).toLocaleString()}× fewer operations! Stays sub-millisecond even at 1M rows.
             </p>
           </div>
+        </div>
+      </div>
+
+      {/* Animated ORM N+1 Pitfall vs Single SQL JOIN */}
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Database className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+              Animated ORM N+1 Query Pitfall vs. Single SQL JOIN
+            </h2>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              Compare how eager SQL JOINs fetch all student enrollments in 1 round trip vs. lazy N+1 ORM loops.
+            </p>
+          </div>
+          <div className="flex gap-1.5">
+            <button
+              type="button"
+              onClick={() => setQueryPattern('nplus1')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                queryPattern === 'nplus1' ? 'bg-rose-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+              }`}
+            >
+              Bad: N+1 ORM Loop (6 Queries)
+            </button>
+            <button
+              type="button"
+              onClick={() => setQueryPattern('join')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                queryPattern === 'join' ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+              }`}
+            >
+              Good: Single SQL JOIN (1 Query)
+            </button>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto rounded-xl bg-slate-950 p-4">
+          <svg viewBox="0 0 680 125" className="w-full min-w-[500px] h-32">
+            <rect x="25" y="38" width="130" height="48" rx="10" fill="#4f46e5" />
+            <text x="90" y="66" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">Python App / ORM</text>
+            <rect x="525" y="38" width="130" height="48" rx="10" fill="#059669" />
+            <text x="590" y="66" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">SQLite / Postgres</text>
+
+            {queryPattern === 'nplus1' ? (
+              <>
+                <line x1="155" y1="36" x2="525" y2="36" stroke="#fb7185" strokeWidth="2.5" className="animate-packet-flow" />
+                <line x1="155" y1="54" x2="525" y2="54" stroke="#fb7185" strokeWidth="2.5" className="animate-packet-flow" />
+                <line x1="155" y1="72" x2="525" y2="72" stroke="#fb7185" strokeWidth="2.5" className="animate-packet-flow" />
+                <line x1="155" y1="90" x2="525" y2="90" stroke="#fb7185" strokeWidth="2.5" className="animate-packet-flow" />
+                <text x="340" y="25" textAnchor="middle" fill="#fda4af" fontSize="10" fontWeight="700">1× SELECT students + N× SELECT courses WHERE id=? (Slow Latency!)</text>
+              </>
+            ) : (
+              <>
+                <line x1="155" y1="54" x2="525" y2="54" stroke="#34d399" strokeWidth="3.5" className="animate-packet-flow" />
+                <text x="340" y="44" textAnchor="middle" fill="#6ee7b7" fontSize="10" fontWeight="700">1× SELECT ... FROM students JOIN enrollments ... ▶</text>
+                <line x1="525" y1="78" x2="155" y2="78" stroke="#38bdf8" strokeWidth="3.5" className="animate-packet-flow-reverse" />
+                <text x="340" y="98" textAnchor="middle" fill="#7dd3fc" fontSize="10" fontWeight="700">◀ Complete Joined Result Set in 1 Single Round Trip ✓</text>
+              </>
+            )}
+          </svg>
         </div>
       </div>
     </div>

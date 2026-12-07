@@ -322,37 +322,48 @@ export const Week08ServerSidePython: React.FC<{
           </div>
         </div>
 
-        <div className="rounded-xl bg-slate-950 p-4 text-xs font-mono text-slate-200">
+        <div className="overflow-x-auto rounded-xl bg-slate-950 p-4 text-xs font-mono text-slate-200">
           {archView === 'monolith' ? (
             <div className="space-y-3">
-              <div className="p-3 rounded-lg border-2 border-indigo-500 bg-indigo-950/40">
-                <p className="text-indigo-300 font-bold mb-2">Single Deployable Process (Fast In-Memory Calls ~0.01 ms)</p>
-                <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="p-2 rounded bg-indigo-600 text-white">Auth Module</div>
-                  <div className="p-2 rounded bg-sky-600 text-white">Courses Module</div>
-                  <div className="p-2 rounded bg-emerald-600 text-white">Grading Module</div>
-                </div>
-              </div>
+              <svg viewBox="0 0 680 120" className="w-full min-w-[500px] h-28">
+                <rect x="20" y="10" width="460" height="95" rx="12" fill="#1e1b4b" stroke="#6366f1" strokeWidth="2" />
+                <text x="250" y="28" textAnchor="middle" fill="#a5b4fc" fontSize="10" fontWeight="700">Single Process (Fast In-Memory Calls ~0.01 ms)</text>
+                <rect x="40" y="42" width="110" height="44" rx="8" fill="#4f46e5" />
+                <text x="95" y="68" textAnchor="middle" fill="#fff" fontSize="10" fontWeight="700">Auth Module</text>
+                <rect x="195" y="42" width="110" height="44" rx="8" fill="#0284c7" />
+                <text x="250" y="68" textAnchor="middle" fill="#fff" fontSize="10" fontWeight="700">Courses Module</text>
+                <rect x="350" y="42" width="110" height="44" rx="8" fill="#059669" />
+                <text x="405" y="68" textAnchor="middle" fill="#fff" fontSize="10" fontWeight="700">Grading Module</text>
+                <line x1="150" y1="64" x2="195" y2="64" stroke="#818cf8" strokeWidth="3" className="animate-packet-flow" />
+                <line x1="305" y1="64" x2="350" y2="64" stroke="#34d399" strokeWidth="3" className="animate-packet-flow" />
+                <line x1="480" y1="64" x2="540" y2="64" stroke="#38bdf8" strokeWidth="3" className="animate-packet-flow" />
+                <rect x="540" y="34" width="120" height="60" rx="10" fill="#0f766e" />
+                <text x="600" y="68" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">Shared ACID DB</text>
+              </svg>
               <p className="text-emerald-300">
-                ✓ Shared ACID PostgreSQL/SQLite DB • Easy local debugging • Ideal default for MSc prototypes.
+                ✓ Fast in-process function calls • Single ACID DB • Simple deployment — ideal default for MSc prototypes.
               </p>
             </div>
           ) : (
             <div className="space-y-3">
-              <div className="grid sm:grid-cols-3 gap-2 text-center">
-                <div className="p-3 rounded-lg border border-violet-500 bg-violet-950/40">
-                  <p className="font-bold text-violet-300">Auth Service</p>
-                  <p className="text-[10px] text-slate-400 mt-1">Own Container + Auth DB</p>
-                </div>
-                <div className="p-3 rounded-lg border border-sky-500 bg-sky-950/40">
-                  <p className="font-bold text-sky-300">Courses Service</p>
-                  <p className="text-[10px] text-slate-400 mt-1">Own Container + Courses DB</p>
-                </div>
-                <div className="p-3 rounded-lg border border-emerald-500 bg-emerald-950/40">
-                  <p className="font-bold text-emerald-300">Grading Service</p>
-                  <p className="text-[10px] text-slate-400 mt-1">Own Container + Grades DB</p>
-                </div>
-              </div>
+              <svg viewBox="0 0 680 120" className="w-full min-w-[500px] h-28">
+                <rect x="20" y="32" width="135" height="54" rx="10" fill="#6d28d9" />
+                <text x="87" y="56" textAnchor="middle" fill="#fff" fontSize="10" fontWeight="700">Auth Service</text>
+                <text x="87" y="72" textAnchor="middle" fill="#ddd6fe" fontSize="9">Own Container + DB</text>
+
+                <rect x="272" y="32" width="135" height="54" rx="10" fill="#0369a1" />
+                <text x="339" y="56" textAnchor="middle" fill="#fff" fontSize="10" fontWeight="700">Courses Service</text>
+                <text x="339" y="72" textAnchor="middle" fill="#bae6fd" fontSize="9">Own Container + DB</text>
+
+                <rect x="525" y="32" width="135" height="54" rx="10" fill="#047857" />
+                <text x="592" y="56" textAnchor="middle" fill="#fff" fontSize="10" fontWeight="700">Grading Service</text>
+                <text x="592" y="72" textAnchor="middle" fill="#d1fae5" fontSize="9">Own Container + DB</text>
+
+                <line x1="155" y1="59" x2="272" y2="59" stroke="#fbbf24" strokeWidth="3" className="animate-packet-flow" />
+                <text x="213" y="48" textAnchor="middle" fill="#fcd34d" fontSize="9">HTTP/gRPC (~15ms) ▶</text>
+                <line x1="407" y1="59" x2="525" y2="59" stroke="#fbbf24" strokeWidth="3" className="animate-packet-flow" />
+                <text x="466" y="48" textAnchor="middle" fill="#fcd34d" fontSize="9">HTTP/gRPC (~15ms) ▶</text>
+              </svg>
               <p className="text-amber-300">
                 ⚖ Trade-off: Independent team scaling, but every cross-service call crosses the network (HTTP/gRPC + timeouts + distributed tracing).
               </p>

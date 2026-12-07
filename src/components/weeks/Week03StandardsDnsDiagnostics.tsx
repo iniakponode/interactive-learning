@@ -131,6 +131,7 @@ export const Week03StandardsDnsDiagnostics: React.FC<{
   const [cachedMode, setCachedMode] = useState(false);
   const [dnsStep, setDnsStep] = useState(-1);
   const [dnsPlaying, setDnsPlaying] = useState(false);
+  const [svcAnim, setSvcAnim] = useState<'dhcp' | 'email' | 'ssh'>('dhcp');
 
   const [cmdInput, setCmdInput] = useState('');
   const [serviceFixed, setServiceFixed] = useState(false);
@@ -409,12 +410,77 @@ export const Week03StandardsDnsDiagnostics: React.FC<{
         </div>
       </div>
 
-      {/* Core Internet Services & Ports Reference */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
-        <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <Mail className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-          Core Internet Services, Ports &amp; Security Hardening
-        </h2>
+      {/* Animated Core Internet Services Visualizer (DHCP DORA, Email SMTP/IMAP, SSH/SFTP) */}
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Mail className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+            Animated Core Services: DHCP (DORA), Email (SMTP/IMAP) &amp; SSH/SFTP
+          </h2>
+          <div className="flex flex-wrap gap-1.5">
+            {([
+              { id: 'dhcp', label: 'DHCP (DORA)' },
+              { id: 'email', label: 'Email (SMTP → IMAP)' },
+              { id: 'ssh', label: 'SSH / SFTP Tunnel' },
+            ] as const).map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setSvcAnim(s.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                  svcAnim === s.id
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="overflow-x-auto rounded-xl bg-slate-950 p-4">
+          <svg viewBox="0 0 700 135" className="w-full min-w-[520px] h-32">
+            {svcAnim === 'dhcp' && (
+              <>
+                <rect x="25" y="42" width="130" height="48" rx="10" fill="#4f46e5" />
+                <text x="90" y="70" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">New Laptop (0.0.0.0)</text>
+                <rect x="545" y="42" width="130" height="48" rx="10" fill="#059669" />
+                <text x="610" y="70" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">DHCP Server (:67)</text>
+                <line x1="155" y1="48" x2="545" y2="48" stroke="#818cf8" strokeWidth="2.5" className="animate-packet-flow" />
+                <text x="350" y="40" textAnchor="middle" fill="#c7d2fe" fontSize="10" fontWeight="700">1. DISCOVER (Broadcast) &amp; 3. REQUEST ▶</text>
+                <line x1="545" y1="80" x2="155" y2="80" stroke="#34d399" strokeWidth="2.5" className="animate-packet-flow-reverse" />
+                <text x="350" y="98" textAnchor="middle" fill="#6ee7b7" fontSize="10" fontWeight="700">◀ 2. OFFER (10.20.1.45) &amp; 4. ACK (Lease + Gateway + DNS)</text>
+              </>
+            )}
+            {svcAnim === 'email' && (
+              <>
+                <rect x="20" y="42" width="125" height="48" rx="10" fill="#4f46e5" />
+                <text x="82" y="70" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">Sender App</text>
+                <rect x="285" y="42" width="130" height="48" rx="10" fill="#d97706" />
+                <text x="350" y="70" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">Mail Server</text>
+                <rect x="555" y="42" width="125" height="48" rx="10" fill="#059669" />
+                <text x="617" y="70" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">Receiver Phone</text>
+                <line x1="145" y1="66" x2="285" y2="66" stroke="#818cf8" strokeWidth="3.5" className="animate-packet-flow" />
+                <text x="215" y="54" textAnchor="middle" fill="#c7d2fe" fontSize="10" fontWeight="700">SMTP :587 ▶</text>
+                <line x1="555" y1="66" x2="415" y2="66" stroke="#34d399" strokeWidth="3.5" className="animate-packet-flow-reverse" />
+                <text x="485" y="54" textAnchor="middle" fill="#6ee7b7" fontSize="10" fontWeight="700">◀ IMAP :993 Sync</text>
+              </>
+            )}
+            {svcAnim === 'ssh' && (
+              <>
+                <rect x="25" y="42" width="130" height="48" rx="10" fill="#4f46e5" />
+                <text x="90" y="70" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">Admin Terminal</text>
+                <rect x="545" y="42" width="130" height="48" rx="10" fill="#059669" />
+                <text x="610" y="70" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">Linux Server (:22)</text>
+                <rect x="165" y="44" width="370" height="44" rx="22" fill="#064e3b" stroke="#10b981" strokeWidth="2" />
+                <line x1="185" y1="66" x2="515" y2="66" stroke="#34d399" strokeWidth="3.5" className="animate-packet-flow" />
+                <text x="350" y="61" textAnchor="middle" fill="#ecfdf5" fontSize="10" fontWeight="700">🔒 Encrypted SSH / SFTP Tunnel (Keys + Files Protected)</text>
+              </>
+            )}
+          </svg>
+        </div>
+
         <div className="grid sm:grid-cols-2 gap-3 text-xs">
           {CORE_SERVICES.map((svc) => (
             <div
