@@ -439,6 +439,97 @@
         color: var(--text-muted);
       }
 
+      .creator-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 1.15rem;
+        padding: 1.6rem;
+        margin-bottom: 2.5rem;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.35rem;
+        align-items: flex-start;
+      }
+
+      .creator-avatar {
+        width: 64px;
+        height: 64px;
+        border-radius: 16px;
+        background: linear-gradient(135deg, #312e81, #059669);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        font-size: 1.25rem;
+        letter-spacing: -0.02em;
+        flex-shrink: 0;
+      }
+
+      .creator-body {
+        flex: 1 1 280px;
+        min-width: 0;
+      }
+
+      .creator-label {
+        display: inline-block;
+        font-size: 0.72rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--accent);
+        background: var(--accent-soft);
+        padding: 0.2rem 0.6rem;
+        border-radius: 999px;
+        margin-bottom: 0.45rem;
+      }
+
+      .creator-body h3 {
+        margin: 0 0 0.25rem;
+        font-size: 1.2rem;
+        letter-spacing: -0.01em;
+      }
+
+      .creator-roles {
+        margin: 0 0 0.65rem;
+        font-size: 0.86rem;
+        font-weight: 600;
+        color: var(--text);
+      }
+
+      .creator-bio {
+        margin: 0 0 1rem;
+        font-size: 0.88rem;
+        color: var(--text-muted);
+        max-width: 780px;
+      }
+
+      .creator-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+      }
+
+      .creator-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 0.82rem;
+        font-weight: 700;
+        text-decoration: none;
+        color: var(--text);
+        background: var(--surface-muted);
+        border: 1px solid var(--border);
+        padding: 0.42rem 0.8rem;
+        border-radius: 0.6rem;
+        transition: border-color 0.15s ease, color 0.15s ease;
+      }
+
+      .creator-link:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
       footer {
         margin-top: auto;
         border-top: 1px solid var(--border);
@@ -542,15 +633,66 @@
           </p>
         </div>
       </section>
+      <section class="creator-card" aria-labelledby="creator-heading">
+        <div class="creator-avatar" aria-hidden="true">IT</div>
+        <div class="creator-body">
+          <span class="creator-label">Creator &amp; Developer</span>
+          <h3 id="creator-heading">Dr. Iniakpokeikiye Peter Thompson</h3>
+          <p class="creator-roles">
+            Lecturer, Department of Computer Science, Niger Delta University (Nigeria) · Honorary
+            Research Fellow, University of Aberdeen (United Kingdom)
+          </p>
+          <p class="creator-bio">
+            Computer Science educator, researcher, and scholar-innovator working across Responsible
+            AI, Software Engineering, Telematics &amp; Context-Specific Systems, Research
+            Commercialisation, and Technology Entrepreneurship for societal impact in Africa. These
+            interactive learning platforms are designed to make rigorous university-level Computer
+            Science accessible, hands-on, and engaging for students at Niger Delta University and
+            learners worldwide.
+          </p>
+          <div class="creator-links">
+            <a
+              class="creator-link"
+              href="https://iniakpothompson.com"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Website: iniakpothompson.com ↗
+            </a>
+            <a class="creator-link" href="mailto:iniakpothompson@ndu.edu.ng">
+              Email: iniakpothompson@ndu.edu.ng
+            </a>
+            <a
+              class="creator-link"
+              href="https://github.com/iniakponode"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub: @iniakponode ↗
+            </a>
+          </div>
+        </div>
+      </section>
     </main>
 
     <footer>
       <div class="container footer-inner">
         <span>
-          Niger Delta University (NDU), Wilberforce Island, Bayelsa State, Nigeria · Open Academic
-          Resource
+          Created &amp; developed by
+          <strong>Dr. Iniakpokeikiye Peter Thompson</strong> · Niger Delta University &amp;
+          University of Aberdeen
         </span>
-        <span>Hosted on GitHub Pages · Zero external login required</span>
+        <span>
+          <a
+            href="https://iniakpothompson.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            style="color: inherit; font-weight: 600"
+          >
+            iniakpothompson.com
+          </a>
+          · Open Academic Resource
+        </span>
       </div>
     </footer>
 

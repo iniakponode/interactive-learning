@@ -234,6 +234,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         ))}
       </nav>
+      <div className="px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 text-[11px] text-slate-500 dark:text-slate-400">
+        <p className="font-semibold text-slate-700 dark:text-slate-300 truncate">
+          Dr. Iniakpokeikiye Peter Thompson
+        </p>
+        <p className="truncate">Lecturer, NDU · Hon. Research Fellow, Aberdeen</p>
+        <a
+          href="https://iniakpothompson.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-indigo-600 dark:text-indigo-400 hover:underline font-medium"
+        >
+          iniakpothompson.com ↗
+        </a>
+      </div>
     </div>
   );
 
