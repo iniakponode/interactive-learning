@@ -265,7 +265,7 @@ export const SYLLABUS_WEEKS: WeekMeta[] = [
     estimatedMinutes: 60,
     references: [
       { label: 'MDN Progressive Web Apps & Service Workers', url: 'https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps' },
-      { label: 'web.dev Core Web Vitals & Performance', url: 'https://web.dev/explore/metrics' },
+      { label: 'web.dev Core Web Vitals & Performance', url: 'https://web.dev/articles/vitals' },
     ],
     implemented: true,
   },
