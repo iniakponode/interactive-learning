@@ -1,6 +1,7 @@
 import { renderBasicVisualizer } from "./components/visualizers_basic.js";
 import { createInlinePythonBlock, createPythonRunner } from "./components/python_runner.js";
 import { renderTopicQuiz } from "./components/nlp_quizzes.js";
+import { renderTopicAnimation } from "./components/nlp_animations.js";
 
 
 const PROGRESS_STORAGE_KEY = "nocode_nlp_progress_v1";
@@ -749,6 +750,7 @@ function selectTopic(topicId) {
 
   markProgress("visited", topic.id);
   renderConceptSection(topic);
+  renderTopicAnimation(document.getElementById("animation-content"), topic.id);
   renderPresets(topic);
   renderControls(topic, state.currentInputs, handleControlChange);
   pythonRunner.loadTopic(topic);
