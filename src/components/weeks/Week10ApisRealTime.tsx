@@ -1,0 +1,378 @@
+import React, { useState } from 'react';
+import { Bell, FileJson, Loader2, Play, Radio, Webhook } from 'lucide-react';
+import { SYLLABUS_WEEKS } from '../../data/syllabus';
+import { ConceptCard, LabCheckItem, QuizQuestion } from '../../types/course';
+import { LessonLayout } from '../common/LessonLayout';
+import { CodeEditor } from '../common/CodeEditor';
+import { LabVerifier } from '../common/LabVerifier';
+import { QuizEngine } from '../common/QuizEngine';
+import { runPythonCode } from '../../engines/pyodideEngine';
+import { useProgress } from '../../store/progressStore';
+
+const CONCEPTS: ConceptCard[] = [
+  {
+    title: 'REST API Design, Idempotency, Pagination & Versioning',
+    plainEnglish:
+      'A good REST API models data as clear nouns (/api/v1/books) and uses HTTP verbs consistently. Idempotency means repeating a PUT or DELETE safely produces the exact same result without accidental duplicates, while pagination (?limit=20&offset=0) keeps responses fast.',
+    keyPoints: [
+      'Version APIs (/api/v1/...) so future breaking changes do not crash older mobile apps.',
+      'Return meaningful status codes: 200 OK, 201 Created, 400 Bad Request, 401/403 Auth, 404 Not Found, 429 Too Many Requests.',
+    ],
+    academicNote:
+      'Roy Fielding’s REST architectural style emphasizes statelessness, uniform interface, and HTTP cacheability.',
+  },
+  {
+    title: 'OpenAPI Documentation, SOAP/WSDL & GraphQL',
+    plainEnglish:
+      'OpenAPI (Swagger) describes every route, parameter, and JSON schema in one machine-readable file so clients can auto-generate docs and SDKs. GraphQL lets mobile clients request ONLY the exact fields they need in one call—avoiding REST over-fetching—while SOAP/WSDL remains common in legacy XML banking integrations.',
+    keyPoints: [
+      'REST excels at standard cacheable resources; GraphQL shines for complex nested UIs on slow mobile links.',
+      'SOAP wraps XML messages in strict envelopes validated by WSDL contracts.',
+    ],
+    academicNote:
+      'Contract-first API engineering (OpenAPI 3.1 / GraphQL SDL) prevents frontend–backend integration drift.',
+  },
+  {
+    title: 'Real-Time Push: SSE, WebSockets, Webhooks & MQTT',
+    plainEnglish:
+      'Polling a server every second ("Any news yet?") wastes battery and bandwidth. Instead, servers push events immediately: Server-Sent Events (SSE) for simple 1-way browser feeds, WebSockets for 2-way chat, Webhooks for server-to-server HTTP callbacks, and MQTT for tiny IoT sensors.',
+    keyPoints: [
+      'SSE runs over standard HTTP with automatic reconnection—perfect for live dashboards and grade alerts.',
+      'WebSockets upgrade HTTP to a full-duplex TCP channel for low-latency chat or multiplayer apps.',
+      'MQTT uses a lightweight publish/subscribe broker ideal for battery-powered IoT devices.',
+    ],
+    academicNote:
+      'Selecting request-response vs. streaming vs. pub-sub balances latency, battery/bandwidth, and operational complexity.',
+  },
+  {
+    title: 'API Resilience: Timeouts, Exponential Backoff & Rate Limiting',
+    plainEnglish:
+      'Over real networks, external APIs occasionally hang or overload. Always set strict request timeouts, retry transient 503 errors with Exponential Backoff + random Jitter (e.g., wait 1s, 2s, 4s + random ms so 1,000 clients do not slam the server simultaneously), and enforce rate limits (HTTP 429).',
+    keyPoints: [
+      'Only auto-retry idempotent requests (GET, PUT, DELETE) or POST requests carrying an Idempotency-Key header!',
+      'Rate limiting protects servers against accidental infinite loops and denial-of-service spikes.',
+    ],
+    academicNote:
+      'Exponential backoff with jitter prevents "thundering herd" cascading collapses in distributed web systems.',
+  },
+];
+
+const STARTER_API_PY = `# Week 10: Real Python 3 REST API with Pagination, Idempotency & Rate Limiting
+BOOKS = [
+    {"id": 1, "title": "Computer Networking", "author": "Kurose & Ross"},
+    {"id": 2, "title": "Computer Networks", "author": "Tanenbaum"},
+    {"id": 3, "title": "HTTP Definitive Guide", "author": "Gourley"},
+]
+REQUEST_COUNT = 0
+RATE_LIMIT = 5
+
+def api_handler(method, path, params=None, body=None):
+    global REQUEST_COUNT
+    REQUEST_COUNT += 1
+    if REQUEST_COUNT > RATE_LIMIT:
+        return 429, {"error": "Too Many Requests", "retry_after_sec": 10}
+
+    if method == "GET" and path == "/api/v1/books":
+        limit = int((params or {}).get("limit", 2))
+        offset = int((params or {}).get("offset", 0))
+        page = BOOKS[offset : offset + limit]
+        return 200, {"total": len(BOOKS), "limit": limit, "offset": offset, "items": page}
+
+    if method == "PUT" and path.startswith("/api/v1/books/"):
+        book_id = int(path.split("/")[-1])
+        for b in BOOKS:
+            if b["id"] == book_id:
+                b.update(body or {})
+                return 200, {"updated": b}
+        new_book = {"id": book_id, **(body or {})}
+        BOOKS.append(new_book)
+        return 201, {"created": new_book}
+
+    return 404, {"error": "Not Found"}
+
+# Test pagination, idempotency, and 429 rate limiting
+s1, p1 = api_handler("GET", "/api/v1/books", {"limit": 2, "offset": 0})
+assert s1 == 200 and len(p1["items"]) == 2
+
+s2, _ = api_handler("PUT", "/api/v1/books/4", body={"title": "Web Security", "author": "OWASP"})
+s3, _ = api_handler("PUT", "/api/v1/books/4", body={"title": "Web Security", "author": "OWASP"})
+assert s2 == 201 and s3 == 200 and len(BOOKS) == 4  # Idempotent!
+
+api_handler("GET", "/api/v1/books")
+api_handler("GET", "/api/v1/books")
+s_limit, r_limit = api_handler("GET", "/api/v1/books")
+assert s_limit == 429
+
+print("REST_API_TESTS_PASSED")
+print("Page 1:", p1)
+print("Rate Limit Response:", s_limit, r_limit)
+`;
+
+const OPENAPI_SNIPPET = `openapi: 3.1.0
+info:
+  title: Campus Library API
+  version: 1.0.0
+paths:
+  /api/v1/books:
+    get:
+      summary: List books (paginated)
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20 }
+      responses:
+        "200": { description: Paginated book list }
+        "429": { description: Rate limit exceeded }`;
+
+const COMM_PATTERNS = [
+  { id: 'rest', name: 'REST (HTTP)', dir: 'Client → Server (Req/Res)', best: 'Standard CRUD APIs, cacheable resources' },
+  { id: 'graphql', name: 'GraphQL', dir: 'Client → Server (Typed Query)', best: 'Mobile apps avoiding over-fetching' },
+  { id: 'sse', name: 'Server-Sent Events', dir: 'Server → Client (1-way stream)', best: 'Live notifications, news/grade alerts' },
+  { id: 'ws', name: 'WebSockets', dir: 'Client ↔ Server (2-way)', best: 'Live chat, multiplayer, collaborative editors' },
+  { id: 'webhook', name: 'Webhooks', dir: 'Server → Server (HTTP POST)', best: 'Payment confirmations, Git CI triggers' },
+  { id: 'mqtt', name: 'MQTT (Pub/Sub)', dir: 'Publishers → Broker → Subscribers', best: 'IoT sensors on low-power networks' },
+];
+
+const QUIZ: QuizQuestion[] = [
+  {
+    id: 'w10-q1',
+    question: 'Which HTTP status code should an API return when a client exceeds its allowed request rate?',
+    options: ['200 OK', '304 Not Modified', '429 Too Many Requests', '501 Not Implemented'],
+    correctIndex: 2,
+    explanation:
+      'HTTP 429 Too Many Requests signals rate limiting, ideally paired with a Retry-After header.',
+  },
+  {
+    id: 'w10-q2',
+    question: 'You only need one-way live notifications pushed from the server to a student’s browser (no two-way chat). Which technology is simplest over standard HTTP?',
+    options: ['Server-Sent Events (SSE)', 'FTP', 'SMTP', 'ARP'],
+    correctIndex: 0,
+    explanation:
+      'SSE streams live text/JSON events over normal HTTP with built-in automatic reconnection.',
+  },
+  {
+    id: 'w10-q3',
+    question: 'Why do resilient API clients add random "jitter" to exponential backoff retries?',
+    options: [
+      'To encrypt the JSON payload.',
+      'To spread out retries so thousands of clients do not hammer a recovering server at the exact same millisecond (thundering herd).',
+      'To disable timeouts.',
+      'To switch from REST to SOAP.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Random jitter desynchronizes retry waves, allowing overloaded services to recover smoothly.',
+  },
+];
+
+export const Week10ApisRealTime: React.FC<{
+  onNavigateWeek: (week: number) => void;
+}> = ({ onNavigateWeek }) => {
+  const meta = SYLLABUS_WEEKS[9];
+  const { state, recordQuizResult } = useProgress();
+
+  const [apiCode, setApiCode] = useState(STARTER_API_PY);
+  const [running, setRunning] = useState(false);
+  const [apiOut, setApiOut] = useState('');
+  const [apiErr, setApiErr] = useState('');
+  const [apiPassed, setApiPassed] = useState(false);
+  const [events, setEvents] = useState<{ id: number; time: string; msg: string }[]>([]);
+
+  const pushSseEvent = (msg: string) => {
+    setEvents((prev) => [
+      {
+        id: prev.length + 1,
+        time: new Date().toLocaleTimeString(),
+        msg,
+      },
+      ...prev.slice(0, 6),
+    ]);
+  };
+
+  const runApi = async () => {
+    setRunning(true);
+    setApiErr('');
+    setApiOut('Running Python REST API suite...');
+    try {
+      const res = await runPythonCode(apiCode);
+      setApiOut(res.stdout || '(No stdout)');
+      if (!res.ok) {
+        setApiErr(res.stderr);
+        setApiPassed(false);
+      } else {
+        setApiPassed(res.stdout.includes('REST_API_TESTS_PASSED'));
+      }
+    } catch (err) {
+      setApiErr(err instanceof Error ? err.message : String(err));
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const labChecks: LabCheckItem[] = [
+    {
+      id: 'w10-rest-tests',
+      label: 'Run & pass Python REST API tests (Pagination, Idempotency, 429)',
+      description: 'Execute the Python REST API suite in Pyodide and pass all assertions.',
+      passed: apiPassed,
+    },
+    {
+      id: 'w10-sse-demo',
+      label: 'Trigger at least 2 live real-time SSE notifications',
+      description: 'Use the Real-Time Notification Stream simulator to observe server-to-client push.',
+      passed: events.length >= 2,
+      hint: 'Click any two notification push buttons in the Live SSE Demo panel.',
+    },
+  ];
+
+  const visualizer = (
+    <div className="space-y-5">
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+        <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <Radio className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+          API &amp; Real-Time Communication Patterns Matrix
+        </h2>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {COMM_PATTERNS.map((p) => (
+            <div
+              key={p.id}
+              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-4 space-y-1.5"
+            >
+              <p className="font-bold text-sm text-indigo-700 dark:text-indigo-300">{p.name}</p>
+              <p className="text-xs font-mono text-slate-500">{p.dir}</p>
+              <p className="text-xs text-slate-700 dark:text-slate-300">Best for: {p.best}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* OpenAPI 3.1 Contract & GraphQL Comparison */}
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+        <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <FileJson className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+          OpenAPI 3.1 Specification vs. GraphQL Selective Query
+        </h2>
+        <div className="grid md:grid-cols-2 gap-4">
+          <div>
+            <p className="text-xs font-semibold text-slate-500 mb-1.5">OpenAPI 3.1 Contract (REST Documentation)</p>
+            <pre className="rounded-xl bg-slate-950 text-sky-300 font-mono text-xs p-3.5 overflow-x-auto">
+              {OPENAPI_SNIPPET}
+            </pre>
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-slate-500 mb-1.5">GraphQL Query (Zero Over-Fetching on Mobile)</p>
+            <pre className="rounded-xl bg-slate-950 text-emerald-300 font-mono text-xs p-3.5 overflow-x-auto">
+{`query {
+  books(limit: 2) {
+    title        # Only fetch title!
+    author       # Skip heavy bio/reviews
+  }
+}`}
+            </pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const lab = (
+    <div className="space-y-5">
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Webhook className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+              Practical Lab 10A: REST API (Pagination, Idempotency &amp; Rate Limiting)
+            </h2>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              Runs in real Python 3 (Pyodide WASM). Test success, idempotent PUT, and 429 rate-limit responses.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={running}
+            onClick={runApi}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-60 cursor-pointer"
+          >
+            {running ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
+            Run REST API Tests
+          </button>
+        </div>
+
+        <CodeEditor
+          value={apiCode}
+          onChange={setApiCode}
+          defaultValue={STARTER_API_PY}
+          language="python"
+          title="rest_api.py"
+          height="320px"
+        />
+
+        <div className="rounded-xl bg-slate-950 text-emerald-300 p-4 font-mono text-xs">
+          <pre className="whitespace-pre-wrap">{apiOut || 'Click "Run REST API Tests" above...'}</pre>
+          {apiErr && <pre className="text-rose-400 mt-2 whitespace-pre-wrap">{apiErr}</pre>}
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Bell className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+            Practical Lab 10B: Live Real-Time Notification Stream (SSE)
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => pushSseEvent('New lecture slides uploaded for CSC 817')}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 cursor-pointer"
+            >
+              Push Slide Alert
+            </button>
+            <button
+              type="button"
+              onClick={() => pushSseEvent('Lab 10 automated test suite passed (100%)')}
+              className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 cursor-pointer"
+            >
+              Push Grade Alert
+            </button>
+          </div>
+        </div>
+        <div className="rounded-xl bg-slate-950 text-slate-200 p-4 font-mono text-xs space-y-1.5 min-h-[100px]">
+          <p className="text-slate-400">Content-Type: text/event-stream (Connected)</p>
+          {events.length === 0 ? (
+            <p className="text-slate-500 italic">Waiting for server-pushed events...</p>
+          ) : (
+            events.map((ev) => (
+              <div key={ev.id} className="text-emerald-300">
+                id: {ev.id} | event: notification | data: {`{"time":"${ev.time}","msg":"${ev.msg}"}`}
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      <LabVerifier week={10} checks={labChecks} />
+    </div>
+  );
+
+  const quiz = (
+    <QuizEngine
+      title="Week 10 Knowledge Check"
+      subtitle="Verify REST constraints, OpenAPI/GraphQL, resilience with backoff+jitter, and real-time push."
+      questions={QUIZ}
+      bestScore={state.weeks[10]?.quizBestScore}
+      onComplete={(score) => recordQuizResult(10, score)}
+    />
+  );
+
+  return (
+    <LessonLayout
+      meta={meta}
+      concepts={CONCEPTS}
+      visualizer={visualizer}
+      lab={lab}
+      quiz={quiz}
+      onNavigateWeek={onNavigateWeek}
+    />
+  );
+};
