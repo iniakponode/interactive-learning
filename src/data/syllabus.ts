@@ -36,7 +36,7 @@ export const SYLLABUS_WEEKS: WeekMeta[] = [
       { label: 'Tanenbaum et al. — Computer Networks (6th ed.)' },
       { label: 'MDN: How the Web works', url: 'https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Web_standards/How_the_web_works' },
     ],
-    implemented: false,
+    implemented: true,
   },
   {
     week: 2,
@@ -56,7 +56,7 @@ export const SYLLABUS_WEEKS: WeekMeta[] = [
       { label: 'RFC 4632 — Classless Inter-domain Routing (CIDR)', url: 'https://www.rfc-editor.org/rfc/rfc4632' },
       { label: 'RFC 9293 — Transmission Control Protocol (TCP)', url: 'https://www.rfc-editor.org/rfc/rfc9293' },
     ],
-    implemented: false,
+    implemented: true,
   },
   {
     week: 3,
@@ -76,7 +76,7 @@ export const SYLLABUS_WEEKS: WeekMeta[] = [
       { label: 'RFC 1034 / 1035 — Domain Names (DNS)', url: 'https://www.rfc-editor.org/rfc/rfc1035' },
       { label: 'W3C Web Standards', url: 'https://www.w3.org/standards/' },
     ],
-    implemented: false,
+    implemented: true,
   },
   {
     week: 4,
@@ -96,7 +96,7 @@ export const SYLLABUS_WEEKS: WeekMeta[] = [
       { label: 'RFC 9114 — HTTP/3 & RFC 9000 — QUIC', url: 'https://www.rfc-editor.org/rfc/rfc9114' },
       { label: 'RFC 8446 — TLS 1.3', url: 'https://www.rfc-editor.org/rfc/rfc8446' },
     ],
-    implemented: false,
+    implemented: true,
   },
   {
     week: 5,
@@ -115,7 +115,7 @@ export const SYLLABUS_WEEKS: WeekMeta[] = [
       { label: 'MDN HTML & DOM Reference', url: 'https://developer.mozilla.org/en-US/docs/Web/HTML' },
       { label: 'W3C WCAG 2.2 Accessibility Guidelines', url: 'https://www.w3.org/WAI/standards-guidelines/wcag/' },
     ],
-    implemented: false,
+    implemented: true,
   },
   {
     week: 6,
@@ -134,7 +134,7 @@ export const SYLLABUS_WEEKS: WeekMeta[] = [
       { label: 'MDN CSS Layout (Flexbox & Grid)', url: 'https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/CSS_layout' },
       { label: 'MDN Responsive Images & Media', url: 'https://developer.mozilla.org/en-US/docs/Web/HTML/Responsive_images' },
     ],
-    implemented: false,
+    implemented: true,
   },
   {
     week: 7,
@@ -153,7 +153,7 @@ export const SYLLABUS_WEEKS: WeekMeta[] = [
       { label: 'MDN JavaScript & Fetch API', url: 'https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API' },
       { label: 'MDN Asynchronous JavaScript', url: 'https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Async_JS' },
     ],
-    implemented: false,
+    implemented: true,
   },
   {
     week: 8,
@@ -172,7 +172,7 @@ export const SYLLABUS_WEEKS: WeekMeta[] = [
       { label: 'Flask Documentation', url: 'https://flask.palletsprojects.com/' },
       { label: 'FastAPI Documentation', url: 'https://fastapi.tiangolo.com/' },
     ],
-    implemented: false,
+    implemented: true,
   },
   {
     week: 9,
@@ -191,7 +191,7 @@ export const SYLLABUS_WEEKS: WeekMeta[] = [
       { label: 'SQLite Documentation & Query Planner', url: 'https://www.sqlite.org/eqp.html' },
       { label: 'OWASP Query Parameterization', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Query_Parameterization_Cheat_Sheet.html' },
     ],
-    implemented: false,
+    implemented: true,
   },
   {
     week: 10,
@@ -210,7 +210,7 @@ export const SYLLABUS_WEEKS: WeekMeta[] = [
       { label: 'OpenAPI Specification', url: 'https://swagger.io/specification/' },
       { label: 'MDN WebSockets & Server-Sent Events', url: 'https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events' },
     ],
-    implemented: false,
+    implemented: true,
   },
   {
     week: 11,
@@ -229,7 +229,7 @@ export const SYLLABUS_WEEKS: WeekMeta[] = [
       { label: 'NGINX Beginner’s Guide', url: 'https://nginx.org/en/docs/beginners_guide.html' },
       { label: 'Twelve-Factor App Methodology', url: 'https://12factor.net/' },
     ],
-    implemented: false,
+    implemented: true,
   },
   {
     week: 12,
@@ -248,7 +248,7 @@ export const SYLLABUS_WEEKS: WeekMeta[] = [
       { label: 'OWASP Web Security Testing Guide', url: 'https://owasp.org/www-project-web-security-testing-guide/' },
       { label: 'MDN Web Security & CSP', url: 'https://developer.mozilla.org/en-US/docs/Web/Security' },
     ],
-    implemented: false,
+    implemented: true,
   },
   {
     week: 13,
@@ -267,7 +267,7 @@ export const SYLLABUS_WEEKS: WeekMeta[] = [
       { label: 'MDN Progressive Web Apps & Service Workers', url: 'https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps' },
       { label: 'web.dev Core Web Vitals & Performance', url: 'https://web.dev/explore/metrics' },
     ],
-    implemented: false,
+    implemented: true,
   },
   {
     week: 14,
@@ -286,7 +286,7 @@ export const SYLLABUS_WEEKS: WeekMeta[] = [
       { label: 'Full CSC 817 / CSC 815 Syllabus Rubric' },
       { label: 'IETF RFCs 9110, 9114, 9000, 8446', url: 'https://www.rfc-editor.org/' },
     ],
-    implemented: false,
+    implemented: true,
   },
 ];
 

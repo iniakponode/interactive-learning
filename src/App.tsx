@@ -86,6 +86,12 @@ const AppShell: React.FC = () => {
 
   return (
     <div className="min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-indigo-600 focus:text-white focus:font-semibold focus:text-sm"
+      >
+        Skip to main content
+      </a>
       <Sidebar
         currentView={view}
         onSelectView={(v) => {
@@ -136,7 +142,9 @@ const AppShell: React.FC = () => {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{renderMain()}</main>
+        <main id="main-content" tabIndex={-1} className="flex-1 p-4 sm:p-6 lg:p-8 outline-none">
+          {renderMain()}
+        </main>
       </div>
     </div>
   );

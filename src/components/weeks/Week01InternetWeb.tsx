@@ -39,6 +39,7 @@ const CONCEPTS: ConceptCard[] = [
     keyPoints: [
       'Transmission delay (L / R) shrinks when you buy higher bandwidth (e.g., 10 Mbps → 100 Mbps).',
       'Propagation delay (d / s) depends ONLY on physical distance—faster bandwidth cannot beat the speed of light!',
+      'Worked Example: Sending a 1,500-byte (12,000-bit) packet over a 10 Mbps link across 6,000 km of fiber (s = 2×10^8 m/s): d_trans = 12,000 / 10,000,000 = 1.2 ms; d_prop = 6,000,000 / 200,000,000 = 30 ms (one-way) → ~62.4 ms RTT.',
       'Round-Trip Time (RTT) is the total time for a small packet to travel from client to server and return.',
     ],
     academicNote:

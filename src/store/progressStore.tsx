@@ -63,17 +63,29 @@ export function calculateGrades(state: CourseProgressState): GradeSummary {
 
     if (w <= 13) {
       weeklyLabPctSum += labRatio * 0.65 + quizRatio * 0.35;
-    }
-
-    const weekDoneSteps =
-      (wp.conceptsRead ? 1 : 0) +
-      (wp.visualizerExplored ? 1 : 0) +
-      (labRatio >= 1 ? 1 : 0) +
-      (wp.quizBestScore >= 70 ? 1 : 0);
-
-    overallStepsDone += weekDoneSteps;
-    if (weekDoneSteps >= 3) {
-      completedWeeks += 1;
+      const weekDoneSteps =
+        (wp.conceptsRead ? 1 : 0) +
+        (wp.visualizerExplored ? 1 : 0) +
+        (labRatio >= 1 ? 1 : 0) +
+        (wp.quizBestScore >= 70 ? 1 : 0);
+      overallStepsDone += weekDoneSteps;
+      if (weekDoneSteps >= 3) {
+        completedWeeks += 1;
+      }
+    } else {
+      // Week 14 integrates Capstone Studio (20%) and Final Mock Exam (50%)
+      const capstoneDone =
+        state.capstone.completedCriteria.length >= CAPSTONE_RUBRIC_CRITERIA.length;
+      const finalPassed = (state.finalExamBestScore ?? 0) >= 70;
+      const week14Steps =
+        (wp.conceptsRead ? 1 : 0) +
+        (wp.visualizerExplored ? 1 : 0) +
+        (capstoneDone ? 1 : 0) +
+        (finalPassed ? 1 : 0);
+      overallStepsDone += week14Steps;
+      if (week14Steps >= 3) {
+        completedWeeks += 1;
+      }
     }
   }
 

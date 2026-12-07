@@ -274,9 +274,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSelectView }) => {
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {SYLLABUS_WEEKS.map((w) => {
             const wp = state.weeks[w.week];
-            const labPassed = wp?.labChecksPassed.length ?? 0;
-            const labTotal = wp?.labChecksTotal ?? 3;
-            const quizBest = wp?.quizBestScore ?? 0;
+            const isWeek14 = w.week === 14;
+            const labPassed = isWeek14
+              ? state.capstone.completedCriteria.length
+              : wp?.labChecksPassed.length ?? 0;
+            const labTotal = isWeek14 ? 8 : wp?.labChecksTotal ?? 3;
+            const quizBest = isWeek14
+              ? state.finalExamBestScore ?? 0
+              : wp?.quizBestScore ?? 0;
             const isComplete = labPassed >= labTotal && quizBest >= 70;
 
             return (

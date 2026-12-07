@@ -129,6 +129,7 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
       {/* 4-Step Learning Loop Tabs */}
       <nav
         aria-label="Lesson sections"
+        role="tablist"
         className="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-slate-200/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
       >
         {tabs.map((tab) => {
@@ -137,6 +138,8 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
             <button
               key={tab.id}
               type="button"
+              role="tab"
+              aria-selected={active}
               onClick={() => setActiveTab(tab.id)}
               className={`flex-1 min-w-[140px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
                 active

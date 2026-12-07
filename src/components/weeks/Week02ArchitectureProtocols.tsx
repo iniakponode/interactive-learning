@@ -35,6 +35,7 @@ const CONCEPTS: ConceptCard[] = [
       'Every device needs an IP address to receive packets. CIDR (like 192.168.10.0/26) tells routers how many leading bits identify the network (/26 = 26 network bits) and how many remaining bits identify devices (32 - 26 = 6 host bits, giving 2^6 - 2 = 62 usable addresses).',
     keyPoints: [
       'IPv4 uses 32 bits (~4.3 billion addresses), which ran out—forcing widespread use of private ranges (10.0.0.0/8, 192.168.0.0/16).',
+      'Worked Example (192.168.10.0/26): Host bits = 32 - 26 = 6 → Block size = 2^6 = 64 → Network ID = .0, Usable Hosts = .1 to .62 (62 hosts), Broadcast = .63.',
       'IPv6 uses 128 bits (3.4 × 10^38 addresses), simplified headers, and built-in auto-configuration.',
       'Subnetting isolates broadcast domains and stops one busy department from flooding campus routers.',
     ],

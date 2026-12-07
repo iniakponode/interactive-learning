@@ -46,6 +46,7 @@ const CONCEPTS: ConceptCard[] = [
       'An "average" response time hides terrible user freezes! Always measure median (p50) AND tail latencies (p95, p99), throughput (req/s), and availability ("three nines" 99.9% = 8.76 hrs downtime/year vs. "four nines" 99.99% = 52.6 min/year).',
     keyPoints: [
       'Vertical scaling (bigger CPU/RAM) is simple but hits hardware ceilings; Horizontal scaling (adding more stateless servers behind a load balancer) scales far higher.',
+      'Worked Availability Example: 99.9% uptime allows 0.1% downtime per year → 0.001 × 365 days × 24 hrs = 8.76 hours/year; 99.99% cuts this 10× to 52.6 minutes/year.',
       'Caching is often the highest-leverage performance optimization before adding more servers.',
     ],
     academicNote:

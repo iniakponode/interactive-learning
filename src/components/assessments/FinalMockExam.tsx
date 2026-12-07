@@ -5,7 +5,7 @@ import { QuizEngine } from '../common/QuizEngine';
 import { useProgress } from '../../store/progressStore';
 
 const FLASHCARDS = [
-  { front: 'RFC 9110', back: 'HTTP Semantics — unified specification for HTTP methods, status codes, headers, and caching across all versions.' },
+  { front: 'RFC 9110 & RFC 9111', back: 'HTTP Semantics (RFC 9110) and HTTP Caching (RFC 9111) — unified specifications for methods, status codes, headers, and caching across all HTTP versions.' },
   { front: 'RFC 9114 & RFC 9000', back: 'HTTP/3 and QUIC — multiplexed encrypted streams over UDP eliminating TCP head-of-line blocking.' },
   { front: 'RFC 8446', back: 'TLS 1.3 — modern 1-RTT transport encryption removing weak legacy ciphers.' },
   { front: 'W3C WCAG 2.2 (POUR)', back: 'Perceivable, Operable, Understandable, Robust — international standard for accessible web engineering.' },

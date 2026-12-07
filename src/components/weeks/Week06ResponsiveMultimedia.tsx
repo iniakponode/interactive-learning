@@ -16,7 +16,7 @@ const CONCEPTS: ConceptCard[] = [
       'Every element on a webpage sits inside a rectangular box made of Content, Padding (inner breathing room), Border, and Margin (outer spacing). When two CSS rules target the same element, the browser picks the one with higher specificity (ID > Class > Tag).',
     keyPoints: [
       'Always use box-sizing: border-box so padding and borders never unexpectedly stretch an element’s width.',
-      'Specificity is scored as a tuple (IDs, Classes/Attributes, Elements)—e.g., #nav .link (1,1,0) beats .nav a (0,1,1).',
+      'Worked Specificity Example: #header .nav a scores (1 ID, 1 Class, 1 Element) = (1,1,1), which beats .nav ul li a = (0,1,3) even though the second selector has more tags.',
     ],
     academicNote:
       'W3C CSS Cascading and Inheritance Level 4 defines origin, importance, specificity, and source order resolution.',
