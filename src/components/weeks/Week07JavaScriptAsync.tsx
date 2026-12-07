@@ -277,16 +277,19 @@ export const Week07JavaScriptAsync: React.FC<{
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 font-mono text-xs">
         {[
-          { title: '1. Call Stack', items: frame.stack, accent: 'border-indigo-500 text-indigo-300' },
-          { title: '2. Browser Web APIs', items: frame.webApis, accent: 'border-sky-500 text-sky-300' },
-          { title: '3. Microtasks (Promises)', items: frame.microtasks, accent: 'border-emerald-500 text-emerald-300' },
-          { title: '4. Macrotasks (Timers)', items: frame.macrotasks, accent: 'border-amber-500 text-amber-300' },
+          { title: '1. Call Stack', sub: 'Runs synchronous JS line-by-line', items: frame.stack, accent: 'border-indigo-500 text-indigo-300' },
+          { title: '2. Browser Web APIs', sub: 'Background fetch & timers', items: frame.webApis, accent: 'border-sky-500 text-sky-300' },
+          { title: '3. Microtasks (Promises)', sub: 'High priority: runs right after stack', items: frame.microtasks, accent: 'border-emerald-500 text-emerald-300' },
+          { title: '4. Macrotasks (Timers)', sub: 'Runs after Microtasks drain', items: frame.macrotasks, accent: 'border-amber-500 text-amber-300' },
         ].map((zone) => (
           <div
             key={zone.title}
-            className={`rounded-xl bg-slate-950 border-t-4 ${zone.accent} p-3 min-h-[115px] space-y-2`}
+            className={`rounded-xl bg-slate-950 border-t-4 ${zone.accent} p-3 min-h-[125px] space-y-2`}
           >
-            <p className="font-bold">{zone.title}</p>
+            <div>
+              <p className="font-bold">{zone.title}</p>
+              <p className="font-sans text-[10px] text-slate-400">{zone.sub}</p>
+            </div>
             {zone.items.length === 0 ? (
               <p className="text-slate-600 italic">(empty)</p>
             ) : (

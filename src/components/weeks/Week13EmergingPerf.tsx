@@ -331,6 +331,27 @@ export const Week13EmergingPerf: React.FC<{
           </div>
         </div>
       </div>
+
+      {/* Availability "Nines" Reference Card */}
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+        <h2 className="text-base font-bold text-slate-900 dark:text-white">
+          System Availability (&quot;Nines&quot;) &amp; Allowed Downtime Reference
+        </h2>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center font-mono text-xs">
+          {[
+            { pct: '99% (Two Nines)', down: '3.65 days / yr', use: 'Internal lab tool' },
+            { pct: '99.9% (Three Nines)', down: '8.76 hrs / yr', use: 'Campus portal' },
+            { pct: '99.99% (Four Nines)', down: '52.6 min / yr', use: 'E-commerce / LMS' },
+            { pct: '99.999% (Five Nines)', down: '5.26 min / yr', use: 'Banking / Core DNS' },
+          ].map((row) => (
+            <div key={row.pct} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
+              <p className="font-bold text-indigo-700 dark:text-indigo-300">{row.pct}</p>
+              <p className="font-extrabold text-slate-900 dark:text-white mt-0.5">{row.down}</p>
+              <p className="font-sans text-[10px] text-slate-500 mt-0.5">{row.use}</p>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 

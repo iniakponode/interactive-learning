@@ -113,19 +113,24 @@ SELECT COUNT(*) AS total_students_after_rollback FROM students;
 
 const NORM_STAGES = [
   {
-    name: 'Unnormalized (Messy)',
+    name: 'Unnormalized',
     desc: 'One row stores "CSC817, CSC811" in a single cell — impossible to query cleanly or enforce constraints.',
     preview: '| Student | Courses          | Lecturer_Email |\n| Amina   | CSC817, CSC811   | prof@edu       |',
   },
   {
-    name: '1NF (Atomic Cells)',
-    desc: 'Every cell holds a single value, but student email & course title are repeated on every row.',
-    preview: '| Student | Email       | Course | Course_Title          |\n| Amina   | amina@edu   | CSC817 | Internet Technologies |\n| Amina   | amina@edu   | CSC811 | Advanced Algorithms   |',
+    name: '1NF (Atomic)',
+    desc: 'Every cell holds a single atomic value, but course title & student email still repeat on every row.',
+    preview: '| Student_ID | Student | Course | Course_Title          | Dept_Building |\n| 1          | Amina   | CSC817 | Internet Technologies | Science Hall  |\n| 1          | Amina   | CSC811 | Advanced Algorithms   | Science Hall  |',
   },
   {
-    name: '3NF (Clean Normalized)',
-    desc: 'Split into students, courses, and enrollments linked by Foreign Keys. Zero duplication, clean updates!',
-    preview: 'students(id, name, email)\ncourses(code, title, credits)\nenrollments(student_id -> students.id, course_code -> courses.code)',
+    name: '2NF (No Partial Deps)',
+    desc: 'Every non-key column depends on the WHOLE composite key (Student_ID + Course), so students and courses move to separate tables.',
+    preview: 'students(id, name, dept_name, dept_building)\ncourses(code, title, credits)\nenrollments(student_id, course_code, grade)',
+  },
+  {
+    name: '3NF (No Transitive Deps)',
+    desc: 'Non-key columns depend ONLY on the primary key (dept_building moves to departments table). Zero duplication, clean updates!',
+    preview: 'departments(dept_name, building)\nstudents(id, name, email, dept_name -> departments)\ncourses(code, title, credits)\nenrollments(student_id -> students.id, course_code -> courses.code)',
   },
 ];
 
@@ -190,7 +195,7 @@ export const Week09DatabaseSql: React.FC<{
   const meta = SYLLABUS_WEEKS[8];
   const { state, recordQuizResult } = useProgress();
 
-  const [normIdx, setNormIdx] = useState(2);
+  const [normIdx, setNormIdx] = useState(3);
   const [tableRows, setTableRows] = useState(100000);
   const [raceTick, setRaceTick] = useState(100);
   const [racingDb, setRacingDb] = useState(false);

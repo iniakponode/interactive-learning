@@ -33,16 +33,17 @@ const CONCEPTS: ConceptCard[] = [
       'Contract-first API engineering (OpenAPI 3.1 / GraphQL SDL) prevents frontend–backend integration drift.',
   },
   {
-    title: 'Real-Time Push: SSE, WebSockets, Webhooks & MQTT',
+    title: 'HTTP Polling vs. Real-Time Push (SSE, WebSockets, Webhooks & MQTT)',
     plainEnglish:
-      'Polling a server every second ("Any news yet?") wastes battery and bandwidth. Instead, servers push events immediately: Server-Sent Events (SSE) for simple 1-way browser feeds, WebSockets for 2-way chat, Webhooks for server-to-server HTTP callbacks, and MQTT for tiny IoT sensors.',
+      'HTTP Polling is the simplest way to check for updates: the browser repeatedly asks the server "Any news yet?" every few seconds—easy to build, but wastes battery and bandwidth when nothing changed. Instead, modern apps push updates immediately using SSE (1-way stream), WebSockets (2-way chat), Webhooks (server-to-server HTTP callbacks), or MQTT (lightweight IoT pub/sub).',
     keyPoints: [
+      'HTTP Short Polling sends a fresh request every N seconds; Long Polling holds each request open until new data arrives.',
       'SSE runs over standard HTTP with automatic reconnection—perfect for live dashboards and grade alerts.',
       'WebSockets upgrade HTTP to a full-duplex TCP channel for low-latency chat or multiplayer apps.',
       'MQTT uses a lightweight publish/subscribe broker ideal for battery-powered IoT devices.',
     ],
     academicNote:
-      'Selecting request-response vs. streaming vs. pub-sub balances latency, battery/bandwidth, and operational complexity.',
+      'Selecting polling vs. streaming vs. pub-sub balances latency, server connection memory, and mobile battery life.',
   },
   {
     title: 'API Resilience: Timeouts, Exponential Backoff & Rate Limiting',
@@ -125,12 +126,14 @@ paths:
         "429": { description: Rate limit exceeded }`;
 
 const COMM_PATTERNS = [
-  { id: 'rest', name: 'REST (HTTP)', dir: 'Client → Server (Req/Res)', best: 'Standard CRUD APIs, cacheable resources' },
-  { id: 'graphql', name: 'GraphQL', dir: 'Client → Server (Typed Query)', best: 'Mobile apps avoiding over-fetching' },
-  { id: 'sse', name: 'Server-Sent Events', dir: 'Server → Client (1-way stream)', best: 'Live notifications, news/grade alerts' },
-  { id: 'ws', name: 'WebSockets', dir: 'Client ↔ Server (2-way)', best: 'Live chat, multiplayer, collaborative editors' },
-  { id: 'webhook', name: 'Webhooks', dir: 'Server → Server (HTTP POST)', best: 'Payment confirmations, Git CI triggers' },
-  { id: 'mqtt', name: 'MQTT (Pub/Sub)', dir: 'Publishers → Broker → Subscribers', best: 'IoT sensors on low-power networks' },
+  { id: 'rest', name: 'REST (HTTP)', dir: 'Client → Server (Req/Res)', best: 'Standard CRUD APIs, cacheable resources, OpenAPI docs' },
+  { id: 'graphql', name: 'GraphQL', dir: 'Client → Server (Typed Query)', best: 'Mobile apps avoiding over-fetching by selecting exact fields' },
+  { id: 'soap', name: 'SOAP (XML / WSDL)', dir: 'Client → Server (XML Envelope)', best: 'Legacy banking, telecom & enterprise strict-contract services' },
+  { id: 'polling', name: 'HTTP Polling', dir: 'Client → Server (Repeated Timer)', best: 'Simple fallback when push isn’t supported (wastes bandwidth when idle)' },
+  { id: 'sse', name: 'Server-Sent Events (SSE)', dir: 'Server → Client (1-Way Stream)', best: 'Live notifications, news/grade alerts over standard HTTP' },
+  { id: 'ws', name: 'WebSockets', dir: 'Client ↔ Server (2-Way Duplex)', best: 'Live chat, multiplayer games, collaborative editing' },
+  { id: 'webhook', name: 'Webhooks', dir: 'Server → Server (HTTP POST)', best: 'Payment confirmations, Git CI/CD event callbacks' },
+  { id: 'mqtt', name: 'MQTT (Pub/Sub)', dir: 'Publishers → Broker → Subscribers', best: 'Battery-powered IoT sensors on low-bandwidth links' },
 ];
 
 const QUIZ: QuizQuestion[] = [

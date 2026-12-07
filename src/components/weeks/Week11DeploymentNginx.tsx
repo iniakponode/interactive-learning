@@ -399,7 +399,7 @@ export const Week11DeploymentNginx: React.FC<{
             Practical Lab 11B: Protect Production Secrets (<code className="font-mono">.env</code>)
           </p>
           <p className="text-xs text-slate-600 dark:text-slate-400">
-            Choose the least-privilege Linux permission mode for <code className="font-mono">.env</code>:
+            In Linux, permissions sum <strong>4 (Read) + 2 (Write) + 1 (Execute)</strong> for three groups: <strong>Owner / Group / Others</strong> (e.g., <code className="font-mono">600</code> = Owner <code className="font-mono">4+2 (rw-)</code>, Group <code className="font-mono">0 (---)</code>, Others <code className="font-mono">0 (---)</code>). Choose the safest mode for <code className="font-mono">.env</code>:
           </p>
           <div className="flex flex-wrap gap-2">
             {[

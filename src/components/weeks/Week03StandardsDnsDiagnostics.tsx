@@ -68,8 +68,8 @@ const DNS_NODES = [
 const CORE_SERVICES = [
   { proto: 'DNS', port: '53 (UDP/TCP)', role: 'Translates domain names to IPv4/IPv6 addresses', security: 'Use DNSSEC / DoH / DoT' },
   { proto: 'DHCP', port: '67/68 (UDP)', role: 'Automatically leases IP, subnet mask, gateway & DNS (DORA)', security: 'Switch DHCP snooping on LANs' },
-  { proto: 'SMTP / IMAP', port: '587 / 993 (TCP)', role: 'Sends outgoing email (SMTP) & syncs inbox (IMAP)', security: 'Enforce STARTTLS + SPF/DKIM/DMARC' },
-  { proto: 'SSH / SFTP', port: '22 (TCP)', role: 'Encrypted remote shell login & secure file transfer', security: 'Replaces insecure Telnet & plain FTP' },
+  { proto: 'SMTP / IMAP / POP3', port: '587 / 993 / 995', role: 'SMTP sends mail; IMAP syncs across devices; POP3 downloads & often deletes from server', security: 'Enforce STARTTLS + SPF/DKIM/DMARC' },
+  { proto: 'SSH / SFTP (vs. FTP)', port: '22 (vs. 21)', role: 'Encrypted remote shell login & file transfer; legacy FTP (:21) sends passwords in plain text', security: 'Always replace plain FTP/Telnet with SFTP/SSH' },
 ];
 
 const QUIZ: QuizQuestion[] = [

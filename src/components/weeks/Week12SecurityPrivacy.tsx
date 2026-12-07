@@ -249,6 +249,9 @@ export const Week12SecurityPrivacy: React.FC<{
           </svg>
           <p className="text-xs text-slate-300 mt-2 text-center">
             <strong className="text-emerald-400">{OAUTH_STEPS[oauthIdx].step}:</strong> {OAUTH_STEPS[oauthIdx].detail}
+            <span className="block text-[11px] text-slate-400 mt-1">
+              (PKCE = Proof Key for Code Exchange: a one-time cryptographic secret that prevents attackers from stealing and replaying the Auth Code.)
+            </span>
           </p>
         </div>
       </div>
