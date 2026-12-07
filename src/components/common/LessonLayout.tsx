@@ -41,15 +41,17 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
   useEffect(() => {
     setLastVisitedWeek(meta.week);
     setActiveTab('understand');
-  }, [meta.week, setLastVisitedWeek]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [meta.week]);
 
   useEffect(() => {
-    if (activeTab === 'understand') {
+    if (activeTab === 'understand' && !wp?.conceptsRead) {
       markConceptsRead(meta.week);
-    } else if (activeTab === 'visualize') {
+    } else if (activeTab === 'visualize' && !wp?.visualizerExplored) {
       markVisualizerExplored(meta.week);
     }
-  }, [activeTab, meta.week, markConceptsRead, markVisualizerExplored]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, meta.week]);
 
   const tabs: { id: LessonTab; label: string; icon: React.ReactNode; done?: boolean }[] = [
     {
