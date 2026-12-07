@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  ArrowLeft,
   Award,
   BookMarked,
   CheckCircle2,
@@ -41,6 +42,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const content = (
     <div className="flex flex-col h-full bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800">
+      {/* Portal Back-Link */}
+      <a
+        href="../"
+        className="px-4 py-2 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50/70 dark:bg-indigo-950/30 border-b border-slate-200 dark:border-slate-800 hover:bg-indigo-100/70 dark:hover:bg-indigo-950/50 transition flex items-center gap-1.5"
+      >
+        <ArrowLeft className="w-3.5 h-3.5" />
+        All Courses Portal
+      </a>
       {/* Brand Header */}
       <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
         <div className="flex items-center gap-2.5 min-w-0">

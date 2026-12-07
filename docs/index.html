@@ -3,18 +3,712 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light dark" />
-    <title>CSC 817 — MSc Internet Technologies Interactive Lab</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
-      rel="stylesheet"
+    <title>NDU Computer Science — Interactive Learning Portal</title>
+    <meta
+      name="description"
+      content="Central interactive animated course portal for Computer Science at Niger Delta University (NDU) and university learners worldwide. Live in-browser coding sandboxes, interactive animations, automated lab verifiers, and syllabus-aligned assessments."
     />
-    <script type="module" crossorigin src="./assets/index-Ybs9SxAs.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Cj0IjHcy.css">
+    <style>
+      :root {
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --surface-muted: #f1f5f9;
+        --text: #0f172a;
+        --text-muted: #475569;
+        --border: #e2e8f0;
+        --accent: #4f46e5;
+        --accent-hover: #4338ca;
+        --accent-soft: #eef2ff;
+        --emerald: #059669;
+        --emerald-soft: #ecfdf5;
+        --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.04);
+        --shadow-hover: 0 8px 30px rgba(15, 23, 42, 0.1);
+      }
+
+      [data-theme='dark'] {
+        --bg: #020617;
+        --surface: #0f172a;
+        --surface-muted: #1e293b;
+        --text: #f8fafc;
+        --text-muted: #94a3b8;
+        --border: #1e293b;
+        --accent: #818cf8;
+        --accent-hover: #6366f1;
+        --accent-soft: rgba(99, 102, 241, 0.15);
+        --emerald: #34d399;
+        --emerald-soft: rgba(16, 185, 129, 0.15);
+        --shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
+        --shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.55);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.6;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .skip-link {
+        position: absolute;
+        left: -9999px;
+        top: 0;
+        z-index: 100;
+        background: var(--accent);
+        color: #fff;
+        padding: 0.65rem 1rem;
+        border-radius: 0.5rem;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      .skip-link:focus {
+        left: 1rem;
+        top: 1rem;
+      }
+
+      header {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        position: sticky;
+        top: 0;
+        z-index: 20;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0 1.25rem;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.9rem 0;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .brand-mark {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #4f46e5, #059669);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        font-size: 1rem;
+        letter-spacing: -0.02em;
+        flex-shrink: 0;
+      }
+
+      .brand h1 {
+        margin: 0;
+        font-size: 1.05rem;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+      }
+
+      .brand p {
+        margin: 0;
+        font-size: 0.78rem;
+        color: var(--text-muted);
+      }
+
+      .theme-btn {
+        border: 1px solid var(--border);
+        background: var(--surface-muted);
+        color: var(--text);
+        border-radius: 0.65rem;
+        padding: 0.45rem 0.8rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.15s ease;
+      }
+      .theme-btn:hover {
+        filter: brightness(0.96);
+      }
+
+      .hero {
+        padding: 2.75rem 0 2rem;
+      }
+
+      .hero-card {
+        background: linear-gradient(135deg, #1e1b4b 0%, #312e81 48%, #065f46 100%);
+        color: #fff;
+        border-radius: 1.25rem;
+        padding: 2.25rem 2rem;
+        box-shadow: var(--shadow);
+      }
+
+      .hero-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 999px;
+        padding: 0.25rem 0.75rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        margin-bottom: 0.9rem;
+      }
+
+      .hero-card h2 {
+        margin: 0 0 0.65rem;
+        font-size: clamp(1.55rem, 3.2vw, 2.35rem);
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+      }
+
+      .hero-card p {
+        margin: 0;
+        max-width: 720px;
+        color: rgba(255, 255, 255, 0.9);
+        font-size: 0.98rem;
+      }
+
+      .hero-stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.85rem;
+        margin-top: 1.4rem;
+      }
+
+      .stat-chip {
+        background: rgba(15, 23, 42, 0.35);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 0.75rem;
+        padding: 0.5rem 0.85rem;
+        font-size: 0.82rem;
+      }
+      .stat-chip strong {
+        color: #fff;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        margin: 0.5rem 0 1.5rem;
+      }
+
+      .search-wrap {
+        flex: 1 1 280px;
+        max-width: 440px;
+      }
+
+      .search-input {
+        width: 100%;
+        padding: 0.65rem 0.95rem;
+        border-radius: 0.75rem;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 0.92rem;
+      }
+
+      .filter-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+
+      .filter-btn {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text-muted);
+        border-radius: 999px;
+        padding: 0.45rem 0.95rem;
+        font-size: 0.82rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+
+      .filter-btn.active {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+      }
+
+      .course-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 1.35rem;
+        margin-bottom: 2.5rem;
+      }
+
+      .course-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 1.15rem;
+        padding: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        box-shadow: var(--shadow);
+        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      }
+
+      .course-card:hover {
+        transform: translateY(-3px);
+        box-shadow: var(--shadow-hover);
+        border-color: var(--accent);
+      }
+
+      .card-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.75rem;
+      }
+
+      .course-code {
+        display: inline-block;
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        padding: 0.25rem 0.65rem;
+        border-radius: 999px;
+        text-transform: uppercase;
+      }
+
+      .badge-indigo {
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+
+      .badge-emerald {
+        background: var(--emerald-soft);
+        color: var(--emerald);
+      }
+
+      .level-tag {
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: var(--text-muted);
+        background: var(--surface-muted);
+        padding: 0.25rem 0.6rem;
+        border-radius: 0.5rem;
+      }
+
+      .course-card h3 {
+        margin: 0;
+        font-size: 1.2rem;
+        line-height: 1.3;
+        letter-spacing: -0.01em;
+      }
+
+      .course-desc {
+        margin: 0;
+        font-size: 0.9rem;
+        color: var(--text-muted);
+      }
+
+      .meta-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .meta-list li {
+        font-size: 0.76rem;
+        font-weight: 600;
+        background: var(--surface-muted);
+        color: var(--text);
+        padding: 0.28rem 0.6rem;
+        border-radius: 0.5rem;
+      }
+
+      .progress-box {
+        background: var(--surface-muted);
+        border-radius: 0.75rem;
+        padding: 0.75rem 0.85rem;
+      }
+
+      .progress-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.78rem;
+        font-weight: 700;
+        margin-bottom: 0.4rem;
+      }
+
+      .progress-track {
+        height: 7px;
+        border-radius: 999px;
+        background: var(--border);
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        border-radius: 999px;
+        transition: width 0.35s ease;
+      }
+
+      .card-actions {
+        margin-top: auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding-top: 0.25rem;
+      }
+
+      .launch-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        width: 100%;
+        text-decoration: none;
+        font-weight: 700;
+        font-size: 0.92rem;
+        padding: 0.72rem 1rem;
+        border-radius: 0.75rem;
+        color: #fff;
+        transition: filter 0.15s ease;
+      }
+      .launch-btn:hover {
+        filter: brightness(1.06);
+      }
+      .launch-indigo {
+        background: #4f46e5;
+      }
+      .launch-emerald {
+        background: #059669;
+      }
+
+      .empty-state {
+        text-align: center;
+        padding: 2.5rem 1rem;
+        color: var(--text-muted);
+        border: 1px dashed var(--border);
+        border-radius: 1rem;
+        margin-bottom: 2rem;
+      }
+
+      .info-band {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 1rem;
+        padding: 1.35rem 1.5rem;
+        margin-bottom: 2.5rem;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 1.25rem;
+      }
+
+      .info-item h4 {
+        margin: 0 0 0.3rem;
+        font-size: 0.95rem;
+      }
+
+      .info-item p {
+        margin: 0;
+        font-size: 0.84rem;
+        color: var(--text-muted);
+      }
+
+      footer {
+        margin-top: auto;
+        border-top: 1px solid var(--border);
+        background: var(--surface);
+        padding: 1.25rem 0;
+        font-size: 0.82rem;
+        color: var(--text-muted);
+      }
+
+      .footer-inner {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0.75rem;
+      }
+    </style>
   </head>
-  <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-indigo-500/20 selection:text-indigo-700 dark:selection:text-indigo-300">
-    <div id="root"></div>
+  <body>
+    <a class="skip-link" href="#course-catalog">Skip to course catalog</a>
+
+    <header>
+      <div class="container topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">CS</div>
+          <div>
+            <h1>Interactive Learning Portal</h1>
+            <p>Department of Computer Science · Niger Delta University &amp; Open Learners</p>
+          </div>
+        </div>
+        <button id="themeToggle" class="theme-btn" type="button" aria-label="Toggle colour theme">
+          Switch Theme
+        </button>
+      </div>
+    </header>
+
+    <main class="container" id="course-catalog">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-card">
+          <span class="hero-pill">100% Browser-Based · Interactive Animations · Live Code Labs</span>
+          <h2 id="hero-title">Master Computer Science Through Interactive Courses</h2>
+          <p>
+            Choose a course below to start learning immediately in your browser—no installation
+            required. Every course combines clear academic explanations, step-by-step interactive
+            animations, live executable coding labs, and syllabus-aligned self-assessments.
+          </p>
+          <div class="hero-stats">
+            <div class="stat-chip"><strong id="courseCount">2</strong> Active Courses</div>
+            <div class="stat-chip"><strong>28</strong> Weekly Interactive Modules</div>
+            <div class="stat-chip"><strong>Offline-Friendly</strong> Browser Progress Saving</div>
+          </div>
+        </div>
+      </section>
+
+      <section aria-label="Course filters">
+        <div class="controls">
+          <div class="search-wrap">
+            <label for="searchInput" class="skip-link">Search courses</label>
+            <input
+              id="searchInput"
+              class="search-input"
+              type="search"
+              placeholder="Search by course code, title, language, or topic..."
+              autocomplete="off"
+            />
+          </div>
+          <div class="filter-group" role="group" aria-label="Filter by programme level">
+            <button type="button" class="filter-btn active" data-filter="ALL">All Programmes</button>
+            <button type="button" class="filter-btn" data-filter="MSc">MSc</button>
+            <button type="button" class="filter-btn" data-filter="PGD">PGD</button>
+          </div>
+        </div>
+      </section>
+
+      <section aria-label="Available courses">
+        <div id="courseGrid" class="course-grid"></div>
+        <div id="emptyState" class="empty-state" hidden>
+          No courses match your search. Clear the filter to view all available courses.
+        </div>
+      </section>
+
+      <section class="info-band" aria-label="How this learning portal works">
+        <div class="info-item">
+          <h4>Live In-Browser Execution</h4>
+          <p>
+            Run real HTML, CSS, JavaScript, and Python 3 (via WebAssembly) directly inside each
+            lesson with automated verification checks.
+          </p>
+        </div>
+        <div class="info-item">
+          <h4>Automatic Local Progress</h4>
+          <p>
+            Your lab checkmarks, quiz scores, and exam attempts are saved automatically in your
+            browser separately for each course.
+          </p>
+        </div>
+        <div class="info-item">
+          <h4>Built to Grow</h4>
+          <p>
+            New Computer Science courses are added directly to this single portal so students
+            always have one permanent address for all interactive resources.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="container footer-inner">
+        <span>
+          Niger Delta University (NDU), Wilberforce Island, Bayelsa State, Nigeria · Open Academic
+          Resource
+        </span>
+        <span>Hosted on GitHub Pages · Zero external login required</span>
+      </div>
+    </footer>
+
+    <script>
+      // Add new courses here as the library grows!
+      const COURSES = [
+        {
+          id: 'csc817',
+          code: 'CSC 817 / CSC 815',
+          title: 'MSc Internet Technologies',
+          level: 'MSc',
+          programme: 'MSc Computer Science',
+          path: './csc817/',
+          storageKey: 'csc817_interactive_lab_progress_v1',
+          accent: 'indigo',
+          weeks: 14,
+          language: 'HTML · CSS · JS · HTTP',
+          assessment: 'Labs 20% · Mid 10% · Capstone 20% · Final 50%',
+          description:
+            'Explore the full modern web stack from TCP/IP, DNS, HTTP/3, and TLS to responsive design, accessibility, REST/GraphQL/WebSockets, security, cloud deployment, and emerging web research.',
+          keywords: 'internet web http tcp dns html css javascript api websocket security msc',
+        },
+        {
+          id: 'csc723',
+          code: 'CSC 723',
+          title: 'Data Structures and Algorithms Using Python',
+          level: 'PGD',
+          programme: 'PGD Computer Science',
+          path: './csc723/',
+          storageKey: 'csc723_ndu_pgd_dsa_progress_v1',
+          accent: 'emerald',
+          weeks: 14,
+          language: 'Python 3 (Live WASM)',
+          assessment: 'Labs 10% · Mid 10% · Project 10% · Final 70%',
+          description:
+            'Master Python memory references, ADTs, Big-O complexity, arrays, linked lists, stacks, queues, recursion, searching, sorting, hash tables, BSTs, heaps, and graph algorithms with live Python 3 execution.',
+          keywords:
+            'python data structures algorithms dsa big-o linked list stack queue recursion sorting hashing bst graph dijkstra pgd',
+        },
+      ];
+
+      function computeCourseProgress(storageKey, totalWeeks) {
+        try {
+          const raw = localStorage.getItem(storageKey);
+          if (!raw) return { started: false, pct: 0, lastWeek: 1 };
+          const data = JSON.parse(raw);
+          const weeks = data.weeks || {};
+          let doneSteps = 0;
+          const totalSteps = totalWeeks * 4;
+          for (let w = 1; w <= totalWeeks; w++) {
+            const wp = weeks[w];
+            if (!wp) continue;
+            if (wp.conceptsRead) doneSteps += 1;
+            if (wp.visualizerExplored) doneSteps += 1;
+            if (Array.isArray(wp.labChecksPassed) && wp.labChecksPassed.length > 0) doneSteps += 1;
+            if ((wp.quizBestScore || 0) >= 60) doneSteps += 1;
+          }
+          const pct = Math.min(100, Math.round((doneSteps / totalSteps) * 100));
+          return {
+            started: doneSteps > 0 || Boolean(data.lastVisitedWeek),
+            pct,
+            lastWeek: data.lastVisitedWeek || 1,
+          };
+        } catch {
+          return { started: false, pct: 0, lastWeek: 1 };
+        }
+      }
+
+      const grid = document.getElementById('courseGrid');
+      const emptyState = document.getElementById('emptyState');
+      const searchInput = document.getElementById('searchInput');
+      const filterBtns = document.querySelectorAll('.filter-btn');
+      const courseCountEl = document.getElementById('courseCount');
+      courseCountEl.textContent = String(COURSES.length);
+
+      let activeFilter = 'ALL';
+
+      function renderCourses() {
+        const query = searchInput.value.trim().toLowerCase();
+        const filtered = COURSES.filter((c) => {
+          const matchesLevel = activeFilter === 'ALL' || c.level === activeFilter;
+          const haystack = `${c.code} ${c.title} ${c.programme} ${c.language} ${c.description} ${c.keywords}`.toLowerCase();
+          const matchesQuery = !query || haystack.includes(query);
+          return matchesLevel && matchesQuery;
+        });
+
+        grid.innerHTML = '';
+        emptyState.hidden = filtered.length > 0;
+
+        for (const c of filtered) {
+          const progress = computeCourseProgress(c.storageKey, c.weeks);
+          const badgeClass = c.accent === 'emerald' ? 'badge-emerald' : 'badge-indigo';
+          const btnClass = c.accent === 'emerald' ? 'launch-emerald' : 'launch-indigo';
+          const barColor = c.accent === 'emerald' ? '#059669' : '#4f46e5';
+
+          const card = document.createElement('article');
+          card.className = 'course-card';
+          card.innerHTML = `
+            <div class="card-top">
+              <span class="course-code ${badgeClass}">${c.code}</span>
+              <span class="level-tag">${c.programme}</span>
+            </div>
+            <div>
+              <h3>${c.title}</h3>
+              <p class="course-desc">${c.description}</p>
+            </div>
+            <ul class="meta-list">
+              <li>${c.weeks} Weeks</li>
+              <li>${c.language}</li>
+              <li>${c.assessment}</li>
+            </ul>
+            <div class="progress-box">
+              <div class="progress-row">
+                <span>${progress.started ? `In progress (Week ${progress.lastWeek})` : 'Not started yet'}</span>
+                <span>${progress.pct}%</span>
+              </div>
+              <div class="progress-track" aria-hidden="true">
+                <div class="progress-fill" style="width: ${progress.pct}%; background: ${barColor};"></div>
+              </div>
+            </div>
+            <div class="card-actions">
+              <a class="launch-btn ${btnClass}" href="${c.path}">
+                ${progress.started ? 'Continue Course →' : 'Start Learning →'}
+              </a>
+            </div>
+          `;
+          grid.appendChild(card);
+        }
+      }
+
+      searchInput.addEventListener('input', renderCourses);
+      filterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.dataset.filter || 'ALL';
+          filterBtns.forEach((b) => b.classList.toggle('active', b === btn));
+          renderCourses();
+        });
+      });
+
+      // Theme persistence
+      const THEME_KEY = 'ndu_cs_portal_theme';
+      const themeToggle = document.getElementById('themeToggle');
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        themeToggle.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
+      }
+      const savedTheme =
+        localStorage.getItem(THEME_KEY) ||
+        (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      applyTheme(savedTheme);
+
+      themeToggle.addEventListener('click', () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        localStorage.setItem(THEME_KEY, next);
+        applyTheme(next);
+      });
+
+      renderCourses();
+    </script>
   </body>
 </html>
