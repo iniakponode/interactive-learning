@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Start here: Regex and Python basics · No-Code NLP</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#primer-main">Skip to main content</a>
+  <header class="app-header">
+    <div class="header-main">
+      <div>
+        <h1>Regex and Python basics</h1>
+        <p class="header-subtitle">No-Code NLP Learning Platform · Dr. Iniakpokeikiye Peter Thompson</p>
+      </div>
+    </div>
+    <div class="header-progress">
+      <span class="progress-pill engine-pill" id="engine-status-pill" data-state="idle">Engine: Instant Cache</span>
+      <a class="portal-pill-link" href="./index.html">← Back to NLP Lessons</a>
+      <a class="portal-pill-link" href="../">All Courses Portal</a>
+    </div>
+  </header>
+  <main id="primer-main" class="stages" style="max-width: 56rem; margin: 1rem auto; padding: 0 1rem">
+    <p><a href="./index.html">← Back to the NLP lessons</a></p>
+    <p>A regular expression, or regex, describes a pattern in text. Think of it as a search rule. Start by finding an exact word, then build rules that handle different words, numbers, and spaces.</p>
+    <p>For each example, predict the output, run the Python, and change one thing in the editor. Use Reset example to restore the original code.</p>
+    <div id="regex-lessons"></div>
+    <section class="stage">
+      <h2>Try it yourself</h2>
+      <ol>
+        <li>Find every number in <code>Bus 12 leaves at 7</code>. Expect <code>12</code> and <code>7</code>, in that order.</li>
+        <li>Change <code>\d+</code> to <code>\d</code>. Predict why <code>12</code> now comes out as two matches.</li>
+        <li>Split <code>red, blue; green</code> at commas and semicolons. Start with <code>r"[,;]\s*"</code>. Expect three colour names.</li>
+      </ol>
+      <p>Next, open <a href="./index.html">B1 Text Preprocessing and Normalization</a> to clean text with replacement rules. In B2, use patterns to split text into tokens. In B6, return to regex and compare patterns with a state machine.</p>
+    </section>
+  </main>
+  <script type="module" src="./components/pyodide_bridge.js"></script>
+  <script type="module" src="./regex-primer.js"></script>
+</body>
+</html>

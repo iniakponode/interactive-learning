@@ -21,6 +21,8 @@
         --accent-soft: #eef2ff;
         --emerald: #059669;
         --emerald-soft: #ecfdf5;
+        --violet: #7c3aed;
+        --violet-soft: #f5f3ff;
         --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.04);
         --shadow-hover: 0 8px 30px rgba(15, 23, 42, 0.1);
       }
@@ -37,6 +39,8 @@
         --accent-soft: rgba(99, 102, 241, 0.15);
         --emerald: #34d399;
         --emerald-soft: rgba(16, 185, 129, 0.15);
+        --violet: #a78bfa;
+        --violet-soft: rgba(139, 92, 246, 0.18);
         --shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
         --shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.55);
       }
@@ -308,6 +312,11 @@
         color: var(--emerald);
       }
 
+      .badge-violet {
+        background: var(--violet-soft);
+        color: var(--violet);
+      }
+
       .level-tag {
         font-size: 0.75rem;
         font-weight: 700;
@@ -406,6 +415,9 @@
       }
       .launch-emerald {
         background: #059669;
+      }
+      .launch-violet {
+        background: #7c3aed;
       }
 
       .empty-state {
@@ -576,8 +588,8 @@
             animations, live executable coding labs, and syllabus-aligned self-assessments.
           </p>
           <div class="hero-stats">
-            <div class="stat-chip"><strong id="courseCount">2</strong> Active Courses</div>
-            <div class="stat-chip"><strong>28</strong> Weekly Interactive Modules</div>
+            <div class="stat-chip"><strong id="courseCount">3</strong> Active Courses</div>
+            <div class="stat-chip"><strong>53</strong> Interactive Modules &amp; Playgrounds</div>
             <div class="stat-chip"><strong>Offline-Friendly</strong> Browser Progress Saving</div>
           </div>
         </div>
@@ -599,6 +611,7 @@
             <button type="button" class="filter-btn active" data-filter="ALL">All Programmes</button>
             <button type="button" class="filter-btn" data-filter="MSc">MSc</button>
             <button type="button" class="filter-btn" data-filter="PGD">PGD</button>
+            <button type="button" class="filter-btn" data-filter="All Levels">BSc / Open NLP</button>
           </div>
         </div>
       </section>
@@ -732,17 +745,54 @@
           keywords:
             'python data structures algorithms dsa big-o linked list stack queue recursion sorting hashing bst graph dijkstra pgd',
         },
+        {
+          id: 'nlp',
+          code: 'No-Code NLP',
+          title: 'Natural Language Processing: Beginner to Advanced',
+          level: 'All Levels',
+          programme: 'BSc / PGD / MSc (CCMAS & Global)',
+          path: './nlp/',
+          storageKey: 'nocode_nlp_progress_v1',
+          progressType: 'nlp',
+          accent: 'violet',
+          weeks: 25,
+          unitLabel: '25 Topics (B1–A8)',
+          language: 'No-Code + Python 3 WASM',
+          assessment: '75 Presets · 25 Python Labs · 50 Quiz Qs',
+          description:
+            'Explore NLP from tokenization, regex/DFA, edit distance, and TF-IDF to HMM/Viterbi, CKY parsing, predicate logic, self-attention, Transformers, RAG, RLHF/DPO, and Responsible AI — with 1-to-1 runnable Python.',
+          keywords:
+            'nlp natural language processing no-code python tokenization regex bpe tfidf sentiment pos ner embeddings hmm viterbi cfg logic attention transformer rag llm ethics ccmas',
+        },
       ];
 
-      function computeCourseProgress(storageKey, totalWeeks) {
+      function computeCourseProgress(course) {
         try {
-          const raw = localStorage.getItem(storageKey);
-          if (!raw) return { started: false, pct: 0, lastWeek: 1 };
+          const raw = localStorage.getItem(course.storageKey);
+          if (!raw) return { started: false, pct: 0, statusText: 'Not started yet' };
           const data = JSON.parse(raw);
+
+          if (course.progressType === 'nlp') {
+            const evaluated = Array.isArray(data.evaluated) ? data.evaluated.length : 0;
+            const run = Array.isArray(data.run) ? data.run.length : 0;
+            const quizPassed = Array.isArray(data.quizPassed) ? data.quizPassed.length : 0;
+            const doneSteps = evaluated + run + quizPassed;
+            const totalSteps = course.weeks * 3;
+            const pct = Math.min(100, Math.round((doneSteps / totalSteps) * 100));
+            const started = doneSteps > 0 || (Array.isArray(data.visited) && data.visited.length > 0);
+            return {
+              started,
+              pct,
+              statusText: started
+                ? `${evaluated}/${course.weeks} explored · ${run} Python run · ${quizPassed} quizzes`
+                : 'Not started yet',
+            };
+          }
+
           const weeks = data.weeks || {};
           let doneSteps = 0;
-          const totalSteps = totalWeeks * 4;
-          for (let w = 1; w <= totalWeeks; w++) {
+          const totalSteps = course.weeks * 4;
+          for (let w = 1; w <= course.weeks; w++) {
             const wp = weeks[w];
             if (!wp) continue;
             if (wp.conceptsRead) doneSteps += 1;
@@ -751,13 +801,14 @@
             if ((wp.quizBestScore || 0) >= 60) doneSteps += 1;
           }
           const pct = Math.min(100, Math.round((doneSteps / totalSteps) * 100));
+          const started = doneSteps > 0 || Boolean(data.lastVisitedWeek);
           return {
-            started: doneSteps > 0 || Boolean(data.lastVisitedWeek),
+            started,
             pct,
-            lastWeek: data.lastVisitedWeek || 1,
+            statusText: started ? `In progress (Week ${data.lastVisitedWeek || 1})` : 'Not started yet',
           };
         } catch {
-          return { started: false, pct: 0, lastWeek: 1 };
+          return { started: false, pct: 0, statusText: 'Not started yet' };
         }
       }
 
@@ -783,10 +834,21 @@
         emptyState.hidden = filtered.length > 0;
 
         for (const c of filtered) {
-          const progress = computeCourseProgress(c.storageKey, c.weeks);
-          const badgeClass = c.accent === 'emerald' ? 'badge-emerald' : 'badge-indigo';
-          const btnClass = c.accent === 'emerald' ? 'launch-emerald' : 'launch-indigo';
-          const barColor = c.accent === 'emerald' ? '#059669' : '#4f46e5';
+          const progress = computeCourseProgress(c);
+          const badgeClass =
+            c.accent === 'emerald'
+              ? 'badge-emerald'
+              : c.accent === 'violet'
+                ? 'badge-violet'
+                : 'badge-indigo';
+          const btnClass =
+            c.accent === 'emerald'
+              ? 'launch-emerald'
+              : c.accent === 'violet'
+                ? 'launch-violet'
+                : 'launch-indigo';
+          const barColor =
+            c.accent === 'emerald' ? '#059669' : c.accent === 'violet' ? '#7c3aed' : '#4f46e5';
 
           const card = document.createElement('article');
           card.className = 'course-card';
@@ -800,13 +862,13 @@
               <p class="course-desc">${c.description}</p>
             </div>
             <ul class="meta-list">
-              <li>${c.weeks} Weeks</li>
+              <li>${c.unitLabel || `${c.weeks} Weeks`}</li>
               <li>${c.language}</li>
               <li>${c.assessment}</li>
             </ul>
             <div class="progress-box">
               <div class="progress-row">
-                <span>${progress.started ? `In progress (Week ${progress.lastWeek})` : 'Not started yet'}</span>
+                <span>${progress.statusText}</span>
                 <span>${progress.pct}%</span>
               </div>
               <div class="progress-track" aria-hidden="true">

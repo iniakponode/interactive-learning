@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>No-Code NLP Learning Platform · NDU Computer Science</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="app-header">
+    <div class="header-main">
+      <button type="button" id="nav-toggle-btn" class="nav-toggle-btn" aria-expanded="false" aria-controls="curriculum-sidebar">
+        Topics
+      </button>
+      <div>
+        <h1>No-Code NLP Learning Platform</h1>
+        <p class="header-subtitle">Interactive Beginner-to-Advanced NLP Playgrounds with 1-to-1 Runnable Python 3</p>
+      </div>
+    </div>
+    <div class="header-progress" id="header-progress" aria-live="polite">
+      <span class="progress-pill engine-pill" id="engine-status-pill" data-state="idle">Engine: Instant Cache</span>
+      <span class="progress-pill" id="progress-explored">0 / 0 explored</span>
+      <span class="progress-pill progress-pill-run" id="progress-run">0 / 0 Python run</span>
+      <span class="progress-pill progress-pill-quiz" id="progress-quiz">0 / 0 quizzes</span>
+      <button type="button" id="theme-toggle-btn" class="theme-toggle-btn" aria-label="Toggle dark or light theme">
+        Dark Mode
+      </button>
+    </div>
+  </header>
+
+  <main class="app-layout">
+    <aside id="curriculum-sidebar" class="curriculum-sidebar" aria-label="Curriculum Navigation">
+      <a class="portal-back-link" href="../">← All Courses Portal</a>
+
+      <section class="tier-group" data-testid="tier-beginner">
+        <h2 data-tier-heading="beginner">Beginner</h2>
+        <p class="primer-link-wrap"><a href="./regex-primer.html">Start here: Regex and Python basics →</a></p>
+        <div class="tier-topics" data-tier-list="beginner"></div>
+      </section>
+      <section class="tier-group" data-testid="tier-intermediate">
+        <h2 data-tier-heading="intermediate">Intermediate</h2>
+        <div class="tier-topics" data-tier-list="intermediate"></div>
+      </section>
+      <section class="tier-group" data-testid="tier-advanced">
+        <h2 data-tier-heading="advanced">Advanced</h2>
+        <div class="tier-topics" data-tier-list="advanced"></div>
+      </section>
+
+      <div class="sidebar-creator-card">
+        <p class="creator-name">Dr. Iniakpokeikiye Peter Thompson</p>
+        <p class="creator-affil">Lecturer, NDU · Hon. Research Fellow, Aberdeen</p>
+        <a href="https://iniakpothompson.com" target="_blank" rel="noopener noreferrer" class="creator-site-link">
+          iniakpothompson.com ↗
+        </a>
+      </div>
+    </aside>
+
+    <div class="stages" id="main-content">
+      <div class="topic-banner" id="topic-banner">
+        <div class="topic-banner-meta">
+          <span class="topic-code-badge" id="active-topic-code">B1</span>
+          <span class="topic-tier-badge" id="active-topic-tier">beginner</span>
+        </div>
+        <h2 class="topic-banner-title" id="active-topic-title">Loading curriculum...</h2>
+        <p class="topic-banner-desc" id="active-topic-desc"></p>
+      </div>
+
+      <section class="stage" data-testid="concept-section" id="concept-section">
+        <div class="stage-header">
+          <h3>1. Concept &amp; Terminology</h3>
+          <span class="stage-tag">No-Code Intuition</span>
+        </div>
+        <div id="concept-content" class="concept-content">
+          <p class="muted">Select any NLP topic from the curriculum sidebar to view its concept guide and interactive glossary.</p>
+        </div>
+      </section>
+
+      <section class="stage" data-testid="playground-section" id="playground-section">
+        <div class="stage-header">
+          <h3>2. Interactive No-Code Playground</h3>
+          <span class="stage-tag">Live Visualizer</span>
+        </div>
+        <div class="preset-bar" id="preset-bar">
+          <button type="button" class="preset-btn" data-testid="preset-btn-0">Preset 1</button>
+          <button type="button" class="preset-btn" data-testid="preset-btn-1">Preset 2</button>
+          <button type="button" class="preset-btn" data-testid="preset-btn-2">Preset 3</button>
+        </div>
+        <div class="playground-controls" data-testid="playground-controls" id="playground-controls"></div>
+        <div class="playground-output" data-testid="playground-output" id="playground-output">
+          <p class="muted">Loading interactive playground...</p>
+        </div>
+      </section>
+
+      <section class="stage" data-testid="python-section" id="python-section">
+        <div class="stage-header">
+          <h3>3. Direct 1-to-1 Python Equivalent</h3>
+          <div class="stage-header-tags">
+            <span id="python-scope-badge" class="stage-tag" hidden></span>
+            <span class="stage-tag">Pure Python 3 Stdlib</span>
+          </div>
+        </div>
+        <div id="code-mappings-container" class="code-mappings-container"></div>
+        <div class="runner-toolbar">
+          <div class="runner-actions">
+            <button type="button" data-testid="sync-python-btn" id="sync-python-btn">Sync from Playground</button>
+            <label class="autosync-label">
+              <input type="checkbox" id="auto-sync-toggle" checked>
+              <span>Auto-Sync</span>
+            </label>
+            <button type="button" data-testid="reset-python-btn" id="reset-python-btn">Reset</button>
+            <button type="button" class="primary" data-testid="run-python-btn" id="run-python-btn">Run Python</button>
+          </div>
+          <span class="python-status" data-testid="python-status" id="python-status">Ready</span>
+        </div>
+        <textarea
+          rows="16"
+          data-testid="python-editor"
+          id="python-editor"
+          class="python-editor"
+          spellcheck="false"
+          aria-label="Python Snippet Editor"
+        ># 1-to-1 synced Python snippets load automatically for each topic</textarea>
+        <div id="python-editor-explanation"></div>
+        <div class="runner-outputs">
+          <div class="output-pane">
+            <div class="output-pane-label">Standard Output (stdout)</div>
+            <pre data-testid="python-stdout" id="python-stdout" class="python-console"></pre>
+          </div>
+          <div class="output-pane">
+            <div class="output-pane-label">Standard Error (stderr)</div>
+            <pre data-testid="python-stderr" id="python-stderr" class="python-console python-console-err"></pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="stage" data-testid="quiz-section" id="quiz-section">
+        <div class="stage-header">
+          <h3>4. Knowledge Check Quiz</h3>
+          <span class="stage-tag">Mastery Verification</span>
+        </div>
+        <div id="quiz-content" class="quiz-content">
+          <p class="muted">Loading quiz...</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="./components/pyodide_bridge.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
