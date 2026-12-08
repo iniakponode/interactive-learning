@@ -25,6 +25,8 @@
         --violet-soft: #f5f3ff;
         --amber: #d97706;
         --amber-soft: #fffbeb;
+        --sky: #0284c7;
+        --sky-soft: #f0f9ff;
         --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.04);
         --shadow-hover: 0 8px 30px rgba(15, 23, 42, 0.1);
       }
@@ -45,6 +47,8 @@
         --violet-soft: rgba(139, 92, 246, 0.18);
         --amber: #fbbf24;
         --amber-soft: rgba(245, 158, 11, 0.18);
+        --sky: #38bdf8;
+        --sky-soft: rgba(14, 165, 233, 0.18);
         --shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
         --shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.55);
       }
@@ -326,6 +330,11 @@
         color: var(--amber);
       }
 
+      .badge-sky {
+        background: var(--sky-soft);
+        color: var(--sky);
+      }
+
       .level-tag {
         font-size: 0.75rem;
         font-weight: 700;
@@ -430,6 +439,9 @@
       }
       .launch-amber {
         background: #d97706;
+      }
+      .launch-sky {
+        background: #0284c7;
       }
 
       .empty-state {
@@ -600,8 +612,8 @@
             animations, live executable coding labs, and syllabus-aligned self-assessments.
           </p>
           <div class="hero-stats">
-            <div class="stat-chip"><strong id="courseCount">4</strong> Active Courses</div>
-            <div class="stat-chip"><strong>67</strong> Interactive Modules &amp; Playgrounds</div>
+            <div class="stat-chip"><strong id="courseCount">5</strong> Active Courses</div>
+            <div class="stat-chip"><strong>81</strong> Interactive Modules &amp; Playgrounds</div>
             <div class="stat-chip"><strong>Offline-Friendly</strong> Browser Progress Saving</div>
           </div>
         </div>
@@ -791,6 +803,23 @@
           keywords:
             'machine learning algorithms ml regression classification ridge lasso logistic knn svm decision tree random forest xgboost kmeans dbscan pca neural network backprop reinforcement learning q-learning bias variance roc auc fairness shap msc',
         },
+        {
+          id: 'discrete-math',
+          code: 'Discrete Math',
+          title: 'Discrete Mathematics for Computer Science',
+          level: 'PGD',
+          programme: 'PGD / University CS',
+          path: './discrete-math/',
+          storageKey: 'discrete_math_pgd_progress_v1',
+          accent: 'sky',
+          weeks: 14,
+          language: 'Python 3 (Live WASM)',
+          assessment: 'Labs 10% · Mid 10% · Project 10% · Final 70%',
+          description:
+            'Master mathematical notation, propositional & predicate logic, formal proofs, set theory, relations, number theory, induction, combinatorics, recurrences, Boolean logic, graphs, trees/MST, discrete probability, and DFAs.',
+          keywords:
+            'discrete mathematics logic truth tables de morgan quantifiers proofs sets relations functions number theory euclid rsa induction combinatorics pigeonhole recurrences fibonacci boolean algebra adder graphs dijkstra trees kruskal mst probability bayes dfa pgd',
+        },
       ];
 
       function computeCourseProgress(course) {
@@ -869,7 +898,9 @@
                 ? 'badge-violet'
                 : c.accent === 'amber'
                   ? 'badge-amber'
-                  : 'badge-indigo';
+                  : c.accent === 'sky'
+                    ? 'badge-sky'
+                    : 'badge-indigo';
           const btnClass =
             c.accent === 'emerald'
               ? 'launch-emerald'
@@ -877,7 +908,9 @@
                 ? 'launch-violet'
                 : c.accent === 'amber'
                   ? 'launch-amber'
-                  : 'launch-indigo';
+                  : c.accent === 'sky'
+                    ? 'launch-sky'
+                    : 'launch-indigo';
           const barColor =
             c.accent === 'emerald'
               ? '#059669'
@@ -885,7 +918,9 @@
                 ? '#7c3aed'
                 : c.accent === 'amber'
                   ? '#d97706'
-                  : '#4f46e5';
+                  : c.accent === 'sky'
+                    ? '#0284c7'
+                    : '#4f46e5';
 
           const card = document.createElement('article');
           card.className = 'course-card';
