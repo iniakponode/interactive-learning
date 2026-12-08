@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>Interactive Computer Science Learning Portal</title>
     <meta
       name="description"
@@ -10,6 +11,8 @@
     />
     <style>
       :root {
+        color-scheme: light dark;
+        accent-color: #4f46e5;
         --bg: #f8fafc;
         --surface: #ffffff;
         --surface-muted: #f1f5f9;
@@ -32,6 +35,8 @@
       }
 
       [data-theme='dark'] {
+        color-scheme: dark;
+        accent-color: #818cf8;
         --bg: #020617;
         --surface: #0f172a;
         --surface-muted: #1e293b;
@@ -66,6 +71,78 @@
         min-height: 100vh;
         display: flex;
         flex-direction: column;
+        overflow-wrap: break-word;
+      }
+
+      h1, h2, h3, h4 {
+        text-wrap: balance;
+      }
+
+      p {
+        text-wrap: pretty;
+      }
+
+      .resume-banner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--accent);
+        border-radius: 1rem;
+        padding: 1rem 1.25rem;
+        margin-bottom: 1.5rem;
+        box-shadow: var(--shadow);
+      }
+      .resume-banner[hidden] {
+        display: none;
+      }
+      .resume-meta {
+        font-size: 0.86rem;
+      }
+      .resume-meta strong {
+        display: block;
+        font-size: 0.98rem;
+        margin-bottom: 0.15rem;
+      }
+      .resume-cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        text-decoration: none;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 700;
+        font-size: 0.86rem;
+        padding: 0.58rem 1rem;
+        border-radius: 0.65rem;
+        white-space: nowrap;
+      }
+      .search-wrap {
+        position: relative;
+      }
+      .search-kbd {
+        position: absolute;
+        right: 0.7rem;
+        top: 50%;
+        transform: translateY(-50%);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--text-muted);
+        background: var(--surface-muted);
+        border: 1px solid var(--border);
+        border-radius: 0.35rem;
+        padding: 0.1rem 0.42rem;
+        pointer-events: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+        }
       }
 
       :focus-visible {
@@ -619,6 +696,14 @@
         </div>
       </section>
 
+      <section id="resumeBanner" class="resume-banner" aria-label="Continue learning" hidden>
+        <div class="resume-meta">
+          <strong id="resumeTitle">Continue Learning</strong>
+          <span id="resumeSubtitle" style="color: var(--text-muted)"></span>
+        </div>
+        <a id="resumeLink" class="resume-cta" href="./">Resume Course →</a>
+      </section>
+
       <section aria-label="Course filters">
         <div class="controls">
           <div class="search-wrap">
@@ -627,9 +712,10 @@
               id="searchInput"
               class="search-input"
               type="search"
-              placeholder="Search by course code, title, language, or topic..."
+              placeholder="Search by course code, title, language, or topic... (Press /)"
               autocomplete="off"
             />
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
           </div>
           <div class="filter-group" role="group" aria-label="Filter by programme level">
             <button type="button" class="filter-btn active" data-filter="ALL">All Programmes</button>
@@ -962,7 +1048,41 @@
         btn.addEventListener('click', () => {
           activeFilter = btn.dataset.filter || 'ALL';
           filterBtns.forEach((b) => b.classList.toggle('active', b === btn));
-          renderCourses();
+          function renderResumeBanner() {
+        const banner = document.getElementById('resumeBanner');
+        const titleEl = document.getElementById('resumeTitle');
+        const subEl = document.getElementById('resumeSubtitle');
+        const linkEl = document.getElementById('resumeLink');
+        if (!banner || !titleEl || !subEl || !linkEl) return;
+
+        const active = COURSES.map((c) => ({ c, p: computeCourseProgress(c) }))
+          .filter((item) => item.p.started)
+          .sort((a, b) => b.p.pct - a.p.pct);
+
+        if (!active.length) {
+          banner.hidden = true;
+          return;
+        }
+        const top = active[0];
+        titleEl.textContent = `Resume ${top.c.code}: ${top.c.title}`;
+        subEl.textContent = `${top.p.statusText} · ${top.p.pct}% complete (${active.length} of ${COURSES.length} courses started)`;
+        linkEl.href = top.c.path;
+        banner.hidden = false;
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (
+          e.key === '/' &&
+          document.activeElement &&
+          !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)
+        ) {
+          e.preventDefault();
+          searchInput.focus();
+        }
+      });
+
+      renderResumeBanner();
+      renderCourses();
         });
       });
 
@@ -984,6 +1104,40 @@
         applyTheme(next);
       });
 
+      function renderResumeBanner() {
+        const banner = document.getElementById('resumeBanner');
+        const titleEl = document.getElementById('resumeTitle');
+        const subEl = document.getElementById('resumeSubtitle');
+        const linkEl = document.getElementById('resumeLink');
+        if (!banner || !titleEl || !subEl || !linkEl) return;
+
+        const active = COURSES.map((c) => ({ c, p: computeCourseProgress(c) }))
+          .filter((item) => item.p.started)
+          .sort((a, b) => b.p.pct - a.p.pct);
+
+        if (!active.length) {
+          banner.hidden = true;
+          return;
+        }
+        const top = active[0];
+        titleEl.textContent = `Resume ${top.c.code}: ${top.c.title}`;
+        subEl.textContent = `${top.p.statusText} · ${top.p.pct}% complete (${active.length} of ${COURSES.length} courses started)`;
+        linkEl.href = top.c.path;
+        banner.hidden = false;
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (
+          e.key === '/' &&
+          document.activeElement &&
+          !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)
+        ) {
+          e.preventDefault();
+          searchInput.focus();
+        }
+      });
+
+      renderResumeBanner();
       renderCourses();
     </script>
   </body>

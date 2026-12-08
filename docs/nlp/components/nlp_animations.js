@@ -252,6 +252,7 @@ export function renderTopicAnimation(containerEl, topicId) {
 
   let stepIdx = 0;
   let playing = false;
+  let speed = 1;
 
   function renderFrame() {
     const step = spec.steps[stepIdx];
@@ -331,7 +332,15 @@ export function renderTopicAnimation(containerEl, topicId) {
             <button type="button" class="anim-btn primary" id="anim-play-btn">${playing ? "⏸ Pause" : "▶ Play"}</button>
             <button type="button" class="anim-btn" id="anim-next-btn" aria-label="Next step">Next →</button>
             <button type="button" class="anim-btn" id="anim-reset-btn">Reset</button>
+            <select id="anim-speed-select" class="anim-speed-select" aria-label="Playback speed">
+              <option value="0.5" ${speed === 0.5 ? "selected" : ""}>0.5×</option>
+              <option value="1" ${speed === 1 ? "selected" : ""}>1×</option>
+              <option value="1.5" ${speed === 1.5 ? "selected" : ""}>1.5×</option>
+            </select>
           </div>
+        </div>
+        <div class="anim-timeline-track" aria-hidden="true">
+          <div class="anim-timeline-fill" style="width:${Math.round(((stepIdx + 1) / spec.steps.length) * 100)}%"></div>
         </div>
         <div class="anim-svg-wrap">
           <svg viewBox="0 0 ${width} ${height}" class="anim-svg" role="img" aria-label="${escapeSvg(spec.title)} — ${escapeSvg(step.label)}">
@@ -375,6 +384,17 @@ export function renderTopicAnimation(containerEl, topicId) {
       renderFrame();
     });
 
+    containerEl.querySelector("#anim-speed-select")?.addEventListener("change", (e) => {
+      speed = Number(e.target.value) || 1;
+      if (playing) {
+        stopActiveAnimation();
+        activeTimer = window.setInterval(() => {
+          stepIdx = (stepIdx + 1) % spec.steps.length;
+          renderFrame();
+        }, Math.round(2100 / speed));
+      }
+    });
+
     containerEl.querySelector("#anim-play-btn")?.addEventListener("click", () => {
       if (playing) {
         stopPlaying();
@@ -385,7 +405,7 @@ export function renderTopicAnimation(containerEl, topicId) {
         activeTimer = window.setInterval(() => {
           stepIdx = (stepIdx + 1) % spec.steps.length;
           renderFrame();
-        }, 2100);
+        }, Math.round(2100 / speed));
       }
     });
 

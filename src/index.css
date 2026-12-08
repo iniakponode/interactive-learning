@@ -72,3 +72,12 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(148, 163, 184, 0.55);
 }
+
+/* Modern Web Guidance UI/UX Upgrade */
+:root { color-scheme: light dark; accent-color: #4f46e5; }
+.dark { color-scheme: dark; accent-color: #818cf8; }
+h1, h2, h3, h4 { text-wrap: balance; }
+p { text-wrap: pretty; overflow-wrap: break-word; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-packet-flow, .animate-packet-flow-reverse { animation: none; }
+}
