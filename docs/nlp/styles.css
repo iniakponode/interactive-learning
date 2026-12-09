@@ -1828,3 +1828,52 @@ p { text-wrap: pretty; overflow-wrap: break-word; }
   font-weight: 700;
   cursor: pointer;
 }
+
+/* Structured 3-Part Explanatory Notes & Predict Mode */
+.anim-notes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.65rem;
+}
+.anim-note-card {
+  background: var(--surface-alt);
+  border: 1px solid var(--border-soft);
+  border-radius: 9px;
+  padding: 0.65rem 0.8rem;
+  font-size: 0.82rem;
+}
+.anim-note-card p {
+  margin: 0.2rem 0 0;
+}
+.anim-note-label {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.anim-predict-box {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  padding: 0.75rem 0.9rem;
+}
+.anim-predict-q {
+  margin: 0 0 0.55rem;
+  font-size: 0.84rem;
+}
+.anim-predict-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.anim-predict-feedback {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-size: 0.82rem;
+  font-weight: 600;
+}

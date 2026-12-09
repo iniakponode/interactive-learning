@@ -239,6 +239,9 @@ export function stopActiveAnimation() {
     window.clearInterval(activeTimer);
     activeTimer = null;
   }
+  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
 }
 
 export function renderTopicAnimation(containerEl, topicId) {
@@ -253,17 +256,33 @@ export function renderTopicAnimation(containerEl, topicId) {
   let stepIdx = 0;
   let playing = false;
   let speed = 1;
+  let voiceOn = false;
+  let predictMode = false;
+  let pendingNext = null;
+  let predictFeedback = "";
+  const speechSupported = typeof window !== "undefined" && "speechSynthesis" in window;
+
+  function speakCurrent() {
+    if (!speechSupported) return;
+    window.speechSynthesis.cancel();
+    if (!voiceOn) return;
+    const s = spec.steps[stepIdx];
+    if (!s) return;
+    const utter = new SpeechSynthesisUtterance(`${s.label}. ${s.detail}`);
+    utter.rate = speed === 0.5 ? 0.85 : speed === 1.5 ? 1.18 : 1.0;
+    window.speechSynthesis.speak(utter);
+  }
 
   function renderFrame() {
     const step = spec.steps[stepIdx];
     const nodeCount = step.nodes.length;
     const width = 760;
-    const height = 148;
+    const height = 164;
     const marginX = 24;
     const gap = 28;
     const boxW = Math.floor((width - marginX * 2 - gap * (nodeCount - 1)) / nodeCount);
     const boxH = 62;
-    const boxY = 44;
+    const boxY = 60;
 
     const svgArrows = [];
     const svgNodes = [];
@@ -296,8 +315,14 @@ export function renderTopicAnimation(containerEl, topicId) {
         `);
       }
 
+      const callout = isActive
+        ? `<rect x="${x + 6}" y="12" width="${boxW - 12}" height="22" rx="11" fill="#4f46e5" />
+           <text x="${x + boxW / 2}" y="27" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">▼ FOCUS: STEP ${stepIdx + 1}</text>`
+        : "";
+
       svgNodes.push(`
         <g class="${isActive ? "nlp-node-active" : ""}">
+          ${callout}
           <rect
             x="${x}" y="${boxY}" width="${boxW}" height="${boxH}" rx="11"
             fill="${fill}" stroke="${stroke}" stroke-width="${isActive ? 2.5 : 1.5}"
@@ -310,15 +335,35 @@ export function renderTopicAnimation(containerEl, topicId) {
             fill="${textFill}"
           >${escapeSvg(label)}</text>
           <text
-            x="${x + boxW / 2}" y="${boxY - 10}"
+            x="${x + boxW / 2}" y="${boxY - 8}"
             text-anchor="middle"
             font-size="10"
             font-weight="700"
             fill="${isActive ? "#4f46e5" : "#64748b"}"
-          >STEP ${idx + 1}</text>
+          >STAGE ${idx + 1}</text>
         </g>
       `);
     });
+
+    const predictPromptHtml =
+      pendingNext !== null
+        ? `<div class="anim-predict-box">
+             <p class="anim-predict-q"><strong>Predict Step ${pendingNext + 1}:</strong> Which step happens right after "${escapeSvg(step.label)}"?</p>
+             <div class="anim-predict-opts">
+               ${spec.steps
+                 .map((c, idx) =>
+                   idx === stepIdx
+                     ? ""
+                     : `<button type="button" class="anim-btn" data-predict-idx="${idx}">${escapeSvg(c.label)}</button>`
+                 )
+                 .join("")}
+             </div>
+           </div>`
+        : "";
+
+    const feedbackHtml = predictFeedback
+      ? `<p class="anim-predict-feedback">${escapeSvg(predictFeedback)}</p>`
+      : "";
 
     containerEl.innerHTML = `
       <div class="anim-box">
@@ -337,19 +382,40 @@ export function renderTopicAnimation(containerEl, topicId) {
               <option value="1" ${speed === 1 ? "selected" : ""}>1×</option>
               <option value="1.5" ${speed === 1.5 ? "selected" : ""}>1.5×</option>
             </select>
+            <button type="button" class="anim-btn ${predictMode ? "primary" : ""}" id="anim-predict-btn" aria-pressed="${predictMode ? "true" : "false"}">🧠 Predict</button>
+            ${
+              speechSupported
+                ? `<button type="button" class="anim-btn ${voiceOn ? "primary" : ""}" id="anim-voice-btn" aria-pressed="${voiceOn ? "true" : "false"}">${voiceOn ? "🔊 Narrating" : "🔇 Narrate"}</button>`
+                : ""
+            }
           </div>
         </div>
         <div class="anim-timeline-track" aria-hidden="true">
           <div class="anim-timeline-fill" style="width:${Math.round(((stepIdx + 1) / spec.steps.length) * 100)}%"></div>
         </div>
+        ${predictPromptHtml}
+        ${feedbackHtml}
         <div class="anim-svg-wrap">
           <svg viewBox="0 0 ${width} ${height}" class="anim-svg" role="img" aria-label="${escapeSvg(spec.title)} — ${escapeSvg(step.label)}">
             ${svgArrows.join("")}
             ${svgNodes.join("")}
           </svg>
         </div>
-        <p class="anim-narration"><strong>Step Explanation:</strong> ${escapeSvg(step.detail)}</p>
-        <div class="anim-dots" role="tablist" aria-label="Animation steps">
+        <div class="anim-notes-grid">
+          <div class="anim-note-card">
+            <span class="anim-note-label">1. Action (What Changed)</span>
+            <p><strong>${escapeSvg(step.label)}:</strong> <code>${escapeSvg(step.nodes[step.active])}</code></p>
+          </div>
+          <div class="anim-note-card">
+            <span class="anim-note-label">2. Why It Matters (Mental Model)</span>
+            <p>${escapeSvg(step.detail)}</p>
+          </div>
+          <div class="anim-note-card">
+            <span class="anim-note-label">3. State Snapshot</span>
+            <p><code>${escapeSvg(step.nodes.join(" → "))}</code></p>
+          </div>
+        </div>
+        <div class="anim-dots" role="tablist" aria-label="Synchronized step trace">
           ${spec.steps
             .map(
               (s, i) => `
@@ -357,8 +423,8 @@ export function renderTopicAnimation(containerEl, topicId) {
                   type="button"
                   class="anim-dot-btn ${i === stepIdx ? "is-active" : ""}"
                   data-step-idx="${i}"
-                  aria-selected="${i === stepIdx ? "true" : "false"}"
-                >${escapeSvg(s.label)}</button>
+                  aria-current="${i === stepIdx ? "step" : "false"}"
+                >${i === stepIdx ? "▶ " : "• "}${escapeSvg(s.label)}</button>
               `
             )
             .join("")}
@@ -368,20 +434,65 @@ export function renderTopicAnimation(containerEl, topicId) {
 
     containerEl.querySelector("#anim-prev-btn")?.addEventListener("click", () => {
       stopPlaying();
+      pendingNext = null;
+      predictFeedback = "";
       stepIdx = (stepIdx - 1 + spec.steps.length) % spec.steps.length;
       renderFrame();
+      speakCurrent();
     });
 
     containerEl.querySelector("#anim-next-btn")?.addEventListener("click", () => {
       stopPlaying();
-      stepIdx = (stepIdx + 1) % spec.steps.length;
+      const next = (stepIdx + 1) % spec.steps.length;
+      if (predictMode && next > stepIdx) {
+        pendingNext = next;
+        predictFeedback = "";
+        renderFrame();
+        return;
+      }
+      pendingNext = null;
+      predictFeedback = "";
+      stepIdx = next;
       renderFrame();
+      speakCurrent();
     });
 
     containerEl.querySelector("#anim-reset-btn")?.addEventListener("click", () => {
       stopPlaying();
+      pendingNext = null;
+      predictFeedback = "";
       stepIdx = 0;
       renderFrame();
+      speakCurrent();
+    });
+
+    containerEl.querySelector("#anim-predict-btn")?.addEventListener("click", () => {
+      predictMode = !predictMode;
+      pendingNext = null;
+      predictFeedback = "";
+      renderFrame();
+    });
+
+    containerEl.querySelector("#anim-voice-btn")?.addEventListener("click", () => {
+      voiceOn = !voiceOn;
+      renderFrame();
+      speakCurrent();
+    });
+
+    containerEl.querySelectorAll("[data-predict-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (pendingNext === null) return;
+        const picked = Number(btn.dataset.predictIdx);
+        const target = spec.steps[pendingNext];
+        predictFeedback =
+          picked === pendingNext
+            ? `Correct! Next is "${target.label}" — advancing animation.`
+            : `Close! The next step is "${target.label}" — review the mental-model note below.`;
+        stepIdx = pendingNext;
+        pendingNext = null;
+        renderFrame();
+        speakCurrent();
+      });
     });
 
     containerEl.querySelector("#anim-speed-select")?.addEventListener("change", (e) => {
@@ -391,7 +502,8 @@ export function renderTopicAnimation(containerEl, topicId) {
         activeTimer = window.setInterval(() => {
           stepIdx = (stepIdx + 1) % spec.steps.length;
           renderFrame();
-        }, Math.round(2100 / speed));
+          speakCurrent();
+        }, Math.round(2400 / speed));
       }
     });
 
@@ -401,19 +513,25 @@ export function renderTopicAnimation(containerEl, topicId) {
         renderFrame();
       } else {
         playing = true;
+        pendingNext = null;
         renderFrame();
+        speakCurrent();
         activeTimer = window.setInterval(() => {
           stepIdx = (stepIdx + 1) % spec.steps.length;
           renderFrame();
-        }, Math.round(2100 / speed));
+          speakCurrent();
+        }, Math.round(2400 / speed));
       }
     });
 
     containerEl.querySelectorAll("[data-step-idx]").forEach((btn) => {
       btn.addEventListener("click", () => {
         stopPlaying();
+        pendingNext = null;
+        predictFeedback = "";
         stepIdx = Number(btn.dataset.stepIdx);
         renderFrame();
+        speakCurrent();
       });
     });
   }
