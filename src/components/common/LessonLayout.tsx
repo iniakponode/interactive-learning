@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { ConceptCard, WeekMeta } from '../../types/course';
 import { useProgress } from '../../store/progressStore';
+import { WebAnimatedDeck } from './WebAnimatedDeck';
 
 type LessonTab = 'understand' | 'visualize' | 'lab' | 'quiz';
 
@@ -244,6 +245,7 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
         {activeTab === 'visualize' && (
           <div className="space-y-5">
             {visualizer}
+            <WebAnimatedDeck week={meta.week} />
             <div className="flex justify-end">
               <button
                 type="button"
