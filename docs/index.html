@@ -672,9 +672,14 @@
             <p>Open Computer Science Interactive Courses &amp; Live Coding Labs</p>
           </div>
         </div>
-        <button id="themeToggle" class="theme-btn" type="button" aria-label="Toggle colour theme">
-          Switch Theme
-        </button>
+        <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+          <a href="./instructor.html" class="theme-btn" style="text-decoration:none;">
+            Instructor Console
+          </a>
+          <button id="themeToggle" class="theme-btn" type="button" aria-label="Toggle colour theme">
+            Switch Theme
+          </button>
+        </div>
       </div>
     </header>
 
@@ -1140,5 +1145,6 @@
       renderResumeBanner();
       renderCourses();
     </script>
+    <script src="./auth-gate.js" defer></script>
   </body>
 </html>

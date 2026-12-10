@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en" data-require-role="instructor">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Instructor Console — SHA-256 Receipt Verifier &amp; Gradebook</title>
+  <style>
+    :root {
+      --bg: #f8fafc; --surface: #ffffff; --muted: #f1f5f9;
+      --text: #0f172a; --sub: #475569; --border: #e2e8f0;
+      --accent: #4f46e5; --ok: #059669; --err: #dc2626; --warn: #d97706;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #020617; --surface: #0f172a; --muted: #1e293b;
+        --text: #f8fafc; --sub: #94a3b8; --border: #1e293b;
+        --accent: #818cf8; --ok: #34d399; --err: #f87171; --warn: #fbbf24;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.5;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 18px 80px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 22px;
+    }
+    .kicker {
+      font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--accent);
+    }
+    h1 { margin: 2px 0 4px; font-size: 24px; font-weight: 800; }
+    .sub { margin: 0; font-size: 13px; color: var(--sub); }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none;
+    }
+    .btn-primary { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+    .btn-ok { background: #059669; border-color: #059669; color: #fff; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .grid-kpi {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px;
+      margin-bottom: 20px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+    }
+    .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--sub); }
+    .kpi-val { font-size: 24px; font-weight: 900; margin-top: 4px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px; margin-bottom: 20px;
+    }
+    .dropzone {
+      border: 2px dashed var(--accent); border-radius: 14px; padding: 28px 18px;
+      text-align: center; background: var(--muted); cursor: pointer; transition: opacity 0.15s;
+    }
+    .dropzone.drag { opacity: 0.75; }
+    .toolbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      margin: 16px 0 12px;
+    }
+    select, input[type="text"] {
+      padding: 8px 11px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 13px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 10px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { font-size: 11px; text-transform: uppercase; color: var(--sub); font-weight: 700; }
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800;
+    }
+    .pill-ok { background: rgba(5,150,105,0.16); color: var(--ok); }
+    .pill-err { background: rgba(220,38,38,0.16); color: var(--err); }
+    .pill-warn { background: rgba(217,119,6,0.16); color: var(--warn); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+    .table-wrap { overflow-x: auto; }
+    .hash-out {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="kicker">Instructor Console · Zero-Backend Cryptographic Verification</div>
+        <h1>SHA-256 Lab Receipt Verifier &amp; Class Gradebook</h1>
+        <p class="sub">Drop student <code>.json</code> lab receipts from any of the 5 courses to verify cryptographic integrity, audit Independent vs. Guided attempts, and export CSV grades.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="btn" href="./index.html">← All Courses Portal</a>
+      </div>
+    </header>
+
+    <div class="grid-kpi">
+      <div class="kpi"><div class="kpi-label">Total Receipts</div><div class="kpi-val" id="kpi-total">0</div></div>
+      <div class="kpi"><div class="kpi-label">Verified (SHA-256 Match)</div><div class="kpi-val" style="color:var(--ok)" id="kpi-verified">0</div></div>
+      <div class="kpi"><div class="kpi-label">Tampered / Invalid</div><div class="kpi-val" style="color:var(--err)" id="kpi-tampered">0</div></div>
+      <div class="kpi"><div class="kpi-label">Independent Attempts</div><div class="kpi-val" id="kpi-indep">0</div></div>
+      <div class="kpi"><div class="kpi-label">Verified Avg Score</div><div class="kpi-val" id="kpi-avg">—</div></div>
+    </div>
+
+    <section class="card">
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload student JSON receipts">
+        <strong style="font-size:15px;">Drop student <code>.json</code> lab receipts here (or click to browse)</strong>
+        <p class="sub" style="margin-top:6px;">Supports bulk verification for CSC 723, CSC 817, Discrete Math, ML Algorithms, and No-Code NLP receipts. All verification runs 100% locally in your browser.</p>
+        <input type="file" id="file-input" accept=".json,application/json" multiple hidden />
+      </div>
+
+      <div class="toolbar">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <select id="filter-course" aria-label="Filter by course">
+            <option value="all">All Courses</option>
+          </select>
+          <select id="filter-status" aria-label="Filter by verification status">
+            <option value="all">All Statuses</option>
+            <option value="verified">Verified Only</option>
+            <option value="tampered">Tampered / Invalid Only</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-ok" id="export-csv-btn" disabled>Export Class Gradebook (.csv)</button>
+          <button type="button" class="btn" id="clear-btn" disabled>Clear List</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Status</th>
+              <th>Student</th>
+              <th>Matric / ID</th>
+              <th>Course</th>
+              <th>Assessment</th>
+              <th>Score</th>
+              <th>Mode</th>
+              <th>Timestamp (UTC)</th>
+              <th>SHA-256</th>
+            </tr>
+          </thead>
+          <tbody id="receipts-tbody">
+            <tr><td colspan="9" style="text-align:center;color:var(--sub);padding:24px;">No receipts loaded yet. Drop one or more student <code>.json</code> receipt files above.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 style="margin:0 0 6px;font-size:17px;">Change Portal Passcodes (One-Line Hash Generator)</h2>
+      <p class="sub" style="margin-bottom:12px;">Enter a new Student Cohort Code or Instructor Passcode below to compute its SHA-256 digest, then paste that hash into <code>docs/auth-gate.js</code> (<code>studentCodeHashes</code> or <code>instructorCodeHashes</code>).</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input type="text" id="new-code-input" placeholder="e.g., FALL-2026-PGD" style="min-width:260px;flex:1;" />
+        <button type="button" class="btn btn-primary" id="gen-hash-btn">Generate SHA-256 Hash</button>
+      </div>
+      <div class="hash-out" id="hash-out" hidden></div>
+    </section>
+  </div>
+
+  <script src="./auth-gate.js"></script>
+  <script>
+    (function () {
+      const records = [];
+
+      function escapeHtml(s) {
+        return String(s ?? "")
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+
+      async function verifyReceiptObject(obj, filename) {
+        if (!obj || typeof obj !== "object" || !obj.sha256) {
+          return {
+            filename, status: "invalid", reason: "Missing sha256 field",
+            studentName: obj?.studentName || "Unknown", matricNumber: obj?.matricNumber || "N/A",
+            course: obj?.course || "Unknown", unit: "—", scorePct: 0, attemptMode: "—",
+            timestampUtc: obj?.timestampUtc || "—", sha256: "—",
+          };
+        }
+
+        let canonical;
+        let unitLabel = "";
+        if ("submittedConfig" in obj) {
+          // No-Code NLP receipt format
+          unitLabel = `${obj.topicCode || obj.topicId || "NLP"} — ${obj.title || ""}`;
+          canonical = JSON.stringify({
+            course: obj.course,
+            topicId: obj.topicId,
+            topicCode: obj.topicCode,
+            title: obj.title,
+            studentName: obj.studentName,
+            matricNumber: obj.matricNumber,
+            timestampUtc: obj.timestampUtc,
+            attemptMode: obj.attemptMode,
+            scorePct: obj.scorePct,
+            earnedWeight: obj.earnedWeight,
+            totalWeight: obj.totalWeight,
+            tests: (obj.tests || []).map((t) => ({
+              id: t.id, label: t.label, hidden: t.hidden, weight: t.weight, passed: t.passed,
+            })),
+            submittedConfig: obj.submittedConfig,
+          });
+        } else {
+          // React course receipt format (CSC 723, CSC 817, Discrete Math, ML Algorithms)
+          unitLabel = `Week ${String(obj.week ?? "?").padStart(2, "0")} — ${obj.title || ""}`;
+          canonical = JSON.stringify({
+            course: obj.course,
+            week: obj.week,
+            title: obj.title,
+            studentName: obj.studentName,
+            matricNumber: obj.matricNumber,
+            timestampUtc: obj.timestampUtc,
+            attemptMode: obj.attemptMode,
+            scorePct: obj.scorePct,
+            earnedWeight: obj.earnedWeight,
+            totalWeight: obj.totalWeight,
+            tests: (obj.tests || []).map((t) => ({
+              id: t.id, passed: t.passed, weight: t.weight,
+            })),
+            submittedCode: obj.submittedCode,
+          });
+        }
+
+        const expected = await window.CSPortalAuth.computeSha256(canonical);
+        const matched = expected === String(obj.sha256).toLowerCase();
+
+        return {
+          filename,
+          status: matched ? "verified" : "tampered",
+          reason: matched ? "SHA-256 Match" : "Hash Mismatch (Modified)",
+          studentName: obj.studentName || "Unknown",
+          matricNumber: obj.matricNumber || "N/A",
+          course: obj.course || "Unknown",
+          unit: unitLabel,
+          scorePct: Number(obj.scorePct ?? 0),
+          attemptMode: obj.attemptMode || "—",
+          timestampUtc: obj.timestampUtc || "—",
+          sha256: String(obj.sha256),
+        };
+      }
+
+      function renderTable() {
+        const courseFilter = document.getElementById("filter-course").value;
+        const statusFilter = document.getElementById("filter-status").value;
+
+        const courses = Array.from(new Set(records.map((r) => r.course))).sort();
+        const selectEl = document.getElementById("filter-course");
+        const prevVal = selectEl.value;
+        selectEl.innerHTML = '<option value="all">All Courses</option>' +
+          courses.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+        if (courses.includes(prevVal)) selectEl.value = prevVal;
+
+        const filtered = records.filter((r) => {
+          if (courseFilter !== "all" && r.course !== courseFilter) return false;
+          if (statusFilter === "verified" && r.status !== "verified") return false;
+          if (statusFilter === "tampered" && r.status === "verified") return false;
+          return true;
+        });
+
+        const verified = records.filter((r) => r.status === "verified");
+        const tampered = records.filter((r) => r.status !== "verified");
+        const indep = verified.filter((r) => r.attemptMode === "independent");
+        const avg = verified.length
+          ? (verified.reduce((s, r) => s + r.scorePct, 0) / verified.length).toFixed(1) + "%"
+          : "—";
+
+        document.getElementById("kpi-total").textContent = String(records.length);
+        document.getElementById("kpi-verified").textContent = String(verified.length);
+        document.getElementById("kpi-tampered").textContent = String(tampered.length);
+        document.getElementById("kpi-indep").textContent = String(indep.length);
+        document.getElementById("kpi-avg").textContent = avg;
+
+        document.getElementById("export-csv-btn").disabled = records.length === 0;
+        document.getElementById("clear-btn").disabled = records.length === 0;
+
+        const tbody = document.getElementById("receipts-tbody");
+        if (filtered.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--sub);padding:24px;">No matching receipts.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = filtered.map((r) => `
+          <tr>
+            <td><span class="pill ${r.status === "verified" ? "pill-ok" : "pill-err"}">${r.status === "verified" ? "VERIFIED" : "TAMPERED"}</span></td>
+            <td><strong>${escapeHtml(r.studentName)}</strong></td>
+            <td class="mono">${escapeHtml(r.matricNumber)}</td>
+            <td>${escapeHtml(r.course)}</td>
+            <td>${escapeHtml(r.unit)}</td>
+            <td><strong>${r.scorePct}%</strong></td>
+            <td><span class="pill ${r.attemptMode === "independent" ? "pill-ok" : "pill-warn"}">${escapeHtml(r.attemptMode)}</span></td>
+            <td class="mono">${escapeHtml(r.timestampUtc)}</td>
+            <td class="mono" title="${escapeHtml(r.sha256)}">${escapeHtml(r.sha256.slice(0, 14))}…</td>
+          </tr>
+        `).join("");
+      }
+
+      async function handleFiles(fileList) {
+        for (const file of Array.from(fileList)) {
+          try {
+            const text = await file.text();
+            const parsed = JSON.parse(text);
+            const rec = await verifyReceiptObject(parsed, file.name);
+            records.push(rec);
+          } catch {
+            records.push({
+              filename: file.name, status: "invalid", reason: "Malformed JSON",
+              studentName: file.name, matricNumber: "—", course: "—", unit: "Invalid JSON file",
+              scorePct: 0, attemptMode: "—", timestampUtc: "—", sha256: "—",
+            });
+          }
+        }
+        renderTable();
+      }
+
+      const dropzone = document.getElementById("dropzone");
+      const fileInput = document.getElementById("file-input");
+
+      dropzone.addEventListener("click", () => fileInput.click());
+      dropzone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } });
+      dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("drag"); });
+      dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag"));
+      dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("drag");
+        if (e.dataTransfer?.files?.length) handleFiles(e.dataTransfer.files);
+      });
+      fileInput.addEventListener("change", (e) => {
+        if (e.target.files?.length) handleFiles(e.target.files);
+        e.target.value = "";
+      });
+
+      document.getElementById("filter-course").addEventListener("change", renderTable);
+      document.getElementById("filter-status").addEventListener("change", renderTable);
+      document.getElementById("clear-btn").addEventListener("click", () => { records.length = 0; renderTable(); });
+
+      document.getElementById("export-csv-btn").addEventListener("click", () => {
+        const csvEscape = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+        const header = ["Status", "Student Name", "Matric ID", "Course", "Assessment", "Score %", "Attempt Mode", "Timestamp UTC", "SHA-256", "Filename"];
+        const lines = [header.map(csvEscape).join(",")];
+        for (const r of records) {
+          lines.push([r.status.toUpperCase(), r.studentName, r.matricNumber, r.course, r.unit, r.scorePct, r.attemptMode, r.timestampUtc, r.sha256, r.filename].map(csvEscape).join(","));
+        }
+        const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `class-gradebook-verified-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      document.getElementById("gen-hash-btn").addEventListener("click", async () => {
+        const val = document.getElementById("new-code-input").value.trim();
+        const out = document.getElementById("hash-out");
+        if (!val) return;
+        const h = await window.CSPortalAuth.computeSha256(val);
+        out.textContent = `SHA-256 for "${val}":\n"${h}"`;
+        out.hidden = false;
+      });
+    })();
+  </script>
+</body>
+</html>
