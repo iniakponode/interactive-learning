@@ -153,8 +153,8 @@
     </section>
 
     <section class="card">
-      <h2 style="margin:0 0 6px;font-size:17px;">Change Portal Passcodes (One-Line Hash Generator)</h2>
-      <p class="sub" style="margin-bottom:12px;">Enter a new Student Cohort Code or Instructor Passcode below to compute its SHA-256 digest, then paste that hash into <code>docs/auth-gate.js</code> (<code>studentCodeHashes</code> or <code>instructorCodeHashes</code>).</p>
+      <h2 style="margin:0 0 6px;font-size:17px;">Change Per-Course or Instructor Passcodes (One-Line Hash Generator)</h2>
+      <p class="sub" style="margin-bottom:12px;">Enter a new course code (for <code>csc817</code>, <code>csc723</code>, <code>discrete-math</code>, <code>ml</code>, or <code>nlp</code>) or Instructor Passcode below to compute its SHA-256 digest, then paste that hash into <code>docs/auth-gate.js</code> (<code>courseCodeHashes</code> or <code>instructorCodeHashes</code>).</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <input type="text" id="new-code-input" placeholder="e.g., FALL-2026-PGD" style="min-width:260px;flex:1;" />
         <button type="button" class="btn btn-primary" id="gen-hash-btn">Generate SHA-256 Hash</button>
