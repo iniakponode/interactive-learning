@@ -530,6 +530,26 @@ export const NLP_LAB_ASSESSMENTS = {
       { id: "t3", label: "Hidden: passes privacy & safety compliance gate", hidden: true, weight: 30, check: (c) => Boolean(c.redact_pii) && c.audit_mode === "full_safety_audit" },
     ],
   },
+  "regex-primer": {
+    title: "Graded Lab 0: Regex Pattern Matching & Text Splitting Primer",
+    prompt: "Select the exact regular expression patterns for (1) extracting whole numbers from 'Bus 12 leaves at 7', (2) splitting 'red, blue; green' on commas/semicolons, and (3) matching non-greedy bracketed tags '[red] [blue]'.",
+    controls: [
+      { key: "number_pattern", label: "Pattern to match whole numbers ('12', '7')", type: "select", options: ["\\d", "\\d+", "[a-z]+"] },
+      { key: "split_pattern", label: "Pattern to split on comma or semicolon + optional spaces", type: "select", options: [",", "[,;]\\s*", "\\s+"] },
+      { key: "bracket_pattern", label: "Non-greedy pattern for '[red]' and '[blue]'", type: "select", options: ["\\[.*\\]", "\\[.*?\\]", "^\\[.*$"] },
+    ],
+    starterConfig: { number_pattern: "\\d", split_pattern: ",", bracket_pattern: "\\[.*\\]" },
+    referenceConfig: { number_pattern: "\\d+", split_pattern: "[,;]\\s*", bracket_pattern: "\\[.*?\\]" },
+    hints: [
+      "Use \\d+ (one or more digits) instead of \\d so '12' stays a single number rather than ['1', '2'].",
+      "Use [,;]\\s* to split on both commas and semicolons, and \\[.*?\\] (lazy quantifier) so each bracket pair matches separately.",
+    ],
+    testCases: [
+      { id: "t1", label: "Extracts ['12', '7'] from 'Bus 12 leaves at 7'", weight: 35, check: (c) => { try { const m = "Bus 12 leaves at 7".match(new RegExp(c.number_pattern, "g")) || []; return m.join(",") === "12,7"; } catch { return false; } } },
+      { id: "t2", label: "Splits 'red, blue; green' into ['red', 'blue', 'green']", weight: 35, check: (c) => { try { const p = "red, blue; green".split(new RegExp(c.split_pattern)); return p.join("|") === "red|blue|green"; } catch { return false; } } },
+      { id: "t3", label: "Hidden: matches '[red]' and '[blue]' separately (non-greedy)", hidden: true, weight: 30, check: (c) => { try { const m = "[red] [blue]".match(new RegExp(c.bracket_pattern, "g")) || []; return m.length === 2 && m[0] === "[red]" && m[1] === "[blue]"; } catch { return false; } } },
+    ],
+  },
 };
 
 export function loadLabScores() {

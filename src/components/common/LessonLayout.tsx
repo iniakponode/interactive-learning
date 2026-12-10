@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  Award,
   BookOpen,
   CheckCircle2,
   Code2,
@@ -15,7 +16,7 @@ import { useProgress } from '../../store/progressStore';
 import { WebAnimatedDeck } from './WebAnimatedDeck';
 import { LabAssessmentCard } from './LabAssessmentCard';
 
-type LessonTab = 'understand' | 'visualize' | 'lab' | 'quiz';
+type LessonTab = 'understand' | 'visualize' | 'lab' | 'graded-lab' | 'quiz';
 
 interface LessonLayoutProps {
   meta: WeekMeta;
@@ -70,16 +71,22 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
     },
     {
       id: 'lab',
-      label: '3. Live Practical Lab',
+      label: '3. Practice Lab',
       icon: <Code2 className="w-4 h-4" />,
-      done:
-        Boolean(wp) &&
-        ((wp.labChecksTotal > 0 && wp.labChecksPassed.length >= wp.labChecksTotal) ||
-          (wp.labAssessmentBestScore ?? 0) >= 70),
+      done: Boolean(wp) && wp.labChecksTotal > 0 && wp.labChecksPassed.length >= wp.labChecksTotal,
+    },
+    {
+      id: 'graded-lab',
+      label:
+        wp?.labAssessmentBestScore !== undefined && wp?.labAssessmentBestScore !== null
+          ? `4. Graded Lab (${wp.labAssessmentBestScore}%)`
+          : '4. Graded Lab',
+      icon: <Award className="w-4 h-4" />,
+      done: (wp?.labAssessmentBestScore ?? 0) >= 70,
     },
     {
       id: 'quiz',
-      label: '4. Quiz & Check',
+      label: '5. Quiz & Check',
       icon: <FlaskConical className="w-4 h-4" />,
       done: (wp?.quizBestScore ?? 0) >= 70,
     },
@@ -263,6 +270,21 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
         {activeTab === 'lab' && (
           <div className="space-y-5">
             {lab}
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setActiveTab('graded-lab')}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition-colors cursor-pointer"
+              >
+                Next: Open Week {meta.week} Graded Lab
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'graded-lab' && (
+          <div className="space-y-5">
             <LabAssessmentCard week={meta.week} />
             <div className="flex justify-end">
               <button

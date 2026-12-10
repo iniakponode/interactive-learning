@@ -1,4 +1,5 @@
 import { createInlinePythonBlock } from "./components/python_runner.js";
+import { renderTopicLabAssessment } from "./components/nlp_lab_assessments.js";
 
 const lessons = [
   {
@@ -127,4 +128,9 @@ for (const [index, lesson] of lessons.entries()) {
     testIdPrefix: `regex-primer-${index + 1}`,
   }), explanation, outputLabel, output);
   container.append(section);
+}
+
+const regexLabEl = document.getElementById('regex-lab-assessment');
+if (regexLabEl) {
+  renderTopicLabAssessment(regexLabEl, { id: 'regex-primer', code: 'P0', title: 'Regex & Python Basics Primer' });
 }
