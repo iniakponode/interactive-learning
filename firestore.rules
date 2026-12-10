@@ -1,0 +1,185 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: instructors
+// Document ID: {uid} (Firebase Auth UID; provisioned by admin in Firebase Console)
+// Fields:
+//   - email: string (required) - Instructor email address (PII)
+//   - name: string (required) - Instructor display name
+// Access:
+//   - Clients may NEVER create, update, or delete instructor documents.
+//   - An authenticated user may only `get` their own document (`uid == request.auth.uid`).
+//   - Listing `instructors` is strictly forbidden.
+//
+// Collection: student_credentials
+// Document ID: {credHash} (64-character lowercase hex SHA-256 digest of
+//              `matricNumber.toLowerCase() + ":" + accessKey`)
+// Fields:
+//   - studentName: string (required, 1..120 chars) - Student full name
+//   - matricNumber: string (required, 1..60 chars) - Student matriculation number
+//   - allowedCourses: list (required, 1..10 items, string elements) - Permitted course codes
+//   - active: bool (required) - Whether credential is active
+//   - boundDeviceId: string | null (required key, 1..128 chars when string; 8..128 on student claim)
+//   - boundDeviceInfo: string | null (required key, 0..200 chars when string)
+//   - boundAt: timestamp | null (required key, timestamp when bound)
+//   - createdAt: timestamp (required, immutable after create)
+//   - createdBy: string (required, 1..128 chars, must match creator UID, immutable after create)
+// Access:
+//   - `list`: Instructors only (students can never enumerate credentials).
+//   - `get`: Instructors OR exact 64-char lowercase hex SHA-256 `credHash` lookup
+//            (capability-based credential lookup explicitly required for student login).
+//   - `create`, `delete`: Instructors only (strict schema & type validation on create).
+//   - `update`: Instructors (with full schema validation & immutable field protection)
+//               OR student one-time first-device claim when `active == true` and
+//               `boundDeviceId == null`, modifying only `boundDeviceId`, `boundDeviceInfo`,
+//               and `boundAt`.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated via Firebase Auth
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the resource by document ID
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if the authenticated user is on the instructor allow-list
+    function isInstructor() {
+      return isAuthenticated() &&
+             exists(/databases/$(database)/documents/instructors/$(request.auth.uid));
+    }
+
+    // Validate that the document ID is a 64-character lowercase hex SHA-256 digest
+    function isValidCredHash(credHash) {
+      return credHash is string && credHash.matches('^[a-f0-9]{64}$');
+    }
+
+    // Validate required fields exist on the incoming document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only the allowed fields (no schema pollution)
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that immutable fields have not been modified on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate string type and inclusive length bounds
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Validate nullable string type and inclusive length bounds
+    function isValidNullableString(val, minLen, maxLen) {
+      return val == null || isValidString(val, minLen, maxLen);
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidStudentCredential(data) {
+      let allowedFields = [
+        'studentName',
+        'matricNumber',
+        'allowedCourses',
+        'active',
+        'boundDeviceId',
+        'boundDeviceInfo',
+        'boundAt',
+        'createdAt',
+        'createdBy'
+      ];
+
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(allowedFields) &&
+             isValidString(data.studentName, 1, 120) &&
+             isValidString(data.matricNumber, 1, 60) &&
+             data.allowedCourses is list &&
+             data.allowedCourses.size() >= 1 &&
+             data.allowedCourses.size() <= 10 &&
+             isValidString(data.allowedCourses[0], 1, 64) &&
+             data.active is bool &&
+             isValidNullableString(data.boundDeviceId, 1, 128) &&
+             isValidNullableString(data.boundDeviceInfo, 0, 200) &&
+             (data.boundAt == null || data.boundAt is timestamp) &&
+             data.createdAt is timestamp &&
+             isValidString(data.createdBy, 1, 128);
+    }
+
+    // Validate a student's one-time first-device claim transition
+    function isValidStudentDeviceClaim() {
+      let changedKeys = request.resource.data.diff(resource.data).affectedKeys();
+      return resource.data.active == true &&
+             resource.data.boundDeviceId == null &&
+             changedKeys.hasOnly(['boundDeviceId', 'boundDeviceInfo', 'boundAt']) &&
+             isValidString(request.resource.data.boundDeviceId, 8, 128) &&
+             isValidNullableString(request.resource.data.boundDeviceInfo, 0, 200) &&
+             request.resource.data.boundAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Instructor allow-list (admin-provisioned in Firebase Console)
+    match /instructors/{uid} {
+      allow get: if isOwner(uid);
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // Student access credentials keyed by 64-char SHA-256 hash
+    match /student_credentials/{credHash} {
+      // Only instructors can enumerate/query student credentials
+      allow list: if isInstructor();
+
+      // Instructors or students knowing the exact 64-char SHA-256 credential hash
+      allow get: if isInstructor() || isValidCredHash(credHash);
+
+      // Only instructors can provision new credentials
+      allow create: if isInstructor() &&
+                       isValidCredHash(credHash) &&
+                       isValidStudentCredential(request.resource.data) &&
+                       request.resource.data.createdBy == request.auth.uid;
+
+      // Instructors can manage/reset credentials; students can perform a one-time
+      // first-device binding when active and currently unbound
+      allow update: if isValidCredHash(credHash) &&
+                       isValidStudentCredential(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['createdAt', 'createdBy']) &&
+                       (isInstructor() || isValidStudentDeviceClaim());
+
+      // Only instructors can delete credentials
+      allow delete: if isInstructor();
+    }
+
+    // ===============================================================
+    // Default Deny Catch-All
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

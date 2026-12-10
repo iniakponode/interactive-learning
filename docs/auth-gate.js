@@ -1,11 +1,10 @@
 /**
- * Shared Per-Course Static Access Control Gate & Cross-Course Identity Sync (GitHub Pages)
+ * Shared Per-Course Access Control Gate, Firebase First-Device Lock & Anti-Screenshot Layer
  *
- * HOW TO CHANGE ANY COURSE CODE OR INSTRUCTOR PASSCODE IN ONE LINE:
- *   1. Open Instructor Console -> "Change Portal Passcodes" (or run in terminal):
- *      node -e "console.log(require('crypto').createHash('sha256').update('YOUR-NEW-CODE').digest('hex'))"
- *   2. Replace the matching SHA-256 hash in AUTH_CONFIG.courseCodeHashes.<courseId>
- *      or AUTH_CONFIG.instructorCodeHashes below and push to GitHub Pages.
+ * - When `docs/firebase-config.js` has `enabled: true`: enforces cloud-backed per-student
+ *   credentials, per-course enrollment, first-device binding, and 1-click Instructor device reset.
+ * - When `enabled: false`: enforces per-course SHA-256 enrollment codes + Instructor passcode.
+ * - On all 5 course pages: enables PrintScreen / Ctrl+P / Ctrl+S / right-click / @media print protection.
  */
 (function () {
   "use strict";
@@ -19,7 +18,7 @@
   };
 
   const AUTH_CONFIG = {
-    // Per-course Student Access Code SHA-256 hashes (each code unlocks ONLY that course)
+    // Fallback Per-Course Student Access Code SHA-256 hashes (used when Firebase is disabled)
     courseCodeHashes: {
       // Default: "CSC817-2026"
       csc817: ["fe5dcd24517ca0752d5d992d51d216c1517ce5daac73fec35453dbff4774a495"],
@@ -32,12 +31,12 @@
       // Default: "NLP-2026"
       nlp: ["6aa861506776903986a219265ecad1a9ccdc6ebb64a82154f8069add0ed28bdd"],
     },
-    // Instructor Master Passcode SHA-256 hash (unlocks ALL 5 courses + Instructor Console)
-    // Default: "INSTRUCTOR-2026"
+    // Fallback Instructor Master Passcode SHA-256 hash ("INSTRUCTOR-2026")
     instructorCodeHashes: [
       "426778e0e864be7c969e97c0e22dd7939d7aa55d60b62265e585190df60f24d5",
     ],
     storageKey: "cs_portal_auth_v2",
+    deviceKey: "cs_portal_device_id_v1",
   };
 
   const COURSE_PROGRESS_KEYS = [
@@ -58,12 +57,50 @@
     throw new Error("Web Crypto API unavailable (HTTPS required).");
   }
 
+  function getOrCreateDeviceId() {
+    try {
+      let id = window.localStorage.getItem(AUTH_CONFIG.deviceKey);
+      if (id && id.length >= 8) return id;
+      id =
+        window.crypto && typeof window.crypto.randomUUID === "function"
+          ? window.crypto.randomUUID()
+          : "dev-" + Math.random().toString(36).slice(2) + "-" + Date.now().toString(36);
+      window.localStorage.setItem(AUTH_CONFIG.deviceKey, id);
+      return id;
+    } catch {
+      return "dev-ephemeral-" + Date.now().toString(36);
+    }
+  }
+
+  function getDeviceLabel() {
+    const ua = navigator.userAgent || "Unknown Browser";
+    const os = /Windows/i.test(ua)
+      ? "Windows"
+      : /Mac OS/i.test(ua)
+      ? "macOS"
+      : /Android/i.test(ua)
+      ? "Android"
+      : /iPhone|iPad/i.test(ua)
+      ? "iOS"
+      : /Linux/i.test(ua)
+      ? "Linux"
+      : "Device";
+    const browser = /Edg\//i.test(ua)
+      ? "Edge"
+      : /Chrome\//i.test(ua)
+      ? "Chrome"
+      : /Firefox\//i.test(ua)
+      ? "Firefox"
+      : /Safari\//i.test(ua)
+      ? "Safari"
+      : "Browser";
+    return `${browser} on ${os}`;
+  }
+
   function detectCourseId() {
     const p = window.location.pathname.toLowerCase();
     for (const id of Object.keys(COURSE_LABELS)) {
-      if (p.includes(`/${id}/`) || p.endsWith(`/${id}`)) {
-        return id;
-      }
+      if (p.includes(`/${id}/`) || p.endsWith(`/${id}`)) return id;
     }
     return null;
   }
@@ -72,6 +109,43 @@
     const scriptEl = document.currentScript || document.querySelector('script[src*="auth-gate.js"]');
     const src = scriptEl ? scriptEl.getAttribute("src") || "./auth-gate.js" : "./auth-gate.js";
     return src.startsWith("../") ? "../" : "./";
+  }
+
+  const portalBase = resolvePortalBase();
+  const currentCourseId = detectCourseId();
+  const requireRole =
+    document.documentElement.getAttribute("data-require-role") || (currentCourseId ? "course" : "public");
+
+  // Lazy Firebase SDK loader (only executes if docs/firebase-config.js has enabled: true)
+  let fbReadyPromise = null;
+  async function loadFirebaseRuntime() {
+    if (fbReadyPromise) return fbReadyPromise;
+    fbReadyPromise = (async () => {
+      if (!window.CS_FIREBASE_CONFIG) {
+        await new Promise((resolve) => {
+          const s = document.createElement("script");
+          s.src = `${portalBase}firebase-config.js`;
+          s.onload = () => resolve();
+          s.onerror = () => resolve();
+          document.head.appendChild(s);
+        });
+      }
+      const cfg = window.CS_FIREBASE_CONFIG;
+      if (!cfg || !cfg.enabled || !cfg.firebaseConfig?.apiKey || !cfg.firebaseConfig?.projectId) {
+        return { enabled: false };
+      }
+      const base = "https://www.gstatic.com/firebasejs/11.3.1";
+      const [appMod, authMod, fsMod] = await Promise.all([
+        import(`${base}/firebase-app.js`),
+        import(`${base}/firebase-auth.js`),
+        import(`${base}/firebase-firestore.js`),
+      ]);
+      const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(cfg.firebaseConfig);
+      const auth = authMod.getAuth(app);
+      const db = fsMod.getFirestore(app);
+      return { enabled: true, app, auth, db, authMod, fsMod };
+    })();
+    return fbReadyPromise;
   }
 
   function getSession() {
@@ -132,14 +206,84 @@
     }
   }
 
-  const portalBase = resolvePortalBase();
-  const currentCourseId = detectCourseId();
-  const requireRole = document.documentElement.getAttribute("data-require-role") || (currentCourseId ? "course" : "public");
+  // ===== Anti-Screenshot & Print Protection (Course Pages) =====
+  function installCourseContentProtection() {
+    if (!currentCourseId) return;
+
+    // 1. @media print blocker
+    if (!document.getElementById("cs-print-shield-style")) {
+      const style = document.createElement("style");
+      style.id = "cs-print-shield-style";
+      style.textContent = `
+        @media print {
+          html, body { display: none !important; visibility: hidden !important; }
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    function showShieldToast(msg) {
+      let toast = document.getElementById("cs-shield-toast");
+      if (!toast) {
+        toast = document.createElement("div");
+        toast.id = "cs-shield-toast";
+        toast.style.cssText =
+          "position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:100000;" +
+          "padding:10px 16px;border-radius:10px;background:#be123c;color:#fff;" +
+          "font:700 12px/1.4 system-ui,-apple-system,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,0.3);";
+        document.body.appendChild(toast);
+      }
+      toast.textContent = msg;
+      toast.style.display = "block";
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => {
+        toast.style.display = "none";
+      }, 2500);
+    }
+
+    function isEditableTarget(el) {
+      if (!el || !el.closest) return false;
+      return Boolean(el.closest("input, textarea, [contenteditable='true'], .cm-editor"));
+    }
+
+    // 2. Block PrintScreen, Ctrl+P / Cmd+P, Ctrl+S / Cmd+S
+    window.addEventListener(
+      "keydown",
+      (e) => {
+        const key = (e.key || "").toLowerCase();
+        const mod = e.ctrlKey || e.metaKey;
+        if (e.key === "PrintScreen") {
+          e.preventDefault();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText("Screenshots are disabled on course pages.").catch(() => {});
+          }
+          showShieldToast("Screenshots (PrintScreen) are disabled on course pages.");
+          return;
+        }
+        if (mod && (key === "p" || key === "s")) {
+          e.preventDefault();
+          showShieldToast(key === "p" ? "Printing course pages is disabled." : "Saving course pages is disabled.");
+        }
+      },
+      true
+    );
+
+    // 3. Block right-click context menu outside code editors & form inputs
+    document.addEventListener("contextmenu", (e) => {
+      if (isEditableTarget(e.target)) return;
+      e.preventDefault();
+      showShieldToast("Right-click is disabled on course content.");
+    });
+  }
 
   window.CSPortalAuth = {
+    COURSE_LABELS,
     getSession,
+    saveSession,
     signOut,
     computeSha256,
+    getOrCreateDeviceId,
+    loadFirebaseRuntime,
     portalBase,
     currentCourseId,
   };
@@ -208,7 +352,7 @@
     document.body.appendChild(host);
   }
 
-  function renderAuthOverlay(existingSession) {
+  function renderAuthOverlay(existingSession, fbEnabled) {
     const existing = document.getElementById("cs-auth-gate-host");
     if (existing) existing.remove();
 
@@ -277,6 +421,7 @@
           cursor: pointer;
         }
         .submit:hover { background: #4338ca; }
+        .submit:disabled { opacity: 0.6; cursor: wait; }
         .err {
           display: none; margin-top: 10px; padding: 9px 11px; border-radius: 9px;
           font-size: 12px; font-weight: 600;
@@ -292,12 +437,16 @@
       </style>
       <div class="backdrop">
         <div class="card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-          <span class="kicker">${instructorOnly ? "Instructor Access Required" : "Course Enrollment Access"}</span>
+          <span class="kicker">${instructorOnly ? "Instructor Access Required" : fbEnabled ? "1-Device Locked Course Access" : "Course Enrollment Access"}</span>
           <h2 id="auth-title">${instructorOnly ? "Instructor Console Sign In" : `Unlock ${courseLabel}`}</h2>
           <p class="sub">
             ${
               instructorOnly
-                ? "Enter the Instructor Master Passcode to verify student SHA-256 lab receipts and export class gradebooks."
+                ? fbEnabled
+                  ? "Sign in with your Instructor Firebase email & password to create student credentials, reset student devices, and verify SHA-256 receipts."
+                  : "Enter the Instructor Master Passcode to verify student SHA-256 lab receipts and manage passcodes."
+                : fbEnabled
+                ? "Enter your Matric ID and Personal Access Key issued by your lecturer. Your credential automatically locks to this first device."
                 : "Enter the specific Student Access Code issued for this course (or the Instructor Master Passcode for all courses)."
             }
           </p>
@@ -312,24 +461,24 @@
           }
 
           <form id="auth-form">
-            <div class="field">
-              <label for="auth-name">Full Name</label>
-              <input id="auth-name" type="text" required placeholder="e.g., Ada Lovelace" value="${existingSession?.name || ""}">
+            <div class="field" id="name-field">
+              <label for="auth-name" id="name-label">${fbEnabled && instructorOnly ? "Instructor Email" : "Full Name"}</label>
+              <input id="auth-name" type="${fbEnabled && instructorOnly ? "email" : "text"}" required placeholder="${fbEnabled && instructorOnly ? "instructor@university.edu" : "e.g., Ada Lovelace"}" value="${fbEnabled && instructorOnly ? "" : existingSession?.name || ""}">
             </div>
             <div class="field" id="matric-field">
               <label for="auth-matric">Student / Matriculation ID</label>
-              <input id="auth-matric" type="text" placeholder="e.g., CS-2026-001" value="${existingSession?.matricId && existingSession.matricId !== "INSTRUCTOR" ? existingSession.matricId : ""}">
+              <input id="auth-matric" type="text" ${fbEnabled ? "required" : ""} placeholder="e.g., CS-2026-001" value="${existingSession?.matricId && existingSession.matricId !== "INSTRUCTOR" ? existingSession.matricId : ""}">
             </div>
             <div class="field">
-              <label for="auth-code" id="code-label">${instructorOnly ? "Instructor Passcode" : "Course Access Code"}</label>
-              <input id="auth-code" type="password" required autocomplete="current-password" placeholder="${instructorOnly ? "Enter instructor passcode" : "Enter this course's access code"}">
+              <label for="auth-code" id="code-label">${instructorOnly ? (fbEnabled ? "Instructor Password" : "Instructor Passcode") : fbEnabled ? "Personal Student Access Key" : "Course Access Code"}</label>
+              <input id="auth-code" type="password" required autocomplete="current-password" placeholder="${instructorOnly ? "Enter password / passcode" : fbEnabled ? "e.g., K9X4-M2P7" : "Enter this course's access code"}">
             </div>
             <button type="submit" class="submit" id="submit-btn">${instructorOnly ? "Unlock Console" : "Unlock This Course"}</button>
             <div class="err" id="auth-err" role="alert"></div>
           </form>
 
           <div class="foot">
-            <span>Per-Course SHA-256 Gate</span>
+            <span>${fbEnabled ? "Firebase Device-Bound Auth" : "Per-Course SHA-256 Gate"}</span>
             <a href="${portalBase}index.html">← All Courses Portal</a>
           </div>
         </div>
@@ -337,56 +486,153 @@
     `;
 
     const tabs = shadow.querySelectorAll(".tab");
+    const nameField = shadow.getElementById("name-field");
+    const nameLabel = shadow.getElementById("name-label");
+    const nameInput = shadow.getElementById("auth-name");
     const matricField = shadow.getElementById("matric-field");
+    const matricInput = shadow.getElementById("auth-matric");
     const codeLabel = shadow.getElementById("code-label");
+    const submitBtn = shadow.getElementById("submit-btn");
     const errEl = shadow.getElementById("auth-err");
 
-    if (instructorOnly && matricField) matricField.style.display = "none";
+    if (instructorOnly && matricField) {
+      matricField.style.display = "none";
+      matricInput.required = false;
+    }
+    if (fbEnabled && !instructorOnly) {
+      // In Firebase student mode, studentName comes from Firestore doc; hide Full Name on Student tab
+      nameField.style.display = "none";
+      nameInput.required = false;
+    }
 
     tabs.forEach((tab) => {
       tab.addEventListener("click", () => {
         activeRole = tab.dataset.role;
         tabs.forEach((t) => t.classList.toggle("active", t.dataset.role === activeRole));
-        if (matricField) matricField.style.display = activeRole === "instructor" ? "none" : "flex";
-        if (codeLabel) codeLabel.textContent = activeRole === "instructor" ? "Instructor Master Passcode" : "Course Access Code";
+        const isInstTab = activeRole === "instructor";
+        if (matricField) {
+          matricField.style.display = isInstTab ? "none" : "flex";
+          matricInput.required = fbEnabled && !isInstTab;
+        }
+        if (fbEnabled) {
+          nameField.style.display = isInstTab ? "flex" : "none";
+          nameInput.required = isInstTab;
+          nameLabel.textContent = "Instructor Email";
+          nameInput.type = "email";
+          nameInput.placeholder = "instructor@university.edu";
+          codeLabel.textContent = isInstTab ? "Instructor Password" : "Personal Student Access Key";
+        } else {
+          codeLabel.textContent = isInstTab ? "Instructor Master Passcode" : "Course Access Code";
+        }
         if (errEl) errEl.style.display = "none";
       });
     });
 
     shadow.getElementById("auth-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const name = shadow.getElementById("auth-name").value.trim();
-      const matricId = shadow.getElementById("auth-matric").value.trim();
+      errEl.style.display = "none";
+      submitBtn.disabled = true;
+
+      const nameOrEmail = nameInput.value.trim();
+      const matricId = matricInput.value.trim();
       const code = shadow.getElementById("auth-code").value.trim();
-      if (!name || !code) return;
 
       try {
+        if (fbEnabled) {
+          const fb = await loadFirebaseRuntime();
+          if (instructorOnly || activeRole === "instructor") {
+            const cred = await fb.authMod.signInWithEmailAndPassword(fb.auth, nameOrEmail, code);
+            const instRef = fb.fsMod.doc(fb.db, "instructors", cred.user.uid);
+            const instSnap = await fb.fsMod.getDoc(instRef);
+            if (!instSnap.exists()) {
+              await fb.authMod.signOut(fb.auth);
+              throw new Error("This account is not authorized as an Instructor in Firestore.");
+            }
+            const instData = instSnap.data();
+            const session = {
+              role: "instructor",
+              name: instData.name || cred.user.email || "Instructor",
+              email: cred.user.email || nameOrEmail,
+              uid: cred.user.uid,
+              matricId: "INSTRUCTOR",
+              unlockedCourses: Object.keys(COURSE_LABELS),
+              signedInAt: new Date().toISOString(),
+            };
+            saveSession(session);
+            host.remove();
+            renderFloatingPill(session);
+            window.dispatchEvent(new CustomEvent("cs-portal-auth-ready", { detail: session }));
+            return;
+          } else {
+            // Firebase Student Per-Credential + First-Device Lock
+            if (!matricId || !code) throw new Error("Enter both your Matric ID and Personal Access Key.");
+            const credHash = await computeSha256(`${matricId.toLowerCase()}:${code}`);
+            const credRef = fb.fsMod.doc(fb.db, "student_credentials", credHash);
+            const snap = await fb.fsMod.getDoc(credRef);
+            if (!snap.exists()) {
+              throw new Error("Invalid Matric ID or Personal Access Key.");
+            }
+            const data = snap.data();
+            if (!data.active) {
+              throw new Error("This student credential has been revoked by your instructor.");
+            }
+            const allowed = Array.isArray(data.allowedCourses) ? data.allowedCourses : [];
+            if (currentCourseId && !allowed.includes(currentCourseId)) {
+              throw new Error(`Your credential is not enrolled in ${courseLabel}.`);
+            }
+            const localDeviceId = getOrCreateDeviceId();
+            if (!data.boundDeviceId) {
+              // First login ever (or after instructor reset): bind to this device atomically!
+              await fb.fsMod.updateDoc(credRef, {
+                boundDeviceId: localDeviceId,
+                boundDeviceInfo: getDeviceLabel(),
+                boundAt: fb.fsMod.serverTimestamp(),
+              });
+            } else if (data.boundDeviceId !== localDeviceId) {
+              throw new Error(
+                "This credential is already locked to another device. Please ask your instructor to reset your device binding."
+              );
+            }
+            const session = {
+              role: "student",
+              name: data.studentName || matricId,
+              matricId: data.matricNumber || matricId,
+              credHash,
+              deviceId: localDeviceId,
+              unlockedCourses: allowed,
+              signedInAt: new Date().toISOString(),
+            };
+            saveSession(session);
+            host.remove();
+            renderFloatingPill(session);
+            return;
+          }
+        }
+
+        // Fallback Static Per-Course SHA-256 Gate (when Firebase is not yet configured)
         const digest = await computeSha256(code);
         const isInstructorCode = AUTH_CONFIG.instructorCodeHashes.includes(digest);
-        const courseHashes = currentCourseId ? (AUTH_CONFIG.courseCodeHashes[currentCourseId] || []) : [];
+        const courseHashes = currentCourseId ? AUTH_CONFIG.courseCodeHashes[currentCourseId] || [] : [];
         const isCourseCode = !instructorOnly && courseHashes.includes(digest);
 
         if (instructorOnly || activeRole === "instructor") {
           if (!isInstructorCode) {
-            errEl.textContent = "Invalid Instructor Passcode. Please check with the course coordinator.";
-            errEl.style.display = "block";
-            return;
+            throw new Error("Invalid Instructor Passcode. Please check with the course coordinator.");
           }
         } else if (!isCourseCode && !isInstructorCode) {
-          errEl.textContent = `Invalid access code for ${courseLabel}. Each course uses its own enrollment code.`;
-          errEl.style.display = "block";
-          return;
+          throw new Error(`Invalid access code for ${courseLabel}. Each course uses its own enrollment code.`);
         }
 
         const resolvedRole = isInstructorCode ? "instructor" : "student";
         const prevUnlocked = existingSession?.unlockedCourses || [];
-        const nextUnlocked = resolvedRole === "instructor"
-          ? Object.keys(COURSE_LABELS)
-          : Array.from(new Set([...prevUnlocked, ...(currentCourseId ? [currentCourseId] : [])]));
+        const nextUnlocked =
+          resolvedRole === "instructor"
+            ? Object.keys(COURSE_LABELS)
+            : Array.from(new Set([...prevUnlocked, ...(currentCourseId ? [currentCourseId] : [])]));
 
         const session = {
           role: resolvedRole,
-          name,
+          name: nameOrEmail || existingSession?.name || "Student",
           matricId: resolvedRole === "instructor" ? "INSTRUCTOR" : matricId || existingSession?.matricId || "CS-STUDENT",
           unlockedCourses: nextUnlocked,
           signedInAt: new Date().toISOString(),
@@ -394,42 +640,70 @@
         saveSession(session);
         host.remove();
         renderFloatingPill(session);
+        window.dispatchEvent(new CustomEvent("cs-portal-auth-ready", { detail: session }));
       } catch (err) {
         errEl.textContent = err instanceof Error ? err.message : String(err);
         errEl.style.display = "block";
+      } finally {
+        submitBtn.disabled = false;
       }
     });
 
     document.body.appendChild(host);
   }
 
-  function initGate() {
+  async function initGate() {
+    installCourseContentProtection();
+    const fb = await loadFirebaseRuntime();
+    const fbEnabled = Boolean(fb.enabled);
     const session = getSession();
+
     if (requireRole === "public") {
-      // Portal landing page stays open to browse the catalog; show pill if signed in
       if (session) renderFloatingPill(session);
       return;
     }
     if (requireRole === "instructor") {
       if (!session || session.role !== "instructor") {
-        renderAuthOverlay(session);
+        renderAuthOverlay(session, fbEnabled);
       } else {
         renderFloatingPill(session);
+        window.dispatchEvent(new CustomEvent("cs-portal-auth-ready", { detail: session }));
       }
       return;
     }
-    // Per-course enforcement
-    const hasAccess =
+
+    // Per-course check (and if Firebase enabled + student session, re-verify device lock live!)
+    const hasLocalAccess =
       session &&
       (session.role === "instructor" ||
         (currentCourseId && session.unlockedCourses.includes(currentCourseId)));
 
-    if (!hasAccess) {
-      renderAuthOverlay(session);
-    } else {
-      syncIdentityToCourses(session.name, session.matricId);
-      renderFloatingPill(session);
+    if (!hasLocalAccess) {
+      renderAuthOverlay(session, fbEnabled);
+      return;
     }
+
+    if (fbEnabled && session.role === "student" && session.credHash) {
+      try {
+        const snap = await fb.fsMod.getDoc(fb.fsMod.doc(fb.db, "student_credentials", session.credHash));
+        const d = snap.exists() ? snap.data() : null;
+        const localDeviceId = getOrCreateDeviceId();
+        if (
+          !d ||
+          !d.active ||
+          !(d.allowedCourses || []).includes(currentCourseId) ||
+          (d.boundDeviceId && d.boundDeviceId !== localDeviceId)
+        ) {
+          renderAuthOverlay(null, fbEnabled);
+          return;
+        }
+      } catch {
+        // Offline resilience: allow already-verified local session if temporarily offline
+      }
+    }
+
+    syncIdentityToCourses(session.name, session.matricId);
+    renderFloatingPill(session);
   }
 
   if (document.readyState === "loading") {

@@ -106,6 +106,64 @@
       <div class="kpi"><div class="kpi-label">Verified Avg Score</div><div class="kpi-val" id="kpi-avg">—</div></div>
     </div>
 
+    <section class="card" id="student-cred-manager">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+        <div>
+          <h2 style="margin:0 0 4px;font-size:18px;">Student Credentials &amp; First-Device Lock Manager</h2>
+          <p class="sub" id="fb-mode-banner">Checking Firebase Firestore connection…</p>
+        </div>
+        <button type="button" class="btn" id="refresh-creds-btn" disabled>Refresh Student List</button>
+      </div>
+
+      <form id="create-cred-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;padding:14px;border-radius:12px;background:var(--muted);margin-bottom:14px;">
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <label style="font-size:12px;font-weight:700;">Student Full Name</label>
+          <input type="text" id="cred-name" required placeholder="e.g., Ada Lovelace" />
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <label style="font-size:12px;font-weight:700;">Matric / Student ID</label>
+          <input type="text" id="cred-matric" required placeholder="e.g., CS-2026-014" />
+        </div>
+        <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:12.5px;font-weight:600;">
+          <span style="color:var(--sub);">Allowed Courses:</span>
+          <label><input type="checkbox" name="cred-course" value="csc817" checked /> CSC 817</label>
+          <label><input type="checkbox" name="cred-course" value="csc723" /> CSC 723</label>
+          <label><input type="checkbox" name="cred-course" value="discrete-math" /> Discrete Math</label>
+          <label><input type="checkbox" name="cred-course" value="ml" /> ML Algorithms</label>
+          <label><input type="checkbox" name="cred-course" value="nlp" /> No-Code NLP</label>
+        </div>
+        <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <button type="submit" class="btn btn-primary" id="create-cred-btn">Generate &amp; Save Student Credential</button>
+        </div>
+      </form>
+
+      <div id="share-cred-box" class="hash-out" hidden style="margin-bottom:14px;border:1px solid var(--ok);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+          <strong style="color:var(--ok);">Credential Created — Copy &amp; Share with Student (Key shown once!):</strong>
+          <button type="button" class="btn btn-ok" id="copy-share-btn" style="padding:4px 10px;font-size:11.5px;">Copy Message</button>
+        </div>
+        <pre id="share-cred-text" style="margin:0;white-space:pre-wrap;font-family:inherit;"></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Matric ID</th>
+              <th>Courses</th>
+              <th>Status</th>
+              <th>Device Binding</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="creds-tbody">
+            <tr><td colspan="6" style="text-align:center;color:var(--sub);padding:18px;">Connect Firebase in <code>docs/firebase-config.js</code> to persist per-student credentials &amp; reset bound devices in real time.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="card">
       <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload student JSON receipts">
         <strong style="font-size:15px;">Drop student <code>.json</code> lab receipts here (or click to browse)</strong>
@@ -363,6 +421,145 @@
         out.textContent = `SHA-256 for "${val}":\n"${h}"`;
         out.hidden = false;
       });
+
+      // ===== Firebase Student Credential & First-Device Reset Manager =====
+      function generateAccessKey() {
+        const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        const bytes = new Uint8Array(8);
+        window.crypto.getRandomValues(bytes);
+        const chars = Array.from(bytes, (b) => alphabet[b % alphabet.length]);
+        return `${chars.slice(0, 4).join("")}-${chars.slice(4).join("")}`;
+      }
+
+      async function loadStudentCredentials() {
+        const fb = await window.CSPortalAuth.loadFirebaseRuntime();
+        const banner = document.getElementById("fb-mode-banner");
+        const refreshBtn = document.getElementById("refresh-creds-btn");
+        const tbody = document.getElementById("creds-tbody");
+        if (!fb.enabled) {
+          banner.innerHTML =
+            'Firebase Firestore is currently <strong>not configured</strong> (<code>docs/firebase-config.js</code> has <code>enabled: false</code>). Static per-course codes are active; configure Firebase to enable cloud student credentials &amp; 1-click device resets.';
+          refreshBtn.disabled = true;
+          return;
+        }
+        banner.innerHTML =
+          '<span class="pill pill-ok">Firebase Connected</span> Per-student credentials, first-device locking, and 1-click device resets are live.';
+        refreshBtn.disabled = false;
+
+        try {
+          const snap = await fb.fsMod.getDocs(fb.fsMod.collection(fb.db, "student_credentials"));
+          const items = [];
+          snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
+          items.sort((a, b) => String(a.studentName || "").localeCompare(String(b.studentName || "")));
+
+          if (items.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--sub);padding:18px;">No student credentials created yet. Use the form above to generate one.</td></tr>';
+            return;
+          }
+
+          tbody.innerHTML = items.map((c) => `
+            <tr>
+              <td><strong>${escapeHtml(c.studentName)}</strong></td>
+              <td class="mono">${escapeHtml(c.matricNumber)}</td>
+              <td>${(c.allowedCourses || []).map((cid) => `<span class="pill" style="background:var(--muted);margin-right:3px;">${escapeHtml(cid)}</span>`).join("")}</td>
+              <td><span class="pill ${c.active ? "pill-ok" : "pill-err"}">${c.active ? "Active" : "Revoked"}</span></td>
+              <td>${
+                c.boundDeviceId
+                  ? `<span class="pill pill-warn">Locked</span> <span class="mono">${escapeHtml(c.boundDeviceInfo || c.boundDeviceId.slice(0, 10))}</span>`
+                  : `<span class="pill pill-ok">Unclaimed (Ready)</span>`
+              }</td>
+              <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn" style="padding:4px 9px;font-size:11.5px;" data-reset-id="${escapeHtml(c.id)}" ${c.boundDeviceId ? "" : "disabled"}>Reset Device</button>
+                <button type="button" class="btn" style="padding:4px 9px;font-size:11.5px;" data-toggle-id="${escapeHtml(c.id)}" data-next-active="${c.active ? "false" : "true"}">${c.active ? "Revoke" : "Reactivate"}</button>
+              </td>
+            </tr>
+          `).join("");
+
+          tbody.querySelectorAll("[data-reset-id]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const id = btn.dataset.resetId;
+              await fb.fsMod.updateDoc(fb.fsMod.doc(fb.db, "student_credentials", id), {
+                boundDeviceId: null,
+                boundDeviceInfo: null,
+                boundAt: null,
+              });
+              loadStudentCredentials();
+            });
+          });
+
+          tbody.querySelectorAll("[data-toggle-id]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const id = btn.dataset.toggleId;
+              const nextActive = btn.dataset.nextActive === "true";
+              await fb.fsMod.updateDoc(fb.fsMod.doc(fb.db, "student_credentials", id), { active: nextActive });
+              loadStudentCredentials();
+            });
+          });
+        } catch (err) {
+          tbody.innerHTML = `<tr><td colspan="6" style="color:var(--err);padding:16px;">Could not load student credentials: ${escapeHtml(err.message || err)}</td></tr>`;
+        }
+      }
+
+      document.getElementById("refresh-creds-btn").addEventListener("click", loadStudentCredentials);
+
+      document.getElementById("create-cred-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const studentName = document.getElementById("cred-name").value.trim();
+        const matricNumber = document.getElementById("cred-matric").value.trim();
+        const allowedCourses = Array.from(document.querySelectorAll('input[name="cred-course"]:checked')).map((el) => el.value);
+        if (!studentName || !matricNumber || allowedCourses.length === 0) {
+          alert("Please enter Student Name, Matric ID, and select at least one course.");
+          return;
+        }
+        const accessKey = generateAccessKey();
+        const credHash = await window.CSPortalAuth.computeSha256(`${matricNumber.toLowerCase()}:${accessKey}`);
+        const fb = await window.CSPortalAuth.loadFirebaseRuntime();
+
+        if (fb.enabled) {
+          const session = window.CSPortalAuth.getSession();
+          await fb.fsMod.setDoc(fb.fsMod.doc(fb.db, "student_credentials", credHash), {
+            studentName,
+            matricNumber,
+            allowedCourses,
+            active: true,
+            boundDeviceId: null,
+            boundDeviceInfo: null,
+            boundAt: null,
+            createdAt: fb.fsMod.serverTimestamp(),
+            createdBy: session?.uid || "instructor",
+          });
+          loadStudentCredentials();
+        }
+
+        const shareMsg =
+          `Course Portal Login Credentials for ${studentName}\n` +
+          `Portal URL: https://iniakponode.github.io/interactive-learning/\n` +
+          `Enrolled Courses: ${allowedCourses.join(", ")}\n` +
+          `Matric / Student ID: ${matricNumber}\n` +
+          `Personal Access Key: ${accessKey}\n` +
+          `Note: Your key locks to your first login device. Contact your instructor if you change devices.` +
+          (fb.enabled ? "" : "\n(Note: Configure docs/firebase-config.js to activate cloud persistence for this key.)");
+
+        document.getElementById("share-cred-text").textContent = shareMsg;
+        document.getElementById("share-cred-box").hidden = false;
+        document.getElementById("create-cred-form").reset();
+      });
+
+      document.getElementById("copy-share-btn").addEventListener("click", async () => {
+        const text = document.getElementById("share-cred-text").textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          document.getElementById("copy-share-btn").textContent = "Copied!";
+          setTimeout(() => { document.getElementById("copy-share-btn").textContent = "Copy Message"; }, 1800);
+        } catch {
+          // ignore
+        }
+      });
+
+      window.addEventListener("cs-portal-auth-ready", loadStudentCredentials);
+      if (window.CSPortalAuth?.getSession()?.role === "instructor") {
+        loadStudentCredentials();
+      }
     })();
   </script>
 </body>
