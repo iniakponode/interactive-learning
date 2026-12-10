@@ -3,6 +3,7 @@ import { createInlinePythonBlock, createPythonRunner } from "./components/python
 import { renderTopicQuiz } from "./components/nlp_quizzes.js";
 import { renderTopicAnimation } from "./components/nlp_animations.js";
 import { exportNlpTranscript, loadLabScores, renderTopicLabAssessment } from "./components/nlp_lab_assessments.js";
+import { NLP_LESSON_NOTES } from "./components/nlp_lesson_notes.js";
 
 
 const PROGRESS_STORAGE_KEY = "nocode_nlp_progress_v1";
@@ -211,8 +212,23 @@ function renderConceptSection(topic) {
     { key: "real_world_example", heading: "Real-World Example", text: term.real_world_example || "" },
   ];
 
+  const noteParagraphs = Array.isArray(NLP_LESSON_NOTES[topic.id]) ? NLP_LESSON_NOTES[topic.id] : [];
+  const notesHtml = noteParagraphs.length
+    ? `
+    <details class="nlp-lesson-notes">
+      <summary>
+        <span>Lecturer Lesson Notes <small>(Spoken Lecture Explanation)</small></span>
+        <span class="nlp-notes-chevron" aria-hidden="true">▾</span>
+      </summary>
+      <div class="nlp-lesson-notes-body">
+        ${noteParagraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join("")}
+      </div>
+    </details>`
+    : "";
+
   container.innerHTML = `
     <div class="concept-cards"></div>
+    ${notesHtml}
     <div class="glossary-box">
       <h4>Interactive Glossary (Click any term)</h4>
       <div class="glossary-pills" id="glossary-pills"></div>

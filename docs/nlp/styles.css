@@ -2109,3 +2109,49 @@ p { text-wrap: pretty; overflow-wrap: break-word; }
   border-top: 1px solid rgba(148, 163, 184, 0.25);
   padding-top: 8px;
 }
+
+/* ===== Foldable Lecturer Lesson Notes ===== */
+.nlp-lesson-notes {
+  margin: 14px 0;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: 12px;
+  background: rgba(16, 185, 129, 0.06);
+  overflow: hidden;
+}
+.nlp-lesson-notes > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #047857;
+  cursor: pointer;
+  user-select: none;
+}
+.nlp-lesson-notes > summary::-webkit-details-marker { display: none; }
+[data-theme="dark"] .nlp-lesson-notes > summary { color: #6ee7b7; }
+.nlp-lesson-notes > summary small {
+  font-weight: 500;
+  opacity: 0.8;
+  margin-left: 4px;
+}
+.nlp-notes-chevron {
+  display: inline-block;
+  transition: transform 0.2s ease;
+}
+.nlp-lesson-notes[open] .nlp-notes-chevron {
+  transform: rotate(180deg);
+}
+.nlp-lesson-notes-body {
+  padding: 10px 14px 14px;
+  border-top: 1px solid rgba(16, 185, 129, 0.2);
+  font-size: 0.88rem;
+  line-height: 1.6;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.nlp-lesson-notes-body p { margin: 0; }

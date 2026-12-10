@@ -156,7 +156,7 @@ export const LESSON_NOTES_WEEKS_8_TO_14: Record<number, string[][]> = {
   14: [
     // 0: Full-Stack Integration & Defending Design Decisions
     [
-      'Welcome to Week 14—where every layer we studied from Week 1 through Week 13 comes together into a cohesive, production-minded system.',
+      'At the capstone stage, every layer from Week 1 through Week 13 comes together into a cohesive, production-minded system.',
       'When defending a full-stack architecture, evaluators are not looking for buzzwords; they want to hear clear trade-off reasoning. Why did you choose a modular monolith over microservices? Why did you index those specific SQL columns? How do your caching headers, CSP rules, and parameterized queries work together under load?',
       'A strong capstone ties architecture diagrams, working code, automated security and route tests, and empirical latency measurements into one coherent engineering narrative.',
     ],
