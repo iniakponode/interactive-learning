@@ -13,6 +13,9 @@ const createDefaultWeekProgress = (): WeekProgress => ({
   visualizerExplored: false,
   labChecksPassed: [],
   labChecksTotal: 3,
+  labAssessmentBestScore: null,
+  labAssessmentMode: null,
+  labAssessmentAttempts: 0,
   quizBestScore: 0,
   quizAttempts: 0,
 });
@@ -30,6 +33,7 @@ const createDefaultState = (): CourseProgressState => {
   return {
     version: 1,
     studentName: 'MSc Student',
+    matricNumber: 'CS-MSC-817',
     weeks,
     midCourseBestScore: null,
     midCourseAttempts: 0,
@@ -55,10 +59,15 @@ export function calculateGrades(state: CourseProgressState): GradeSummary {
 
   for (let w = 1; w <= 14; w++) {
     const wp = state.weeks[w] ?? createDefaultWeekProgress();
-    const labRatio =
+    const demoLabRatio =
       wp.labChecksTotal > 0
         ? Math.min(1, wp.labChecksPassed.length / wp.labChecksTotal)
         : 0;
+    const assessmentRatio =
+      wp.labAssessmentBestScore !== undefined && wp.labAssessmentBestScore !== null
+        ? Math.min(1, wp.labAssessmentBestScore / 100)
+        : 0;
+    const labRatio = Math.max(demoLabRatio, assessmentRatio);
     const quizRatio = wp.quizBestScore / 100;
 
     if (w <= 13) {
@@ -66,7 +75,7 @@ export function calculateGrades(state: CourseProgressState): GradeSummary {
       const weekDoneSteps =
         (wp.conceptsRead ? 1 : 0) +
         (wp.visualizerExplored ? 1 : 0) +
-        (labRatio >= 1 ? 1 : 0) +
+        (labRatio >= 0.7 ? 1 : 0) +
         (wp.quizBestScore >= 70 ? 1 : 0);
       overallStepsDone += weekDoneSteps;
       if (weekDoneSteps >= 3) {
@@ -131,10 +140,12 @@ interface ProgressContextValue {
   state: CourseProgressState;
   grades: GradeSummary;
   setStudentName: (name: string) => void;
+  setMatricNumber: (matric: string) => void;
   toggleTheme: () => void;
   markConceptsRead: (week: number) => void;
   markVisualizerExplored: (week: number) => void;
   updateLabChecks: (week: number, passedIds: string[], totalCount: number) => void;
+  recordLabAssessment: (week: number, scorePct: number, mode: 'independent' | 'guided') => void;
   recordQuizResult: (week: number, scorePct: number) => void;
   recordMidCourseResult: (scorePct: number) => void;
   recordFinalExamResult: (scorePct: number) => void;
@@ -194,6 +205,8 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({
       grades,
       setStudentName: (name) =>
         setState((prev) => ({ ...prev, studentName: name })),
+      setMatricNumber: (matric) =>
+        setState((prev) => ({ ...prev, matricNumber: matric })),
       toggleTheme: () =>
         setState((prev) => ({
           ...prev,
@@ -240,6 +253,31 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({
                 ...cur,
                 labChecksPassed: mergedPassed,
                 labChecksTotal: totalCount,
+              },
+            },
+          };
+        }),
+      recordLabAssessment: (week, scorePct, mode) =>
+        setState((prev) => {
+          const cur = prev.weeks[week] ?? createDefaultWeekProgress();
+          const rounded = Math.round(scorePct);
+          const prevBest = cur.labAssessmentBestScore ?? -1;
+          const nextBest = Math.max(prevBest, rounded);
+          const nextMode =
+            rounded > prevBest
+              ? mode
+              : rounded === prevBest && cur.labAssessmentMode === 'guided' && mode === 'independent'
+              ? 'independent'
+              : cur.labAssessmentMode ?? mode;
+          return {
+            ...prev,
+            weeks: {
+              ...prev.weeks,
+              [week]: {
+                ...cur,
+                labAssessmentBestScore: nextBest,
+                labAssessmentMode: nextMode,
+                labAssessmentAttempts: (cur.labAssessmentAttempts ?? 0) + 1,
               },
             },
           };

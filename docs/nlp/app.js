@@ -2,6 +2,7 @@ import { renderBasicVisualizer } from "./components/visualizers_basic.js";
 import { createInlinePythonBlock, createPythonRunner } from "./components/python_runner.js";
 import { renderTopicQuiz } from "./components/nlp_quizzes.js";
 import { renderTopicAnimation } from "./components/nlp_animations.js";
+import { exportNlpTranscript, loadLabScores, renderTopicLabAssessment } from "./components/nlp_lab_assessments.js";
 
 
 const PROGRESS_STORAGE_KEY = "nocode_nlp_progress_v1";
@@ -84,6 +85,7 @@ function updateProgressUI() {
   const exploredEl = document.getElementById("progress-explored");
   const runEl = document.getElementById("progress-run");
   const quizEl = document.getElementById("progress-quiz");
+  const labsEl = document.getElementById("progress-labs");
   if (exploredEl) {
     exploredEl.textContent = `${evaluatedCount} / ${total} explored`;
   }
@@ -92,6 +94,13 @@ function updateProgressUI() {
   }
   if (quizEl) {
     quizEl.textContent = `${quizCount} / ${total} quizzes`;
+  }
+  if (labsEl) {
+    const scores = loadLabScores();
+    const gradedPassed = Object.entries(scores).filter(
+      ([tid, rec]) => (!hasRegistry || state.topicsById.has(tid)) && (rec?.bestScore ?? 0) >= 70
+    ).length;
+    labsEl.textContent = `${gradedPassed} / ${total} graded labs`;
   }
 
   document.querySelectorAll("[data-topic-id]").forEach((btn) => {
@@ -758,6 +767,9 @@ function selectTopic(topicId) {
     isPassed: state.progress.quizPassed.includes(topic.id),
     onPass: (tid) => markProgress("quizPassed", tid),
   });
+  renderTopicLabAssessment(document.getElementById("lab-assessment-content"), topic, {
+    onScoreUpdated: () => updateProgressUI(),
+  });
   scheduleEvaluation(0);
 }
 
@@ -782,6 +794,12 @@ function initThemeToggle() {
 
 async function initApp() {
   initThemeToggle();
+  const transcriptBtn = document.getElementById("export-transcript-btn");
+  if (transcriptBtn) {
+    transcriptBtn.addEventListener("click", () => {
+      exportNlpTranscript(state.topics, state.progress);
+    });
+  }
   const navToggleBtn = document.getElementById("nav-toggle-btn");
   const sidebar = document.getElementById("curriculum-sidebar");
   if (navToggleBtn && sidebar) {

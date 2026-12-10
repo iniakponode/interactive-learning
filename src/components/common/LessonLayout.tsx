@@ -13,6 +13,7 @@ import {
 import { ConceptCard, WeekMeta } from '../../types/course';
 import { useProgress } from '../../store/progressStore';
 import { WebAnimatedDeck } from './WebAnimatedDeck';
+import { LabAssessmentCard } from './LabAssessmentCard';
 
 type LessonTab = 'understand' | 'visualize' | 'lab' | 'quiz';
 
@@ -72,9 +73,9 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
       label: '3. Live Practical Lab',
       icon: <Code2 className="w-4 h-4" />,
       done:
-        wp &&
-        wp.labChecksTotal > 0 &&
-        wp.labChecksPassed.length >= wp.labChecksTotal,
+        Boolean(wp) &&
+        ((wp.labChecksTotal > 0 && wp.labChecksPassed.length >= wp.labChecksTotal) ||
+          (wp.labAssessmentBestScore ?? 0) >= 70),
     },
     {
       id: 'quiz',
@@ -262,6 +263,7 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
         {activeTab === 'lab' && (
           <div className="space-y-5">
             {lab}
+            <LabAssessmentCard week={meta.week} />
             <div className="flex justify-end">
               <button
                 type="button"

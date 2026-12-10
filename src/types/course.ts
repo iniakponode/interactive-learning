@@ -59,6 +59,9 @@ export interface WeekProgress {
   visualizerExplored: boolean;
   labChecksPassed: string[];
   labChecksTotal: number;
+  labAssessmentBestScore?: number | null;
+  labAssessmentMode?: 'independent' | 'guided' | null;
+  labAssessmentAttempts?: number;
   quizBestScore: number; // 0 to 100
   quizAttempts: number;
 }
@@ -73,6 +76,7 @@ export interface CapstoneChecklistState {
 export interface CourseProgressState {
   version: number;
   studentName: string;
+  matricNumber?: string;
   weeks: Record<number, WeekProgress>;
   midCourseBestScore: number | null; // 0 to 100 (Weight: 10%)
   midCourseAttempts: number;

@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Download,
+  FileText,
   FlaskConical,
   RotateCcw,
   Upload,
@@ -37,6 +38,51 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSelectView }) => {
     const a = document.createElement('a');
     a.href = url;
     a.download = `csc817-progress-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportTranscript = () => {
+    const rows = SYLLABUS_WEEKS.map((w) => {
+      const wp = state.weeks[w.week];
+      const labAssScore =
+        wp?.labAssessmentBestScore !== undefined && wp?.labAssessmentBestScore !== null
+          ? `${wp.labAssessmentBestScore}% (${wp.labAssessmentMode === 'guided' ? 'Guided' : 'Independent'})`
+          : 'Not attempted';
+      const demoChecks = `${wp?.labChecksPassed.length ?? 0}/${wp?.labChecksTotal ?? 3}`;
+      const quiz = `${wp?.quizBestScore ?? 0}%`;
+      return `| Week ${String(w.week).padStart(2, '0')} | ${w.shortTitle} | ${labAssScore} | ${demoChecks} | ${quiz} |`;
+    }).join('\n');
+
+    const md = `# CSC 817 / CSC 815 — Course Assessment Transcript
+
+- **Course:** ${COURSE_INFO.code} / ${COURSE_INFO.bridgeCode} — ${COURSE_INFO.title}
+- **Student Name:** ${state.studentName.trim() || 'Student'}
+- **Student / Matric ID:** ${(state.matricNumber || '').trim() || 'N/A'}
+- **Generated (UTC):** ${new Date().toISOString()}
+
+## Weighted Gradebook Summary
+
+| Component | Weight | Score |
+| :--- | :---: | :---: |
+| Weekly Practical Labs & Quizzes | 20% | ${grades.labsScore} / 20 |
+| Mid-Course Assessment | 10% | ${grades.midCourseScore} / 10 |
+| Capstone Project & Report | 20% | ${grades.capstoneScore} / 20 |
+| Final Exam Readiness | 50% | ${grades.finalExamScore} / 50 |
+| **Total Weighted Score** | **100%** | **${grades.totalScore} / 100 (${grades.letterGrade})** |
+
+## Weekly Practical Lab & Quiz Breakdown
+
+| Week | Topic | Graded Lab Assessment | Demo Checks | Weekly Quiz |
+| :--- | :--- | :---: | :---: | :---: |
+${rows}
+`;
+
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `csc817-transcript-${new Date().toISOString().slice(0, 10)}.md`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -189,6 +235,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSelectView }) => {
             />
             <button
               type="button"
+              onClick={handleExportTranscript}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-xs font-semibold text-white cursor-pointer"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              Export Transcript (.md)
+            </button>
+            <button
+              type="button"
               onClick={handleExport}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
             >
@@ -279,10 +333,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSelectView }) => {
               ? state.capstone.completedCriteria.length
               : wp?.labChecksPassed.length ?? 0;
             const labTotal = isWeek14 ? 8 : wp?.labChecksTotal ?? 3;
+            const labAssessBest = wp?.labAssessmentBestScore ?? null;
             const quizBest = isWeek14
               ? state.finalExamBestScore ?? 0
               : wp?.quizBestScore ?? 0;
-            const isComplete = labPassed >= labTotal && quizBest >= 70;
+            const isComplete =
+              (labPassed >= labTotal || (labAssessBest !== null && labAssessBest >= 70)) &&
+              quizBest >= 70;
 
             return (
               <button
@@ -311,7 +368,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSelectView }) => {
                 <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                   <span className="inline-flex items-center gap-1">
                     <FlaskConical className="w-3.5 h-3.5" />
-                    Lab {labPassed}/{labTotal}
+                    {labAssessBest !== null ? `Graded Lab ${labAssessBest}%` : `Lab ${labPassed}/${labTotal}`}
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <BookOpen className="w-3.5 h-3.5" />

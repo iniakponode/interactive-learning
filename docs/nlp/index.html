@@ -25,6 +25,10 @@
       <span class="progress-pill" id="progress-explored">0 / 0 explored</span>
       <span class="progress-pill progress-pill-run" id="progress-run">0 / 0 Python run</span>
       <span class="progress-pill progress-pill-quiz" id="progress-quiz">0 / 0 quizzes</span>
+      <span class="progress-pill progress-pill-labs" id="progress-labs">0 / 0 graded labs</span>
+      <button type="button" id="export-transcript-btn" class="theme-toggle-btn" title="Export Markdown Assessment Transcript">
+        Transcript (.md)
+      </button>
       <button type="button" id="theme-toggle-btn" class="theme-toggle-btn" aria-label="Toggle dark or light theme">
         Dark Mode
       </button>
@@ -153,6 +157,16 @@
         </div>
         <div id="quiz-content" class="quiz-content">
           <p class="muted">Loading quiz...</p>
+        </div>
+      </section>
+
+      <section class="stage" data-testid="lab-assessment-section" id="lab-assessment-section">
+        <div class="stage-header">
+          <h3>6. Graded Practical Pipeline Assessment</h3>
+          <span class="stage-tag">Auto-Graded · SHA-256 Receipt</span>
+        </div>
+        <div id="lab-assessment-content" class="lab-assessment-content">
+          <p class="muted">Loading graded practical challenge...</p>
         </div>
       </section>
     </div>
