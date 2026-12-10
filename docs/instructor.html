@@ -1,21 +1,21 @@
 <!doctype html>
-<html lang="en" data-require-role="instructor">
+<html lang="en" data-require-role="staff">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
-  <title>Instructor Console — SHA-256 Receipt Verifier &amp; Gradebook</title>
+  <title>Staff &amp; Admin Console — 4-Tier RBAC, Device Lock &amp; Student Scores</title>
   <style>
     :root {
       --bg: #f8fafc; --surface: #ffffff; --muted: #f1f5f9;
       --text: #0f172a; --sub: #475569; --border: #e2e8f0;
-      --accent: #4f46e5; --ok: #059669; --err: #dc2626; --warn: #d97706;
+      --accent: #4f46e5; --ok: #059669; --err: #dc2626; --warn: #d97706; --purple: #7c3aed; --teal: #0d9488;
     }
     @media (prefers-color-scheme: dark) {
       :root {
         --bg: #020617; --surface: #0f172a; --muted: #1e293b;
         --text: #f8fafc; --sub: #94a3b8; --border: #1e293b;
-        --accent: #818cf8; --ok: #34d399; --err: #f87171; --warn: #fbbf24;
+        --accent: #818cf8; --ok: #34d399; --err: #f87171; --warn: #fbbf24; --purple: #a78bfa; --teal: #2dd4bf;
       }
     }
     * { box-sizing: border-box; }
@@ -23,108 +23,170 @@
       margin: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background: var(--bg); color: var(--text); line-height: 1.5;
     }
-    .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 18px 80px; }
+    .wrap { max-width: 1140px; margin: 0 auto; padding: 24px 18px 86px; }
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-      padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 22px;
+      padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
     }
-    .kicker {
-      font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
-      color: var(--accent);
-    }
+    .kicker { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); }
     h1 { margin: 2px 0 4px; font-size: 24px; font-weight: 800; }
     .sub { margin: 0; font-size: 13px; color: var(--sub); }
     .btn {
-      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px;
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 10px;
       border: 1px solid var(--border); background: var(--surface); color: var(--text);
-      font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none;
+      font-size: 12.5px; font-weight: 700; cursor: pointer; text-decoration: none;
     }
     .btn-primary { background: #4f46e5; border-color: #4f46e5; color: #fff; }
     .btn-ok { background: #059669; border-color: #059669; color: #fff; }
+    .btn-purple { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+    .btn-danger { background: rgba(220,38,38,0.12); border-color: rgba(220,38,38,0.4); color: var(--err); }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .grid-kpi {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px;
-      margin-bottom: 20px;
-    }
-    .kpi {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
-    }
+    .grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
     .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--sub); }
-    .kpi-val { font-size: 24px; font-weight: 900; margin-top: 4px; }
-    .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
-      padding: 20px; margin-bottom: 20px;
-    }
+    .kpi-val { font-size: 23px; font-weight: 900; margin-top: 4px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 20px; }
+    .card h2 { margin: 0 0 4px; font-size: 17.5px; font-weight: 800; }
     .dropzone {
-      border: 2px dashed var(--accent); border-radius: 14px; padding: 28px 18px;
+      border: 2px dashed var(--accent); border-radius: 14px; padding: 24px 18px;
       text-align: center; background: var(--muted); cursor: pointer; transition: opacity 0.15s;
     }
     .dropzone.drag { opacity: 0.75; }
-    .toolbar {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
-      margin: 16px 0 12px;
-    }
-    select, input[type="text"] {
+    .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin: 14px 0 12px; }
+    select, input[type="text"], input[type="email"] {
       padding: 8px 11px; border-radius: 9px; border: 1px solid var(--border);
       background: var(--bg); color: var(--text); font-size: 13px;
     }
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    th, td { padding: 10px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+    th, td { padding: 10px; text-align: left; border-bottom: 1px solid var(--border); }
     th { font-size: 11px; text-transform: uppercase; color: var(--sub); font-weight: 700; }
-    .pill {
-      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800;
-    }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; }
     .pill-ok { background: rgba(5,150,105,0.16); color: var(--ok); }
     .pill-err { background: rgba(220,38,38,0.16); color: var(--err); }
     .pill-warn { background: rgba(217,119,6,0.16); color: var(--warn); }
+    .pill-purple { background: rgba(124,58,237,0.16); color: var(--purple); }
+    .pill-teal { background: rgba(13,148,136,0.16); color: var(--teal); }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
     .table-wrap { overflow-x: auto; }
     .hash-out {
       margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--muted);
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; word-break: break-all;
     }
+    .course-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px; padding: 14px; border-radius: 12px; background: var(--muted); margin: 12px 0 14px;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 12px; font-weight: 700; }
+    .checks-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: 12.5px; font-weight: 600; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
       <div>
-        <div class="kicker">Instructor Console · Zero-Backend Cryptographic Verification</div>
-        <h1>SHA-256 Lab Receipt Verifier &amp; Class Gradebook</h1>
-        <p class="sub">Drop student <code>.json</code> lab receipts from any of the 5 courses to verify cryptographic integrity, audit Independent vs. Guided attempts, and export CSV grades.</p>
+        <div class="kicker" id="role-kicker">4-Tier Staff &amp; Admin Console · RBAC</div>
+        <h1>Course Access, Solutions, Device Lock &amp; Student Scores</h1>
+        <p class="sub" id="role-summary">Sign in as System Administrator, Course Lecturer, or Lecturer Assistant (TA).</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <a class="btn" href="./index.html">← All Courses Portal</a>
       </div>
     </header>
 
-    <div class="grid-kpi">
-      <div class="kpi"><div class="kpi-label">Total Receipts</div><div class="kpi-val" id="kpi-total">0</div></div>
-      <div class="kpi"><div class="kpi-label">Verified (SHA-256 Match)</div><div class="kpi-val" style="color:var(--ok)" id="kpi-verified">0</div></div>
-      <div class="kpi"><div class="kpi-label">Tampered / Invalid</div><div class="kpi-val" style="color:var(--err)" id="kpi-tampered">0</div></div>
-      <div class="kpi"><div class="kpi-label">Independent Attempts</div><div class="kpi-val" id="kpi-indep">0</div></div>
-      <div class="kpi"><div class="kpi-label">Verified Avg Score</div><div class="kpi-val" id="kpi-avg">—</div></div>
-    </div>
+    <!-- Staff / TA Course & Assessment Solutions Launcher -->
+    <section class="card" id="course-launcher-card">
+      <h2>Assigned Courses — Full Features, Graded Labs, Quizzes, Projects &amp; Solutions</h2>
+      <p class="sub">Lecturers, Teaching Assistants (TAs), and Administrators have unrestricted access to all course features, Graded Lab reference solutions, Quizzes, Projects, and Lecturer Lesson Notes for their assigned courses to guide students effectively.</p>
+      <div class="course-links" id="assigned-course-links"></div>
+    </section>
 
-    <section class="card" id="student-cred-manager">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+    <!-- ADMIN ONLY: Staff Account & Role Manager -->
+    <section class="card" id="admin-staff-section" hidden style="border-color: rgba(124,58,237,0.45);">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
         <div>
-          <h2 style="margin:0 0 4px;font-size:18px;">Student Credentials &amp; First-Device Lock Manager</h2>
+          <span class="pill pill-purple" style="margin-bottom:6px;">System Administrator Only</span>
+          <h2>Staff Account &amp; Role Management (Admins, Lecturers &amp; TAs)</h2>
+          <p class="sub">Assign roles (<code>admin</code>, <code>lecturer</code>, <code>assistant</code>) and specific courses to each staff member in Firestore <code>staff_accounts/{uid}</code>.</p>
+        </div>
+        <button type="button" class="btn" id="refresh-staff-btn" disabled>Refresh Staff</button>
+      </div>
+
+      <form id="create-staff-form" class="form-grid">
+        <div class="field">
+          <label for="staff-uid">Firebase Auth UID</label>
+          <input type="text" id="staff-uid" required placeholder="Paste UID from Firebase Auth" />
+        </div>
+        <div class="field">
+          <label for="staff-name">Full Name</label>
+          <input type="text" id="staff-name" required placeholder="e.g., Dr. Jane Doe / TA Alex" />
+        </div>
+        <div class="field">
+          <label for="staff-email">Email Address</label>
+          <input type="email" id="staff-email" required placeholder="staff@university.edu" />
+        </div>
+        <div class="field">
+          <label for="staff-role">Role</label>
+          <select id="staff-role">
+            <option value="lecturer">Course Lecturer (lecturer)</option>
+            <option value="assistant">Lecturer Assistant / TA (assistant)</option>
+            <option value="admin">System Administrator (admin)</option>
+          </select>
+        </div>
+        <div class="checks-row">
+          <span style="color:var(--sub);">Assigned Courses:</span>
+          <label><input type="checkbox" name="staff-course" value="csc817" checked /> CSC 817</label>
+          <label><input type="checkbox" name="staff-course" value="csc723" checked /> CSC 723</label>
+          <label><input type="checkbox" name="staff-course" value="discrete-math" /> Discrete Math</label>
+          <label><input type="checkbox" name="staff-course" value="ml" /> ML Algorithms</label>
+          <label><input type="checkbox" name="staff-course" value="nlp" /> No-Code NLP</label>
+        </div>
+        <div style="grid-column:1/-1;">
+          <button type="submit" class="btn btn-purple" id="save-staff-btn">Save Staff Account &amp; Role</button>
+          <span id="staff-msg" class="sub" style="margin-left:10px;"></span>
+        </div>
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Assigned Courses</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="staff-tbody">
+            <tr><td colspan="6" style="text-align:center;color:var(--sub);padding:16px;">Configure Firebase in <code>docs/firebase-config.js</code> to manage cloud staff roles live.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Student Credentials & First-Device Lock Manager (Admin, Lecturer, TA) -->
+    <section class="card" id="student-cred-manager">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
+        <div>
+          <h2>Student Credentials &amp; First-Device Lock Manager</h2>
           <p class="sub" id="fb-mode-banner">Checking Firebase Firestore connection…</p>
         </div>
         <button type="button" class="btn" id="refresh-creds-btn" disabled>Refresh Student List</button>
       </div>
 
-      <form id="create-cred-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;padding:14px;border-radius:12px;background:var(--muted);margin-bottom:14px;">
-        <div style="display:flex;flex-direction:column;gap:4px;">
-          <label style="font-size:12px;font-weight:700;">Student Full Name</label>
+      <form id="create-cred-form" class="form-grid">
+        <div class="field">
+          <label for="cred-name">Student Full Name</label>
           <input type="text" id="cred-name" required placeholder="e.g., Ada Lovelace" />
         </div>
-        <div style="display:flex;flex-direction:column;gap:4px;">
-          <label style="font-size:12px;font-weight:700;">Matric / Student ID</label>
+        <div class="field">
+          <label for="cred-matric">Matric / Student ID</label>
           <input type="text" id="cred-matric" required placeholder="e.g., CS-2026-014" />
         </div>
-        <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:12.5px;font-weight:600;">
+        <div class="checks-row" id="cred-course-checks">
           <span style="color:var(--sub);">Allowed Courses:</span>
           <label><input type="checkbox" name="cred-course" value="csc817" checked /> CSC 817</label>
           <label><input type="checkbox" name="cred-course" value="csc723" /> CSC 723</label>
@@ -132,7 +194,7 @@
           <label><input type="checkbox" name="cred-course" value="ml" /> ML Algorithms</label>
           <label><input type="checkbox" name="cred-course" value="nlp" /> No-Code NLP</label>
         </div>
-        <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <div style="grid-column:1/-1;">
           <button type="submit" class="btn btn-primary" id="create-cred-btn">Generate &amp; Save Student Credential</button>
         </div>
       </form>
@@ -158,32 +220,47 @@
             </tr>
           </thead>
           <tbody id="creds-tbody">
-            <tr><td colspan="6" style="text-align:center;color:var(--sub);padding:18px;">Connect Firebase in <code>docs/firebase-config.js</code> to persist per-student credentials &amp; reset bound devices in real time.</td></tr>
+            <tr><td colspan="6" style="text-align:center;color:var(--sub);padding:16px;">Connect Firebase in <code>docs/firebase-config.js</code> to persist per-student credentials &amp; reset bound devices live.</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
+    <!-- All Students' Assessment Scores & Bulk SHA-256 Receipt Verifier (Admin, Lecturer, TA) -->
+    <div class="grid-kpi">
+      <div class="kpi"><div class="kpi-label">Total Receipts / Scores</div><div class="kpi-val" id="kpi-total">0</div></div>
+      <div class="kpi"><div class="kpi-label">Verified (SHA-256 Match)</div><div class="kpi-val" style="color:var(--ok)" id="kpi-verified">0</div></div>
+      <div class="kpi"><div class="kpi-label">Tampered / Invalid</div><div class="kpi-val" style="color:var(--err)" id="kpi-tampered">0</div></div>
+      <div class="kpi"><div class="kpi-label">Independent Attempts</div><div class="kpi-val" id="kpi-indep">0</div></div>
+      <div class="kpi"><div class="kpi-label">Verified Avg Score</div><div class="kpi-val" id="kpi-avg">—</div></div>
+    </div>
+
     <section class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+        <div>
+          <h2>All Students’ Assessment Scores &amp; SHA-256 Receipt Verifier</h2>
+          <p class="sub">Accessible to Administrators, Lecturers, and Teaching Assistants (TAs). Drop student <code>.json</code> receipts or load cloud scores to verify integrity and download CSV gradebooks.</p>
+        </div>
+        <button type="button" class="btn btn-ok" id="download-cloud-scores-btn" disabled>Download Cloud Student Scores (.csv)</button>
+      </div>
+
       <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload student JSON receipts">
         <strong style="font-size:15px;">Drop student <code>.json</code> lab receipts here (or click to browse)</strong>
-        <p class="sub" style="margin-top:6px;">Supports bulk verification for CSC 723, CSC 817, Discrete Math, ML Algorithms, and No-Code NLP receipts. All verification runs 100% locally in your browser.</p>
+        <p class="sub" style="margin-top:6px;">Supports bulk cryptographic verification for CSC 723, CSC 817, Discrete Math, ML Algorithms, and No-Code NLP.</p>
         <input type="file" id="file-input" accept=".json,application/json" multiple hidden />
       </div>
 
       <div class="toolbar">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <select id="filter-course" aria-label="Filter by course">
-            <option value="all">All Courses</option>
-          </select>
-          <select id="filter-status" aria-label="Filter by verification status">
+          <select id="filter-course" aria-label="Filter by course"><option value="all">All Courses</option></select>
+          <select id="filter-status" aria-label="Filter by status">
             <option value="all">All Statuses</option>
             <option value="verified">Verified Only</option>
             <option value="tampered">Tampered / Invalid Only</option>
           </select>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-ok" id="export-csv-btn" disabled>Export Class Gradebook (.csv)</button>
+          <button type="button" class="btn btn-ok" id="export-csv-btn" disabled>Export Verified Gradebook (.csv)</button>
           <button type="button" class="btn" id="clear-btn" disabled>Clear List</button>
         </div>
       </div>
@@ -192,29 +269,22 @@
         <table>
           <thead>
             <tr>
-              <th>Status</th>
-              <th>Student</th>
-              <th>Matric / ID</th>
-              <th>Course</th>
-              <th>Assessment</th>
-              <th>Score</th>
-              <th>Mode</th>
-              <th>Timestamp (UTC)</th>
-              <th>SHA-256</th>
+              <th>Status</th><th>Student</th><th>Matric / ID</th><th>Course</th><th>Assessment</th><th>Score</th><th>Mode</th><th>Timestamp (UTC)</th><th>SHA-256</th>
             </tr>
           </thead>
           <tbody id="receipts-tbody">
-            <tr><td colspan="9" style="text-align:center;color:var(--sub);padding:24px;">No receipts loaded yet. Drop one or more student <code>.json</code> receipt files above.</td></tr>
+            <tr><td colspan="9" style="text-align:center;color:var(--sub);padding:20px;">No receipts loaded yet. Drop one or more student <code>.json</code> receipt files above.</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <section class="card">
-      <h2 style="margin:0 0 6px;font-size:17px;">Change Per-Course or Instructor Passcodes (One-Line Hash Generator)</h2>
-      <p class="sub" style="margin-bottom:12px;">Enter a new course code (for <code>csc817</code>, <code>csc723</code>, <code>discrete-math</code>, <code>ml</code>, or <code>nlp</code>) or Instructor Passcode below to compute its SHA-256 digest, then paste that hash into <code>docs/auth-gate.js</code> (<code>courseCodeHashes</code> or <code>instructorCodeHashes</code>).</p>
+    <!-- Admin & Lecturer Passcode Hash Generator -->
+    <section class="card" id="hash-gen-section">
+      <h2>Change Per-Course or Role Passcodes (One-Line SHA-256 Hash Generator)</h2>
+      <p class="sub" style="margin-bottom:12px;">Generate a SHA-256 digest for any course code or staff passcode (<code>adminCodeHashes</code>, <code>lecturerCodeHashes</code>, <code>assistantCodeHashes</code>, or <code>courseCodeHashes</code> in <code>docs/auth-gate.js</code>).</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <input type="text" id="new-code-input" placeholder="e.g., FALL-2026-PGD" style="min-width:260px;flex:1;" />
+        <input type="text" id="new-code-input" placeholder="e.g., FALL-2026-TA" style="min-width:260px;flex:1;" />
         <button type="button" class="btn btn-primary" id="gen-hash-btn">Generate SHA-256 Hash</button>
       </div>
       <div class="hash-out" id="hash-out" hidden></div>
@@ -225,6 +295,7 @@
   <script>
     (function () {
       const records = [];
+      let cloudScoresCache = [];
 
       function escapeHtml(s) {
         return String(s ?? "")
@@ -232,86 +303,94 @@
           .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
       }
 
+      function downloadCsv(rows, filename) {
+        const csvEsc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+        const blob = new Blob([rows.map((r) => r.map(csvEsc).join(",")).join("\n")], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      function applyRoleUI(session) {
+        if (!session) return;
+        const role = session.role;
+        const assigned = role === "admin" ? window.CSPortalAuth.ALL_COURSE_IDS : (session.unlockedCourses || []);
+        const labels = window.CSPortalAuth.COURSE_LABELS;
+
+        const roleTitle =
+          role === "admin" ? "System Administrator" : role === "lecturer" ? "Course Lecturer" : "Lecturer Assistant (TA)";
+        document.getElementById("role-kicker").textContent = `${roleTitle} · 4-Tier RBAC Console`;
+        document.getElementById("role-summary").textContent =
+          `Signed in as ${session.name} (${roleTitle}). Assigned scope: ${assigned.length} course${assigned.length === 1 ? "" : "s"}.`;
+
+        // Quick Course & Solutions Launcher
+        const linksEl = document.getElementById("assigned-course-links");
+        linksEl.innerHTML = assigned
+          .map((cid) => `<a class="btn btn-primary" href="./${cid}/">Open ${escapeHtml(labels[cid] || cid)} →</a>`)
+          .join("");
+
+        // Admin-only Staff & Role Manager
+        document.getElementById("admin-staff-section").hidden = role !== "admin";
+        // Hide Passcode Hash Generator for TAs
+        document.getElementById("hash-gen-section").hidden = role === "assistant";
+
+        // Scope student creation course checkboxes to assignedCourses
+        document.querySelectorAll('input[name="cred-course"]').forEach((cb) => {
+          const allowed = assigned.includes(cb.value);
+          cb.disabled = !allowed;
+          if (!allowed) cb.checked = false;
+        });
+      }
+
       async function verifyReceiptObject(obj, filename) {
         if (!obj || typeof obj !== "object" || !obj.sha256) {
           return {
-            filename, status: "invalid", reason: "Missing sha256 field",
-            studentName: obj?.studentName || "Unknown", matricNumber: obj?.matricNumber || "N/A",
-            course: obj?.course || "Unknown", unit: "—", scorePct: 0, attemptMode: "—",
-            timestampUtc: obj?.timestampUtc || "—", sha256: "—",
+            filename, status: "invalid", studentName: obj?.studentName || "Unknown",
+            matricNumber: obj?.matricNumber || "N/A", course: obj?.course || "Unknown",
+            unit: "—", scorePct: 0, attemptMode: "—", timestampUtc: obj?.timestampUtc || "—", sha256: "—",
           };
         }
-
-        let canonical;
-        let unitLabel = "";
+        let canonical, unitLabel;
         if ("submittedConfig" in obj) {
-          // No-Code NLP receipt format
           unitLabel = `${obj.topicCode || obj.topicId || "NLP"} — ${obj.title || ""}`;
           canonical = JSON.stringify({
-            course: obj.course,
-            topicId: obj.topicId,
-            topicCode: obj.topicCode,
-            title: obj.title,
-            studentName: obj.studentName,
-            matricNumber: obj.matricNumber,
-            timestampUtc: obj.timestampUtc,
-            attemptMode: obj.attemptMode,
-            scorePct: obj.scorePct,
-            earnedWeight: obj.earnedWeight,
+            course: obj.course, topicId: obj.topicId, topicCode: obj.topicCode, title: obj.title,
+            studentName: obj.studentName, matricNumber: obj.matricNumber, timestampUtc: obj.timestampUtc,
+            attemptMode: obj.attemptMode, scorePct: obj.scorePct, earnedWeight: obj.earnedWeight,
             totalWeight: obj.totalWeight,
-            tests: (obj.tests || []).map((t) => ({
-              id: t.id, label: t.label, hidden: t.hidden, weight: t.weight, passed: t.passed,
-            })),
+            tests: (obj.tests || []).map((t) => ({ id: t.id, label: t.label, hidden: t.hidden, weight: t.weight, passed: t.passed })),
             submittedConfig: obj.submittedConfig,
           });
         } else {
-          // React course receipt format (CSC 723, CSC 817, Discrete Math, ML Algorithms)
           unitLabel = `Week ${String(obj.week ?? "?").padStart(2, "0")} — ${obj.title || ""}`;
           canonical = JSON.stringify({
-            course: obj.course,
-            week: obj.week,
-            title: obj.title,
-            studentName: obj.studentName,
-            matricNumber: obj.matricNumber,
-            timestampUtc: obj.timestampUtc,
-            attemptMode: obj.attemptMode,
-            scorePct: obj.scorePct,
-            earnedWeight: obj.earnedWeight,
-            totalWeight: obj.totalWeight,
-            tests: (obj.tests || []).map((t) => ({
-              id: t.id, passed: t.passed, weight: t.weight,
-            })),
+            course: obj.course, week: obj.week, title: obj.title, studentName: obj.studentName,
+            matricNumber: obj.matricNumber, timestampUtc: obj.timestampUtc, attemptMode: obj.attemptMode,
+            scorePct: obj.scorePct, earnedWeight: obj.earnedWeight, totalWeight: obj.totalWeight,
+            tests: (obj.tests || []).map((t) => ({ id: t.id, passed: t.passed, weight: t.weight })),
             submittedCode: obj.submittedCode,
           });
         }
-
         const expected = await window.CSPortalAuth.computeSha256(canonical);
         const matched = expected === String(obj.sha256).toLowerCase();
-
         return {
-          filename,
-          status: matched ? "verified" : "tampered",
-          reason: matched ? "SHA-256 Match" : "Hash Mismatch (Modified)",
-          studentName: obj.studentName || "Unknown",
-          matricNumber: obj.matricNumber || "N/A",
-          course: obj.course || "Unknown",
-          unit: unitLabel,
-          scorePct: Number(obj.scorePct ?? 0),
-          attemptMode: obj.attemptMode || "—",
-          timestampUtc: obj.timestampUtc || "—",
-          sha256: String(obj.sha256),
+          filename, status: matched ? "verified" : "tampered",
+          studentName: obj.studentName || "Unknown", matricNumber: obj.matricNumber || "N/A",
+          course: obj.course || "Unknown", unit: unitLabel, scorePct: Number(obj.scorePct ?? 0),
+          attemptMode: obj.attemptMode || "—", timestampUtc: obj.timestampUtc || "—", sha256: String(obj.sha256),
         };
       }
 
-      function renderTable() {
+      function renderReceiptsTable() {
         const courseFilter = document.getElementById("filter-course").value;
         const statusFilter = document.getElementById("filter-status").value;
-
         const courses = Array.from(new Set(records.map((r) => r.course))).sort();
         const selectEl = document.getElementById("filter-course");
         const prevVal = selectEl.value;
-        selectEl.innerHTML = '<option value="all">All Courses</option>' +
-          courses.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+        selectEl.innerHTML = '<option value="all">All Courses</option>' + courses.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
         if (courses.includes(prevVal)) selectEl.value = prevVal;
 
         const filtered = records.filter((r) => {
@@ -324,25 +403,21 @@
         const verified = records.filter((r) => r.status === "verified");
         const tampered = records.filter((r) => r.status !== "verified");
         const indep = verified.filter((r) => r.attemptMode === "independent");
-        const avg = verified.length
-          ? (verified.reduce((s, r) => s + r.scorePct, 0) / verified.length).toFixed(1) + "%"
-          : "—";
+        const avg = verified.length ? (verified.reduce((s, r) => s + r.scorePct, 0) / verified.length).toFixed(1) + "%" : "—";
 
         document.getElementById("kpi-total").textContent = String(records.length);
         document.getElementById("kpi-verified").textContent = String(verified.length);
         document.getElementById("kpi-tampered").textContent = String(tampered.length);
         document.getElementById("kpi-indep").textContent = String(indep.length);
         document.getElementById("kpi-avg").textContent = avg;
-
         document.getElementById("export-csv-btn").disabled = records.length === 0;
         document.getElementById("clear-btn").disabled = records.length === 0;
 
         const tbody = document.getElementById("receipts-tbody");
         if (filtered.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--sub);padding:24px;">No matching receipts.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--sub);padding:20px;">No matching receipts.</td></tr>';
           return;
         }
-
         tbody.innerHTML = filtered.map((r) => `
           <tr>
             <td><span class="pill ${r.status === "verified" ? "pill-ok" : "pill-err"}">${r.status === "verified" ? "VERIFIED" : "TAMPERED"}</span></td>
@@ -361,56 +436,37 @@
       async function handleFiles(fileList) {
         for (const file of Array.from(fileList)) {
           try {
-            const text = await file.text();
-            const parsed = JSON.parse(text);
-            const rec = await verifyReceiptObject(parsed, file.name);
-            records.push(rec);
+            const parsed = JSON.parse(await file.text());
+            records.push(await verifyReceiptObject(parsed, file.name));
           } catch {
             records.push({
-              filename: file.name, status: "invalid", reason: "Malformed JSON",
-              studentName: file.name, matricNumber: "—", course: "—", unit: "Invalid JSON file",
-              scorePct: 0, attemptMode: "—", timestampUtc: "—", sha256: "—",
+              filename: file.name, status: "invalid", studentName: file.name,
+              matricNumber: "—", course: "—", unit: "Invalid JSON", scorePct: 0,
+              attemptMode: "—", timestampUtc: "—", sha256: "—",
             });
           }
         }
-        renderTable();
+        renderReceiptsTable();
       }
 
       const dropzone = document.getElementById("dropzone");
       const fileInput = document.getElementById("file-input");
-
       dropzone.addEventListener("click", () => fileInput.click());
       dropzone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } });
       dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("drag"); });
       dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag"));
-      dropzone.addEventListener("drop", (e) => {
-        e.preventDefault();
-        dropzone.classList.remove("drag");
-        if (e.dataTransfer?.files?.length) handleFiles(e.dataTransfer.files);
-      });
-      fileInput.addEventListener("change", (e) => {
-        if (e.target.files?.length) handleFiles(e.target.files);
-        e.target.value = "";
-      });
-
-      document.getElementById("filter-course").addEventListener("change", renderTable);
-      document.getElementById("filter-status").addEventListener("change", renderTable);
-      document.getElementById("clear-btn").addEventListener("click", () => { records.length = 0; renderTable(); });
+      dropzone.addEventListener("drop", (e) => { e.preventDefault(); dropzone.classList.remove("drag"); if (e.dataTransfer?.files?.length) handleFiles(e.dataTransfer.files); });
+      fileInput.addEventListener("change", (e) => { if (e.target.files?.length) handleFiles(e.target.files); e.target.value = ""; });
+      document.getElementById("filter-course").addEventListener("change", renderReceiptsTable);
+      document.getElementById("filter-status").addEventListener("change", renderReceiptsTable);
+      document.getElementById("clear-btn").addEventListener("click", () => { records.length = 0; renderReceiptsTable(); });
 
       document.getElementById("export-csv-btn").addEventListener("click", () => {
-        const csvEscape = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-        const header = ["Status", "Student Name", "Matric ID", "Course", "Assessment", "Score %", "Attempt Mode", "Timestamp UTC", "SHA-256", "Filename"];
-        const lines = [header.map(csvEscape).join(",")];
+        const rows = [["Status", "Student Name", "Matric ID", "Course", "Assessment", "Score %", "Attempt Mode", "Timestamp UTC", "SHA-256", "Filename"]];
         for (const r of records) {
-          lines.push([r.status.toUpperCase(), r.studentName, r.matricNumber, r.course, r.unit, r.scorePct, r.attemptMode, r.timestampUtc, r.sha256, r.filename].map(csvEscape).join(","));
+          rows.push([r.status.toUpperCase(), r.studentName, r.matricNumber, r.course, r.unit, r.scorePct, r.attemptMode, r.timestampUtc, r.sha256, r.filename]);
         }
-        const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `class-gradebook-verified-${new Date().toISOString().slice(0, 10)}.csv`;
-        a.click();
-        URL.revokeObjectURL(url);
+        downloadCsv(rows, `verified-receipts-gradebook-${new Date().toISOString().slice(0, 10)}.csv`);
       });
 
       document.getElementById("gen-hash-btn").addEventListener("click", async () => {
@@ -422,7 +478,6 @@
         out.hidden = false;
       });
 
-      // ===== Firebase Student Credential & First-Device Reset Manager =====
       function generateAccessKey() {
         const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
         const bytes = new Uint8Array(8);
@@ -431,76 +486,166 @@
         return `${chars.slice(0, 4).join("")}-${chars.slice(4).join("")}`;
       }
 
-      async function loadStudentCredentials() {
+      async function loadCloudData() {
+        const session = window.CSPortalAuth.getSession();
+        if (!session) return;
+        applyRoleUI(session);
+
         const fb = await window.CSPortalAuth.loadFirebaseRuntime();
         const banner = document.getElementById("fb-mode-banner");
-        const refreshBtn = document.getElementById("refresh-creds-btn");
-        const tbody = document.getElementById("creds-tbody");
+        const refreshCreds = document.getElementById("refresh-creds-btn");
+        const refreshStaff = document.getElementById("refresh-staff-btn");
+        const cloudCsvBtn = document.getElementById("download-cloud-scores-btn");
+
         if (!fb.enabled) {
           banner.innerHTML =
-            'Firebase Firestore is currently <strong>not configured</strong> (<code>docs/firebase-config.js</code> has <code>enabled: false</code>). Static per-course codes are active; configure Firebase to enable cloud student credentials &amp; 1-click device resets.';
-          refreshBtn.disabled = true;
+            'Firebase Firestore is currently <strong>not configured</strong> (<code>docs/firebase-config.js</code> has <code>enabled: false</code>). Static 4-tier passcodes are active; configure Firebase for cloud persistence, staff role management &amp; 1-click device resets.';
+          refreshCreds.disabled = true;
+          refreshStaff.disabled = true;
+          cloudCsvBtn.disabled = true;
           return;
         }
-        banner.innerHTML =
-          '<span class="pill pill-ok">Firebase Connected</span> Per-student credentials, first-device locking, and 1-click device resets are live.';
-        refreshBtn.disabled = false;
 
+        banner.innerHTML = '<span class="pill pill-ok">Firebase Connected</span> 4-Tier RBAC, first-device locking, and cloud score CSV export are live.';
+        refreshCreds.disabled = false;
+        refreshStaff.disabled = session.role !== "admin";
+
+        const assigned = session.role === "admin" ? window.CSPortalAuth.ALL_COURSE_IDS : (session.unlockedCourses || []);
+        const canRevoke = session.role === "admin" || session.role === "lecturer";
+
+        // 1. Load Student Credentials scoped to assigned courses
+        const credTbody = document.getElementById("creds-tbody");
         try {
           const snap = await fb.fsMod.getDocs(fb.fsMod.collection(fb.db, "student_credentials"));
           const items = [];
-          snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
+          snap.forEach((d) => {
+            const data = d.data();
+            const courses = Array.isArray(data.allowedCourses) ? data.allowedCourses : [];
+            if (session.role === "admin" || courses.some((c) => assigned.includes(c))) {
+              items.push({ id: d.id, ...data });
+            }
+          });
           items.sort((a, b) => String(a.studentName || "").localeCompare(String(b.studentName || "")));
+          credTbody.innerHTML = items.length
+            ? items.map((c) => `
+              <tr>
+                <td><strong>${escapeHtml(c.studentName)}</strong></td>
+                <td class="mono">${escapeHtml(c.matricNumber)}</td>
+                <td>${(c.allowedCourses || []).map((cid) => `<span class="pill" style="background:var(--muted);margin-right:3px;">${escapeHtml(cid)}</span>`).join("")}</td>
+                <td><span class="pill ${c.active ? "pill-ok" : "pill-err"}">${c.active ? "Active" : "Revoked"}</span></td>
+                <td>${c.boundDeviceId ? `<span class="pill pill-warn">Locked</span> <span class="mono">${escapeHtml(c.boundDeviceInfo || c.boundDeviceId.slice(0, 10))}</span>` : `<span class="pill pill-ok">Unclaimed</span>`}</td>
+                <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn" style="padding:4px 9px;font-size:11.5px;" data-reset-id="${escapeHtml(c.id)}" ${c.boundDeviceId ? "" : "disabled"}>Reset Device</button>
+                  ${canRevoke ? `<button type="button" class="btn btn-danger" style="padding:4px 9px;font-size:11.5px;" data-toggle-id="${escapeHtml(c.id)}" data-next-active="${c.active ? "false" : "true"}">${c.active ? "Revoke" : "Reactivate"}</button>` : ""}
+                </td>
+              </tr>`).join("")
+            : '<tr><td colspan="6" style="text-align:center;color:var(--sub);padding:16px;">No student credentials in your assigned courses yet.</td></tr>';
 
-          if (items.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--sub);padding:18px;">No student credentials created yet. Use the form above to generate one.</td></tr>';
-            return;
-          }
-
-          tbody.innerHTML = items.map((c) => `
-            <tr>
-              <td><strong>${escapeHtml(c.studentName)}</strong></td>
-              <td class="mono">${escapeHtml(c.matricNumber)}</td>
-              <td>${(c.allowedCourses || []).map((cid) => `<span class="pill" style="background:var(--muted);margin-right:3px;">${escapeHtml(cid)}</span>`).join("")}</td>
-              <td><span class="pill ${c.active ? "pill-ok" : "pill-err"}">${c.active ? "Active" : "Revoked"}</span></td>
-              <td>${
-                c.boundDeviceId
-                  ? `<span class="pill pill-warn">Locked</span> <span class="mono">${escapeHtml(c.boundDeviceInfo || c.boundDeviceId.slice(0, 10))}</span>`
-                  : `<span class="pill pill-ok">Unclaimed (Ready)</span>`
-              }</td>
-              <td style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button type="button" class="btn" style="padding:4px 9px;font-size:11.5px;" data-reset-id="${escapeHtml(c.id)}" ${c.boundDeviceId ? "" : "disabled"}>Reset Device</button>
-                <button type="button" class="btn" style="padding:4px 9px;font-size:11.5px;" data-toggle-id="${escapeHtml(c.id)}" data-next-active="${c.active ? "false" : "true"}">${c.active ? "Revoke" : "Reactivate"}</button>
-              </td>
-            </tr>
-          `).join("");
-
-          tbody.querySelectorAll("[data-reset-id]").forEach((btn) => {
+          credTbody.querySelectorAll("[data-reset-id]").forEach((btn) => {
             btn.addEventListener("click", async () => {
-              const id = btn.dataset.resetId;
-              await fb.fsMod.updateDoc(fb.fsMod.doc(fb.db, "student_credentials", id), {
-                boundDeviceId: null,
-                boundDeviceInfo: null,
-                boundAt: null,
+              await fb.fsMod.updateDoc(fb.fsMod.doc(fb.db, "student_credentials", btn.dataset.resetId), {
+                boundDeviceId: null, boundDeviceInfo: null, boundAt: null,
               });
-              loadStudentCredentials();
+              loadCloudData();
             });
           });
-
-          tbody.querySelectorAll("[data-toggle-id]").forEach((btn) => {
+          credTbody.querySelectorAll("[data-toggle-id]").forEach((btn) => {
             btn.addEventListener("click", async () => {
-              const id = btn.dataset.toggleId;
-              const nextActive = btn.dataset.nextActive === "true";
-              await fb.fsMod.updateDoc(fb.fsMod.doc(fb.db, "student_credentials", id), { active: nextActive });
-              loadStudentCredentials();
+              await fb.fsMod.updateDoc(fb.fsMod.doc(fb.db, "student_credentials", btn.dataset.toggleId), {
+                active: btn.dataset.nextActive === "true",
+              });
+              loadCloudData();
             });
           });
         } catch (err) {
-          tbody.innerHTML = `<tr><td colspan="6" style="color:var(--err);padding:16px;">Could not load student credentials: ${escapeHtml(err.message || err)}</td></tr>`;
+          credTbody.innerHTML = `<tr><td colspan="6" style="color:var(--err);padding:16px;">Error loading credentials: ${escapeHtml(err.message || err)}</td></tr>`;
+        }
+
+        // 2. Load Cloud Student Scores for CSV download (Admin, Lecturer, TA)
+        try {
+          const scoreSnap = await fb.fsMod.getDocs(fb.fsMod.collection(fb.db, "student_scores"));
+          cloudScoresCache = [];
+          scoreSnap.forEach((d) => {
+            const s = d.data();
+            if (session.role === "admin" || assigned.includes(s.courseId)) {
+              cloudScoresCache.push(s);
+            }
+          });
+          cloudCsvBtn.disabled = cloudScoresCache.length === 0;
+          cloudCsvBtn.textContent = `Download Cloud Student Scores (.csv) (${cloudScoresCache.length})`;
+        } catch {
+          cloudCsvBtn.disabled = true;
+        }
+
+        // 3. Admin-Only Staff Accounts Table
+        if (session.role === "admin") {
+          const staffTbody = document.getElementById("staff-tbody");
+          try {
+            const stSnap = await fb.fsMod.getDocs(fb.fsMod.collection(fb.db, "staff_accounts"));
+            const staffList = [];
+            stSnap.forEach((d) => staffList.push({ uid: d.id, ...d.data() }));
+            staffTbody.innerHTML = staffList.length
+              ? staffList.map((s) => `
+                <tr>
+                  <td><strong>${escapeHtml(s.name)}</strong></td>
+                  <td class="mono">${escapeHtml(s.email)}</td>
+                  <td><span class="pill ${s.role === "admin" ? "pill-purple" : s.role === "assistant" ? "pill-teal" : "pill-ok"}">${escapeHtml(s.role)}</span></td>
+                  <td>${(s.assignedCourses || []).map((c) => `<span class="pill" style="background:var(--muted);margin-right:3px;">${escapeHtml(c)}</span>`).join("")}</td>
+                  <td><span class="pill ${s.active ? "pill-ok" : "pill-err"}">${s.active ? "Active" : "Disabled"}</span></td>
+                  <td>
+                    <button type="button" class="btn" style="padding:4px 9px;font-size:11.5px;" data-staff-toggle="${escapeHtml(s.uid)}" data-next="${s.active ? "false" : "true"}">${s.active ? "Disable" : "Enable"}</button>
+                  </td>
+                </tr>`).join("")
+              : '<tr><td colspan="6" style="text-align:center;color:var(--sub);padding:16px;">No staff accounts found.</td></tr>';
+
+            staffTbody.querySelectorAll("[data-staff-toggle]").forEach((btn) => {
+              btn.addEventListener("click", async () => {
+                await fb.fsMod.updateDoc(fb.fsMod.doc(fb.db, "staff_accounts", btn.dataset.staffToggle), {
+                  active: btn.dataset.next === "true",
+                });
+                loadCloudData();
+              });
+            });
+          } catch (err) {
+            staffTbody.innerHTML = `<tr><td colspan="6" style="color:var(--err);padding:16px;">Error loading staff: ${escapeHtml(err.message || err)}</td></tr>`;
+          }
         }
       }
 
-      document.getElementById("refresh-creds-btn").addEventListener("click", loadStudentCredentials);
+      document.getElementById("refresh-creds-btn").addEventListener("click", loadCloudData);
+      document.getElementById("refresh-staff-btn").addEventListener("click", loadCloudData);
+
+      document.getElementById("download-cloud-scores-btn").addEventListener("click", () => {
+        const rows = [["Course", "Unit", "Student Name", "Matric ID", "Score %", "Attempt Mode", "SHA-256"]];
+        for (const s of cloudScoresCache) {
+          rows.push([s.courseId, s.unitId, s.studentName, s.matricNumber, s.scorePct, s.attemptMode, s.sha256]);
+        }
+        downloadCsv(rows, `all-student-scores-${new Date().toISOString().slice(0, 10)}.csv`);
+      });
+
+      document.getElementById("create-staff-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const uid = document.getElementById("staff-uid").value.trim();
+        const name = document.getElementById("staff-name").value.trim();
+        const email = document.getElementById("staff-email").value.trim();
+        const role = document.getElementById("staff-role").value;
+        const assignedCourses = Array.from(document.querySelectorAll('input[name="staff-course"]:checked')).map((el) => el.value);
+        const msgEl = document.getElementById("staff-msg");
+        const fb = await window.CSPortalAuth.loadFirebaseRuntime();
+        if (!fb.enabled) {
+          msgEl.textContent = "Configure Firebase in docs/firebase-config.js to save staff roles to Firestore.";
+          return;
+        }
+        const session = window.CSPortalAuth.getSession();
+        await fb.fsMod.setDoc(fb.fsMod.doc(fb.db, "staff_accounts", uid), {
+          name, email, role, assignedCourses, active: true,
+          createdAt: fb.fsMod.serverTimestamp(),
+          createdBy: session?.uid || "admin",
+        });
+        msgEl.textContent = `Saved ${role} account for ${name}.`;
+        document.getElementById("create-staff-form").reset();
+        loadCloudData();
+      });
 
       document.getElementById("create-cred-form").addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -508,57 +653,45 @@
         const matricNumber = document.getElementById("cred-matric").value.trim();
         const allowedCourses = Array.from(document.querySelectorAll('input[name="cred-course"]:checked')).map((el) => el.value);
         if (!studentName || !matricNumber || allowedCourses.length === 0) {
-          alert("Please enter Student Name, Matric ID, and select at least one course.");
+          alert("Enter Student Name, Matric ID, and at least one allowed course.");
           return;
         }
         const accessKey = generateAccessKey();
         const credHash = await window.CSPortalAuth.computeSha256(`${matricNumber.toLowerCase()}:${accessKey}`);
         const fb = await window.CSPortalAuth.loadFirebaseRuntime();
-
         if (fb.enabled) {
           const session = window.CSPortalAuth.getSession();
           await fb.fsMod.setDoc(fb.fsMod.doc(fb.db, "student_credentials", credHash), {
-            studentName,
-            matricNumber,
-            allowedCourses,
-            active: true,
-            boundDeviceId: null,
-            boundDeviceInfo: null,
-            boundAt: null,
+            studentName, matricNumber, allowedCourses, active: true,
+            boundDeviceId: null, boundDeviceInfo: null, boundAt: null,
             createdAt: fb.fsMod.serverTimestamp(),
-            createdBy: session?.uid || "instructor",
+            createdBy: session?.uid || session?.role || "staff",
           });
-          loadStudentCredentials();
+          loadCloudData();
         }
-
         const shareMsg =
           `Course Portal Login Credentials for ${studentName}\n` +
           `Portal URL: https://iniakponode.github.io/interactive-learning/\n` +
           `Enrolled Courses: ${allowedCourses.join(", ")}\n` +
           `Matric / Student ID: ${matricNumber}\n` +
           `Personal Access Key: ${accessKey}\n` +
-          `Note: Your key locks to your first login device. Contact your instructor if you change devices.` +
-          (fb.enabled ? "" : "\n(Note: Configure docs/firebase-config.js to activate cloud persistence for this key.)");
-
+          `Note: Your key locks to your first login device. Contact your Lecturer or TA to reset if you change devices.`;
         document.getElementById("share-cred-text").textContent = shareMsg;
         document.getElementById("share-cred-box").hidden = false;
         document.getElementById("create-cred-form").reset();
       });
 
       document.getElementById("copy-share-btn").addEventListener("click", async () => {
-        const text = document.getElementById("share-cred-text").textContent;
         try {
-          await navigator.clipboard.writeText(text);
+          await navigator.clipboard.writeText(document.getElementById("share-cred-text").textContent);
           document.getElementById("copy-share-btn").textContent = "Copied!";
           setTimeout(() => { document.getElementById("copy-share-btn").textContent = "Copy Message"; }, 1800);
-        } catch {
-          // ignore
-        }
+        } catch {}
       });
 
-      window.addEventListener("cs-portal-auth-ready", loadStudentCredentials);
-      if (window.CSPortalAuth?.getSession()?.role === "instructor") {
-        loadStudentCredentials();
+      window.addEventListener("cs-portal-auth-ready", loadCloudData);
+      if (window.CSPortalAuth?.isStaff()) {
+        loadCloudData();
       }
     })();
   </script>

@@ -4,17 +4,29 @@ rules_version = '2';
 // Assumed Data Model
 // ===============================================================
 //
-// This security rules file assumes the following data structures:
+// This security rules file assumes the following data structures
+// supporting 4-Tier RBAC (admin, lecturer, assistant, student):
 //
-// Collection: instructors
-// Document ID: {uid} (Firebase Auth UID; provisioned by admin in Firebase Console)
+// Collection: staff_accounts
+// Document ID: {uid} (Firebase Auth UID; provisioned by admin)
 // Fields:
-//   - email: string (required) - Instructor email address (PII)
-//   - name: string (required) - Instructor display name
+//   - email: string (required, 3..150 chars, valid email format) - Staff email (PII)
+//   - name: string (required, 1..120 chars) - Staff display name
+//   - role: string (required, enum: 'admin' | 'lecturer' | 'assistant') - RBAC tier
+//   - assignedCourses: list (required, 0..10 items, string elements 1..64 chars) - Scoped course IDs
+//   - active: bool (required) - Whether staff account is active
+//   - createdAt: timestamp (required, immutable after create) - Creation timestamp
+//   - createdBy: string (required, 1..128 chars, matches creator UID, immutable after create)
 // Access:
-//   - Clients may NEVER create, update, or delete instructor documents.
-//   - An authenticated user may only `get` their own document (`uid == request.auth.uid`).
-//   - Listing `instructors` is strictly forbidden.
+//   - `get`: Active admin OR the authenticated owner (`uid == request.auth.uid`).
+//   - `list`, `create`, `update`, `delete`: Active admin only (strict schema validation;
+//     admins cannot delete, deactivate, or demote their own account).
+//
+// Collection: instructors (Legacy — Read-Only Backward Compatibility)
+// Document ID: {uid} (Firebase Auth UID)
+// Access:
+//   - `get`: Authenticated owner only (`uid == request.auth.uid`).
+//   - `list`, `create`, `update`, `delete`: Strictly denied.
 //
 // Collection: student_credentials
 // Document ID: {credHash} (64-character lowercase hex SHA-256 digest of
@@ -22,22 +34,42 @@ rules_version = '2';
 // Fields:
 //   - studentName: string (required, 1..120 chars) - Student full name
 //   - matricNumber: string (required, 1..60 chars) - Student matriculation number
-//   - allowedCourses: list (required, 1..10 items, string elements) - Permitted course codes
+//   - allowedCourses: list (required, 1..10 items, string elements 1..64 chars) - Permitted courses
 //   - active: bool (required) - Whether credential is active
 //   - boundDeviceId: string | null (required key, 1..128 chars when string; 8..128 on student claim)
 //   - boundDeviceInfo: string | null (required key, 0..200 chars when string)
 //   - boundAt: timestamp | null (required key, timestamp when bound)
 //   - createdAt: timestamp (required, immutable after create)
-//   - createdBy: string (required, 1..128 chars, must match creator UID, immutable after create)
+//   - createdBy: string (required, 1..128 chars, matches creator UID, immutable after create)
 // Access:
-//   - `list`: Instructors only (students can never enumerate credentials).
-//   - `get`: Instructors OR exact 64-char lowercase hex SHA-256 `credHash` lookup
-//            (capability-based credential lookup explicitly required for student login).
-//   - `create`, `delete`: Instructors only (strict schema & type validation on create).
-//   - `update`: Instructors (with full schema validation & immutable field protection)
-//               OR student one-time first-device claim when `active == true` and
-//               `boundDeviceId == null`, modifying only `boundDeviceId`, `boundDeviceInfo`,
-//               and `boundAt`.
+//   - `list`: Active course staff (admin, lecturer, assistant; client filters by assignedCourses).
+//   - `get`: Active admin, active course staff with overlapping course scope, OR exact 64-char
+//            lowercase hex SHA-256 `credHash` lookup (capability-based student login).
+//   - `create`: Active course staff, restricted to courses within their `assignedCourses` scope.
+//   - `update`: Active admin (full validated update), active lecturer (scoped to assignedCourses),
+//               active assistant/TA (device-reset fields only for assignedCourses), OR student
+//               one-time first-device claim when `active == true && boundDeviceId == null`.
+//   - `delete`: Active admin OR active lecturer with overlapping course scope (TAs cannot delete).
+//
+// Collection: student_scores
+// Document ID: {scoreId}
+// Fields:
+//   - courseId: string (required, enum: 'csc817' | 'csc723' | 'discrete-math' | 'ml' | 'nlp')
+//   - unitId: string (required, 1..60 chars) - Week or unit identifier
+//   - studentName: string (required, 1..120 chars) - Student full name
+//   - matricNumber: string (required, 1..60 chars) - Student matriculation number
+//   - credHash: string (required, 64-char lowercase hex SHA-256) - Student credential hash
+//   - scorePct: int | float (required, 0..100) - Percentage score
+//   - attemptMode: string (required, enum: 'independent' | 'guided') - Assessment mode
+//   - sha256: string (required, 64-char lowercase hex SHA-256) - Score verification digest
+//   - updatedAt: timestamp (required) - Last update timestamp
+// Access:
+//   - `list`: Active course staff (admin, lecturer, assistant).
+//   - `get`: Active admin OR active staff assigned to `resource.data.courseId`.
+//   - `create`, `update`: Valid schema AND (active admin OR active student credential in
+//                         `student_credentials/$(credHash)` authorized for `courseId`;
+//                         `courseId`, `unitId`, and `credHash` immutable on student update).
+//   - `delete`: Active admin only.
 //
 // ===============================================================
 
@@ -58,15 +90,62 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // Check if the authenticated user is on the instructor allow-list
-    function isInstructor() {
-      return isAuthenticated() &&
-             exists(/databases/$(database)/documents/instructors/$(request.auth.uid));
+    // Fetch the authenticated user's staff_accounts document
+    function staffDoc() {
+      return get(/databases/$(database)/documents/staff_accounts/$(request.auth.uid));
     }
 
-    // Validate that the document ID is a 64-character lowercase hex SHA-256 digest
-    function isValidCredHash(credHash) {
-      return credHash is string && credHash.matches('^[a-f0-9]{64}$');
+    // Check if the authenticated user is an active staff member
+    function isActiveStaff() {
+      return isAuthenticated() &&
+             exists(/databases/$(database)/documents/staff_accounts/$(request.auth.uid)) &&
+             staffDoc().data.active == true;
+    }
+
+    // 4-Tier RBAC Role Helpers
+    function isAdmin() {
+      return isActiveStaff() && staffDoc().data.role == 'admin';
+    }
+
+    function isLecturer() {
+      return isActiveStaff() && staffDoc().data.role == 'lecturer';
+    }
+
+    function isAssistant() {
+      return isActiveStaff() && staffDoc().data.role == 'assistant';
+    }
+
+    function isCourseStaff() {
+      return isAdmin() || isLecturer() || isAssistant();
+    }
+
+    // Check if staff member has access to at least one course in `courses`
+    function hasCourseScope(courses) {
+      return isAdmin() ||
+             (isActiveStaff() &&
+              courses is list &&
+              staffDoc().data.assignedCourses is list &&
+              staffDoc().data.assignedCourses.hasAny(courses));
+    }
+
+    // Check if all courses in `courses` fall within the staff member's assignedCourses
+    function coursesWithinScope(courses) {
+      return isAdmin() ||
+             (isActiveStaff() &&
+              courses is list &&
+              staffDoc().data.assignedCourses is list &&
+              staffDoc().data.assignedCourses.hasAll(courses));
+    }
+
+    // Validate 64-character lowercase hex SHA-256 digest
+    function isValidCredHash(hash) {
+      return hash is string && hash.matches('^[a-f0-9]{64}$');
+    }
+
+    // Validate email format
+    function isValidEmail(email) {
+      return email is string &&
+             email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
     }
 
     // Validate required fields exist on the incoming document
@@ -94,9 +173,58 @@ service cloud.firestore {
       return val == null || isValidString(val, minLen, maxLen);
     }
 
+    // Deep-validate a list of course ID strings (max 10 elements, each 1..64 chars)
+    function isValidCourseList(courses, minSize, maxSize) {
+      return courses is list &&
+             courses.size() >= minSize &&
+             courses.size() <= maxSize &&
+             (courses.size() < 1 || isValidString(courses[0], 1, 64)) &&
+             (courses.size() < 2 || isValidString(courses[1], 1, 64)) &&
+             (courses.size() < 3 || isValidString(courses[2], 1, 64)) &&
+             (courses.size() < 4 || isValidString(courses[3], 1, 64)) &&
+             (courses.size() < 5 || isValidString(courses[4], 1, 64)) &&
+             (courses.size() < 6 || isValidString(courses[5], 1, 64)) &&
+             (courses.size() < 7 || isValidString(courses[6], 1, 64)) &&
+             (courses.size() < 8 || isValidString(courses[7], 1, 64)) &&
+             (courses.size() < 9 || isValidString(courses[8], 1, 64)) &&
+             (courses.size() < 10 || isValidString(courses[9], 1, 64));
+    }
+
+    // Verify that `credHash` belongs to an active student credential enrolled in `courseId`
+    function isActiveStudentForCourse(credHash, courseId) {
+      return isValidCredHash(credHash) &&
+             exists(/databases/$(database)/documents/student_credentials/$(credHash)) &&
+             get(/databases/$(database)/documents/student_credentials/$(credHash)).data.active == true &&
+             get(/databases/$(database)/documents/student_credentials/$(credHash)).data.allowedCourses is list &&
+             courseId in get(/databases/$(database)/documents/student_credentials/$(credHash)).data.allowedCourses;
+    }
+
     // ===============================================================
     // Domain Validators (Used in BOTH create and update)
     // ===============================================================
+
+    function isValidStaffAccount(data) {
+      let allowedFields = [
+        'email',
+        'name',
+        'role',
+        'assignedCourses',
+        'active',
+        'createdAt',
+        'createdBy'
+      ];
+
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(allowedFields) &&
+             isValidString(data.email, 3, 150) &&
+             isValidEmail(data.email) &&
+             isValidString(data.name, 1, 120) &&
+             data.role in ['admin', 'lecturer', 'assistant'] &&
+             isValidCourseList(data.assignedCourses, 0, 10) &&
+             data.active is bool &&
+             data.createdAt is timestamp &&
+             isValidString(data.createdBy, 1, 128);
+    }
 
     function isValidStudentCredential(data) {
       let allowedFields = [
@@ -115,10 +243,7 @@ service cloud.firestore {
              hasRequiredFields(allowedFields) &&
              isValidString(data.studentName, 1, 120) &&
              isValidString(data.matricNumber, 1, 60) &&
-             data.allowedCourses is list &&
-             data.allowedCourses.size() >= 1 &&
-             data.allowedCourses.size() <= 10 &&
-             isValidString(data.allowedCourses[0], 1, 64) &&
+             isValidCourseList(data.allowedCourses, 1, 10) &&
              data.active is bool &&
              isValidNullableString(data.boundDeviceId, 1, 128) &&
              isValidNullableString(data.boundDeviceInfo, 0, 200) &&
@@ -138,40 +263,142 @@ service cloud.firestore {
              request.resource.data.boundAt is timestamp;
     }
 
+    function isValidStudentScore(data) {
+      let allowedFields = [
+        'courseId',
+        'unitId',
+        'studentName',
+        'matricNumber',
+        'credHash',
+        'scorePct',
+        'attemptMode',
+        'sha256',
+        'updatedAt'
+      ];
+
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(allowedFields) &&
+             data.courseId in ['csc817', 'csc723', 'discrete-math', 'ml', 'nlp'] &&
+             isValidString(data.unitId, 1, 60) &&
+             isValidString(data.studentName, 1, 120) &&
+             isValidString(data.matricNumber, 1, 60) &&
+             isValidCredHash(data.credHash) &&
+             (data.scorePct is int || data.scorePct is float) &&
+             data.scorePct >= 0 &&
+             data.scorePct <= 100 &&
+             data.attemptMode in ['independent', 'guided'] &&
+             isValidCredHash(data.sha256) &&
+             data.updatedAt is timestamp;
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
 
-    // Instructor allow-list (admin-provisioned in Firebase Console)
-    match /instructors/{uid} {
-      allow get: if isOwner(uid);
-      allow list: if false;
-      allow create, update, delete: if false;
-    }
+    // 1. Staff accounts (4-Tier RBAC: admin, lecturer, assistant)
+    match /staff_accounts/{uid} {
+      // Admins can read any staff account; staff can read their own profile
+      allow get: if isAdmin() || isOwner(uid);
 
-    // Student access credentials keyed by 64-char SHA-256 hash
-    match /student_credentials/{credHash} {
-      // Only instructors can enumerate/query student credentials
-      allow list: if isInstructor();
+      // Only admins can enumerate all staff accounts
+      allow list: if isAdmin();
 
-      // Instructors or students knowing the exact 64-char SHA-256 credential hash
-      allow get: if isInstructor() || isValidCredHash(credHash);
-
-      // Only instructors can provision new credentials
-      allow create: if isInstructor() &&
-                       isValidCredHash(credHash) &&
-                       isValidStudentCredential(request.resource.data) &&
+      // Only admins can create staff accounts
+      allow create: if isAdmin() &&
+                       isValidStaffAccount(request.resource.data) &&
                        request.resource.data.createdBy == request.auth.uid;
 
-      // Instructors can manage/reset credentials; students can perform a one-time
-      // first-device binding when active and currently unbound
+      // Only admins can update staff accounts; prevent accidental self-demotion/deactivation
+      allow update: if isAdmin() &&
+                       isValidStaffAccount(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['createdAt', 'createdBy']) &&
+                       (uid != request.auth.uid ||
+                        (request.resource.data.role == 'admin' &&
+                         request.resource.data.active == true));
+
+      // Only admins can delete other staff accounts (prevent accidental self-deletion)
+      allow delete: if isAdmin() && uid != request.auth.uid;
+    }
+
+    // 2. Legacy instructor allow-list (read-only backward compatibility)
+    match /instructors/{uid} {
+      allow get: if isOwner(uid);
+      allow list, create, update, delete: if false;
+    }
+
+    // 3. Student access credentials keyed by 64-char SHA-256 hash
+    match /student_credentials/{credHash} {
+      // Active course staff can query credentials (client filters by assignedCourses)
+      allow list: if isCourseStaff();
+
+      // Admins, course-scoped staff, or students knowing the exact 64-char SHA-256 hash
+      allow get: if isAdmin() ||
+                    (isActiveStaff() && resource != null && hasCourseScope(resource.data.allowedCourses)) ||
+                    isValidCredHash(credHash);
+
+      // Active course staff can create credentials strictly within their assignedCourses scope
+      allow create: if isCourseStaff() &&
+                       isValidCredHash(credHash) &&
+                       isValidStudentCredential(request.resource.data) &&
+                       request.resource.data.createdBy == request.auth.uid &&
+                       coursesWithinScope(request.resource.data.allowedCourses);
+
+      // Role-scoped updates + student one-time first-device binding
       allow update: if isValidCredHash(credHash) &&
                        isValidStudentCredential(request.resource.data) &&
                        areImmutableFieldsUnchanged(['createdAt', 'createdBy']) &&
-                       (isInstructor() || isValidStudentDeviceClaim());
+                       (
+                         // Admin: full validated update
+                         isAdmin() ||
+                         // Lecturer: manage credentials within assigned course scope
+                         (isLecturer() &&
+                          hasCourseScope(resource.data.allowedCourses) &&
+                          coursesWithinScope(request.resource.data.allowedCourses)) ||
+                         // Assistant (TA): device reset only for assigned courses
+                         (isAssistant() &&
+                          hasCourseScope(resource.data.allowedCourses) &&
+                          request.resource.data.diff(resource.data).affectedKeys()
+                            .hasOnly(['boundDeviceId', 'boundDeviceInfo', 'boundAt'])) ||
+                         // Student: one-time first-device claim
+                         isValidStudentDeviceClaim()
+                       );
 
-      // Only instructors can delete credentials
-      allow delete: if isInstructor();
+      // Admins or course-scoped lecturers can delete credentials (TAs cannot delete)
+      allow delete: if isAdmin() ||
+                       (isLecturer() && hasCourseScope(resource.data.allowedCourses));
+    }
+
+    // 4. Cloud-synced student assessment scores (CSV exportable by staff)
+    match /student_scores/{scoreId} {
+      // Active course staff can query scores
+      allow list: if isCourseStaff();
+
+      // Admins or active staff assigned to the score's course
+      allow get: if isAdmin() ||
+                    (isActiveStaff() &&
+                     resource != null &&
+                     staffDoc().data.assignedCourses is list &&
+                     resource.data.courseId in staffDoc().data.assignedCourses);
+
+      // Admin OR active student with valid credential enrolled in the target course
+      allow create: if isValidStudentScore(request.resource.data) &&
+                       (isAdmin() ||
+                        isActiveStudentForCourse(
+                          request.resource.data.credHash,
+                          request.resource.data.courseId
+                        ));
+
+      // Admin OR active student updating their own course/unit score (identity keys immutable)
+      allow update: if isValidStudentScore(request.resource.data) &&
+                       (isAdmin() ||
+                        (areImmutableFieldsUnchanged(['courseId', 'unitId', 'credHash']) &&
+                         isActiveStudentForCourse(
+                           request.resource.data.credHash,
+                           request.resource.data.courseId
+                         )));
+
+      // Only admins can delete score records
+      allow delete: if isAdmin();
     }
 
     // ===============================================================
