@@ -5,14 +5,17 @@ import {
   Award,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
   Code2,
   ExternalLink,
   FlaskConical,
   GraduationCap,
+  Mic,
   Sparkles,
 } from 'lucide-react';
 import { ConceptCard, WeekMeta } from '../../types/course';
 import { useProgress } from '../../store/progressStore';
+import { getLessonNoteParagraphs } from '../../data/lessonNotes';
 import { WebAnimatedDeck } from './WebAnimatedDeck';
 import { LabAssessmentCard } from './LabAssessmentCard';
 
@@ -173,10 +176,12 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
         {activeTab === 'understand' && (
           <div className="space-y-5">
             <div className="grid md:grid-cols-2 gap-4">
-              {concepts.map((c, idx) => (
+              {concepts.map((c, idx) => {
+                const noteParagraphs = getLessonNoteParagraphs(meta.week, idx);
+                return (
                 <article
                   key={idx}
-                  className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs flex flex-col justify-between"
+                  className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs flex flex-col justify-between gap-3"
                 >
                   <div>
                     <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
@@ -197,14 +202,38 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
                       ))}
                     </ul>
                   </div>
-                  <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70 p-3 text-xs text-slate-600 dark:text-slate-300">
-                    <span className="font-semibold text-indigo-700 dark:text-indigo-300">
-                      Academic Standard / Research Note:{' '}
-                    </span>
-                    {c.academicNote}
+
+                  <div className="space-y-2.5">
+                    {noteParagraphs.length > 0 && (
+                      <details className="group rounded-xl border border-indigo-200/80 dark:border-indigo-900/70 bg-indigo-50/40 dark:bg-indigo-950/20 overflow-hidden">
+                        <summary className="list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-2 px-3.5 py-2.5 cursor-pointer select-none hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors">
+                          <span className="inline-flex items-center gap-2 text-xs font-bold text-indigo-800 dark:text-indigo-300">
+                            <Mic className="w-3.5 h-3.5 shrink-0" />
+                            <span>Lecturer Lesson Notes</span>
+                            <span className="font-normal text-[11px] text-indigo-600/80 dark:text-indigo-400/80">
+                              (MSc Spoken Explanation)
+                            </span>
+                          </span>
+                          <ChevronDown className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 transition-transform duration-200 group-open:rotate-180" />
+                        </summary>
+                        <div className="px-3.5 pb-3.5 pt-2 border-t border-indigo-100 dark:border-indigo-900/50 space-y-2.5 text-xs sm:text-[13px] text-slate-700 dark:text-slate-300 leading-relaxed">
+                          {noteParagraphs.map((para, pIdx) => (
+                            <p key={pIdx}>{para}</p>
+                          ))}
+                        </div>
+                      </details>
+                    )}
+
+                    <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70 p-3 text-xs text-slate-600 dark:text-slate-300">
+                      <span className="font-semibold text-indigo-700 dark:text-indigo-300">
+                        Academic Standard / Research Note:{' '}
+                      </span>
+                      {c.academicNote}
+                    </div>
                   </div>
                 </article>
-              ))}
+                );
+              })}
             </div>
 
             {/* Academic References */}
