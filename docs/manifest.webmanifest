@@ -1,0 +1,59 @@
+{
+  "name": "Interactive Computer Science Learning Portal",
+  "short_name": "CS Labs",
+  "description": "Offline-capable interactive Computer Science labs, visualizations, lecturer lesson notes, and auto-graded assessments for phones and desktops.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#020617",
+  "theme_color": "#4f46e5",
+  "categories": ["education", "developer"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "CSC 723 — DSA Using Python",
+      "short_name": "CSC 723",
+      "url": "./csc723/index.html"
+    },
+    {
+      "name": "CSC 817 — Internet Technologies",
+      "short_name": "CSC 817",
+      "url": "./csc817/index.html"
+    },
+    {
+      "name": "Discrete Mathematics",
+      "short_name": "Discrete Math",
+      "url": "./discrete-math/index.html"
+    },
+    {
+      "name": "ML Algorithms",
+      "short_name": "ML",
+      "url": "./ml/index.html"
+    },
+    {
+      "name": "No-Code NLP Platform",
+      "short_name": "NLP",
+      "url": "./nlp/index.html"
+    }
+  ]
+}

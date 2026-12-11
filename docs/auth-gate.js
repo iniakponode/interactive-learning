@@ -142,15 +142,20 @@
         return { enabled: false };
       }
       const base = "https://www.gstatic.com/firebasejs/11.3.1";
-      const [appMod, authMod, fsMod] = await Promise.all([
-        import(`${base}/firebase-app.js`),
-        import(`${base}/firebase-auth.js`),
-        import(`${base}/firebase-firestore.js`),
-      ]);
-      const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(cfg.firebaseConfig);
-      const auth = authMod.getAuth(app);
-      const db = fsMod.getFirestore(app);
-      return { enabled: true, app, auth, db, authMod, fsMod };
+      try {
+        const [appMod, authMod, fsMod] = await Promise.all([
+          import(`${base}/firebase-app.js`),
+          import(`${base}/firebase-auth.js`),
+          import(`${base}/firebase-firestore.js`),
+        ]);
+        const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(cfg.firebaseConfig);
+        const auth = authMod.getAuth(app);
+        const db = fsMod.getFirestore(app);
+        return { enabled: true, app, auth, db, authMod, fsMod };
+      } catch {
+        // Offline resilience: allow already-authenticated device-bound students to study offline
+        return { enabled: false, offline: true };
+      }
     })();
     return fbReadyPromise;
   }
@@ -694,7 +699,148 @@
     document.body.appendChild(host);
   }
 
+  // --- Progressive Web App (Service Worker, Offline Caching & Install App Pill) ---
+  function initPwaSupport() {
+    if (!("serviceWorker" in navigator)) return;
+
+    let deferredInstallPrompt = null;
+    const host = document.createElement("div");
+    host.id = "cs-pwa-pill-host";
+    host.style.cssText = "position:fixed;bottom:14px;left:14px;z-index:99989;";
+    const shadow = host.attachShadow({ mode: "open" });
+    const dark = isDark();
+    const targetCourse = currentCourseId || "all";
+    const cacheLabel = currentCourseId ? "Save Course Offline" : "Save Portal Offline";
+
+    shadow.innerHTML = `
+      <style>
+        .pwa-pill {
+          display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+          padding: 6px 11px; border-radius: 999px;
+          font-family: system-ui, -apple-system, sans-serif; font-size: 11.5px;
+          background: ${dark ? "rgba(15,23,42,0.92)" : "rgba(255,255,255,0.95)"};
+          color: ${dark ? "#e2e8f0" : "#0f172a"};
+          border: 1px solid ${dark ? "rgba(148,163,184,0.3)" : "rgba(15,23,42,0.14)"};
+          box-shadow: 0 8px 24px rgba(0,0,0,0.14);
+          backdrop-filter: blur(8px);
+          max-width: calc(100vw - 28px);
+        }
+        .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: #10b981; }
+        .dot.offline { background: #f59e0b; }
+        .status { font-weight: 700; }
+        button {
+          font-family: inherit; font-size: 11px; font-weight: 700;
+          padding: 3px 8px; border-radius: 7px; cursor: pointer;
+          border: 1px solid ${dark ? "rgba(148,163,184,0.35)" : "rgba(15,23,42,0.16)"};
+          background: transparent; color: inherit;
+        }
+        button.primary { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+        button.ready { background: rgba(16,185,129,0.16); border-color: rgba(16,185,129,0.45); color: ${dark ? "#34d399" : "#047857"}; }
+        button:disabled { opacity: 0.6; cursor: wait; }
+        @media (max-width: 640px) {
+          .pwa-pill { font-size: 11px; padding: 5px 9px; gap: 5px; }
+        }
+      </style>
+      <div class="pwa-pill" data-testid="pwa-offline-pill">
+        <span class="dot" id="net-dot"></span>
+        <span class="status" id="net-status">Online</span>
+        <button type="button" id="cache-btn">${cacheLabel}</button>
+        <button type="button" id="install-btn" class="primary" hidden>Install App</button>
+      </div>
+    `;
+    document.body.appendChild(host);
+
+    const dotEl = shadow.getElementById("net-dot");
+    const statusEl = shadow.getElementById("net-status");
+    const cacheBtn = shadow.getElementById("cache-btn");
+    const installBtn = shadow.getElementById("install-btn");
+
+    function updateNetworkUI() {
+      const online = navigator.onLine;
+      dotEl.classList.toggle("offline", !online);
+      statusEl.textContent = online ? "Online" : "Offline Mode";
+    }
+    updateNetworkUI();
+    window.addEventListener("online", updateNetworkUI);
+    window.addEventListener("offline", updateNetworkUI);
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      installBtn.hidden = false;
+    });
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      installBtn.hidden = true;
+    });
+    installBtn.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      try { await deferredInstallPrompt.userChoice; } catch {}
+      deferredInstallPrompt = null;
+      installBtn.hidden = true;
+    });
+
+    navigator.serviceWorker.addEventListener("message", (event) => {
+      const msg = event.data || {};
+      if (msg.type === "CACHE_COURSE_DONE" && msg.courseId === targetCourse) {
+        cacheBtn.disabled = false;
+        cacheBtn.classList.add("ready");
+        cacheBtn.textContent = "Offline Ready ✓";
+      } else if (msg.type === "COURSE_CACHE_STATUS" && msg.courseId === targetCourse) {
+        if (msg.cached) {
+          cacheBtn.classList.add("ready");
+          cacheBtn.textContent = "Offline Ready ✓";
+        } else if (currentCourseId && navigator.onLine) {
+          // Silently precache the current course in the background on first visit
+          navigator.serviceWorker.ready.then((reg) => {
+            if (reg.active) reg.active.postMessage({ type: "CACHE_COURSE", courseId: currentCourseId });
+          }).catch(() => {});
+        }
+      }
+    });
+
+    cacheBtn.addEventListener("click", async () => {
+      if (!navigator.onLine) {
+        cacheBtn.textContent = "Connect to Cache";
+        setTimeout(() => { cacheBtn.textContent = cacheLabel; }, 2200);
+        return;
+      }
+      cacheBtn.disabled = true;
+      cacheBtn.textContent = "Saving…";
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        if (reg.active) {
+          reg.active.postMessage({ type: "CACHE_COURSE", courseId: targetCourse });
+        } else {
+          cacheBtn.disabled = false;
+          cacheBtn.textContent = cacheLabel;
+        }
+      } catch {
+        cacheBtn.disabled = false;
+        cacheBtn.textContent = cacheLabel;
+      }
+    });
+
+    navigator.serviceWorker
+      .register(`${portalBase}sw.js`, { scope: portalBase })
+      .then((reg) => {
+        const checkReady = () => {
+          const worker = reg.active || navigator.serviceWorker.controller;
+          if (worker) {
+            worker.postMessage({ type: "CHECK_COURSE_CACHED", courseId: targetCourse });
+          }
+        };
+        if (reg.active) checkReady();
+        else navigator.serviceWorker.ready.then(checkReady).catch(() => {});
+      })
+      .catch(() => {
+        // SW unsupported in restricted preview panes — fail silently
+      });
+  }
+
   async function initGate() {
+    initPwaSupport();
     const fb = await loadFirebaseRuntime();
     const fbEnabled = Boolean(fb.enabled);
     const session = getSession();
