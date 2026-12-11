@@ -7,16 +7,16 @@
   <title>Staff &amp; Admin Console — 4-Tier RBAC, Device Lock &amp; Student Scores</title>
   <style>
     :root {
+      color-scheme: light;
       --bg: #f8fafc; --surface: #ffffff; --muted: #f1f5f9;
       --text: #0f172a; --sub: #475569; --border: #e2e8f0;
       --accent: #4f46e5; --ok: #059669; --err: #dc2626; --warn: #d97706; --purple: #7c3aed; --teal: #0d9488;
     }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #020617; --surface: #0f172a; --muted: #1e293b;
-        --text: #f8fafc; --sub: #94a3b8; --border: #1e293b;
-        --accent: #818cf8; --ok: #34d399; --err: #f87171; --warn: #fbbf24; --purple: #a78bfa; --teal: #2dd4bf;
-      }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #020617; --surface: #0f172a; --muted: #1e293b;
+      --text: #f8fafc; --sub: #94a3b8; --border: #1e293b;
+      --accent: #818cf8; --ok: #34d399; --err: #f87171; --warn: #fbbf24; --purple: #a78bfa; --teal: #2dd4bf;
     }
     * { box-sizing: border-box; }
     body {
@@ -90,7 +90,8 @@
         <h1>Course Access, Solutions, Device Lock &amp; Student Scores</h1>
         <p class="sub" id="role-summary">Sign in as System Administrator, Course Lecturer, or Lecturer Assistant (TA).</p>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="btn" id="theme-toggle-btn" aria-label="Toggle light or dark theme">Dark Mode</button>
         <a class="btn" href="./index.html">← All Courses Portal</a>
       </div>
     </header>
@@ -208,7 +209,7 @@
       </div>
 
       <!-- Bulk CSV Student Import (300+ students via chunked Firestore writeBatch) -->
-      <div style="margin:14px 0;padding:14px;border:1px dashed var(--border);border-radius:10px;background:rgba(15,23,42,.35);">
+      <div style="margin:14px 0;padding:14px;border:1px dashed var(--border);border-radius:10px;background:var(--muted);">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
           <div>
             <strong style="font-size:14px;">Bulk CSV Student Import (Large Classes: 300+ Students)</strong>
@@ -952,6 +953,33 @@
           bulkBtn.disabled = !bulkInput.files?.length;
         }
       });
+
+      // Theme toggle (synced with Portal Home localStorage key)
+      const THEME_KEY = "cs_portal_theme";
+      const LEGACY_THEME_KEY = "ndu_cs_portal_theme";
+      const themeToggleBtn = document.getElementById("theme-toggle-btn");
+      function applyTheme(theme) {
+        const normalized = theme === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", normalized);
+        if (themeToggleBtn) {
+          themeToggleBtn.textContent = normalized === "dark" ? "☀ Light Mode" : "🌙 Dark Mode";
+        }
+      }
+      const initialTheme =
+        localStorage.getItem(THEME_KEY) ||
+        localStorage.getItem(LEGACY_THEME_KEY) ||
+        (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      applyTheme(initialTheme);
+      if (themeToggleBtn) {
+        themeToggleBtn.addEventListener("click", () => {
+          const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+          try {
+            localStorage.setItem(THEME_KEY, next);
+            localStorage.setItem(LEGACY_THEME_KEY, next);
+          } catch {}
+          applyTheme(next);
+        });
+      }
 
       window.addEventListener("cs-portal-auth-ready", loadCloudData);
       if (window.CSPortalAuth?.isStaff()) {
