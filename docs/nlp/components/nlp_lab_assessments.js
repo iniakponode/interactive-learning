@@ -859,6 +859,17 @@ export function renderTopicLabAssessment(container, topic, { onScoreUpdated } = 
         lastReceipt = { ...payload, sha256 };
         const updatedScores = saveLabScore(topic.id, scorePct, mode);
         if (typeof onScoreUpdated === "function") onScoreUpdated(updatedScores);
+        if (window.CSPortalAuth && typeof window.CSPortalAuth.submitLabScore === "function") {
+          window.CSPortalAuth.submitLabScore({
+            courseId: "nlp",
+            unitId: topic.id,
+            studentName: payload.studentName,
+            matricNumber: payload.matricNumber,
+            scorePct,
+            attemptMode: mode,
+            sha256,
+          });
+        }
         render();
       });
     }

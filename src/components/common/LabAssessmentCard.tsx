@@ -239,6 +239,15 @@ export const LabAssessmentCard: React.FC<LabAssessmentCardProps> = ({ week }) =>
       setGradedAtIso(timestamp);
       setReceiptHash(digest);
       recordLabAssessment(week, parsed.scorePct, attemptMode);
+      (window as unknown as { CSPortalAuth?: { submitLabScore?: (p: Record<string, unknown>) => Promise<unknown> } }).CSPortalAuth?.submitLabScore?.({
+        courseId: 'csc817',
+        unitId: `week-${String(week).padStart(2, '0')}`,
+        studentName: state.studentName.trim() || 'Student',
+        matricNumber: (state.matricNumber || '').trim() || 'N/A',
+        scorePct: parsed.scorePct,
+        attemptMode,
+        sha256: digest,
+      });
     } finally {
       setRunning(false);
     }

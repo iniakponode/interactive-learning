@@ -302,6 +302,8 @@
     computeSha256,
     getOrCreateDeviceId,
     loadFirebaseRuntime,
+    submitLabScore,
+    flushScoreOutbox,
     portalBase,
     currentCourseId,
   };
@@ -1003,8 +1005,125 @@
     });
   }
 
+  // --- Cloud Lab Score Auto-Sync + Offline Retry Outbox ---
+  const SCORE_OUTBOX_KEY = "cs_portal_score_outbox_v1";
+
+  function readScoreOutbox() {
+    try {
+      const raw = window.localStorage.getItem(SCORE_OUTBOX_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function writeScoreOutbox(map) {
+    try {
+      window.localStorage.setItem(SCORE_OUTBOX_KEY, JSON.stringify(map));
+    } catch {}
+  }
+
+  async function pushScoreRecordToFirestore(scoreId, payload) {
+    const fb = await loadFirebaseRuntime();
+    if (!fb.enabled) return false;
+    await fb.fsMod.setDoc(fb.fsMod.doc(fb.db, "student_scores", scoreId), {
+      ...payload,
+      updatedAt: fb.fsMod.serverTimestamp(),
+    });
+    return true;
+  }
+
+  async function submitLabScore(input) {
+    try {
+      const session = getSession();
+      const courseId = String(input?.courseId || currentCourseId || "").trim();
+      if (!ALL_COURSE_IDS.includes(courseId)) return { synced: false, reason: "invalid-course" };
+      // Only sync for students with a valid 64-char Firestore credHash (staff testing does not pollute student gradebook)
+      const credHash = session?.credHash || "";
+      if (!/^[a-f0-9]{64}$/i.test(credHash)) {
+        return { synced: false, reason: "no-student-cred" };
+      }
+      const unitId = String(input?.unitId || "").trim().slice(0, 60);
+      const sha256 = String(input?.sha256 || "").trim().toLowerCase();
+      if (!unitId || !/^[a-f0-9]{64}$/.test(sha256)) {
+        return { synced: false, reason: "invalid-digest" };
+      }
+      const studentName = String(input?.studentName || session?.name || "Student").trim().slice(0, 120) || "Student";
+      const matricNumber = String(input?.matricNumber || session?.matricId || "N/A").trim().slice(0, 60) || "N/A";
+      const scorePct = Math.max(0, Math.min(100, Number(input?.scorePct ?? 0)));
+      const attemptMode = input?.attemptMode === "guided" ? "guided" : "independent";
+
+      const scoreId = `${courseId}__${unitId.replace(/[^a-zA-Z0-9_-]/g, "_")}__${credHash.slice(0, 16)}`;
+      const payload = {
+        courseId,
+        unitId,
+        studentName,
+        matricNumber,
+        credHash: credHash.toLowerCase(),
+        scorePct,
+        attemptMode,
+        sha256,
+      };
+
+      if (navigator.onLine) {
+        try {
+          const ok = await pushScoreRecordToFirestore(scoreId, payload);
+          if (ok) {
+            const box = readScoreOutbox();
+            if (box[scoreId]) {
+              delete box[scoreId];
+              writeScoreOutbox(box);
+            }
+            showShieldToast(`Lab score (${scorePct}%) synced to cloud ✓`);
+            return { synced: true };
+          }
+        } catch {
+          // Fall through to offline outbox queue
+        }
+      }
+
+      const box = readScoreOutbox();
+      box[scoreId] = payload;
+      writeScoreOutbox(box);
+      showShieldToast(`Lab score (${scorePct}%) queued offline — will auto-sync when online`);
+      return { synced: false, queued: true };
+    } catch {
+      return { synced: false };
+    }
+  }
+
+  async function flushScoreOutbox() {
+    if (!navigator.onLine) return 0;
+    const box = readScoreOutbox();
+    const entries = Object.entries(box);
+    if (!entries.length) return 0;
+    let syncedCount = 0;
+    for (const [scoreId, payload] of entries) {
+      try {
+        const ok = await pushScoreRecordToFirestore(scoreId, payload);
+        if (ok) {
+          delete box[scoreId];
+          syncedCount++;
+        }
+      } catch {
+        // Keep in outbox for next retry
+      }
+    }
+    writeScoreOutbox(box);
+    if (syncedCount > 0) {
+      showShieldToast(`Synced ${syncedCount} offline lab score${syncedCount === 1 ? "" : "s"} to cloud ✓`);
+    }
+    return syncedCount;
+  }
+
+  window.addEventListener("online", () => {
+    flushScoreOutbox().catch(() => {});
+  });
+
   async function initGate() {
     initPwaSupport();
+    flushScoreOutbox().catch(() => {});
     const fb = await loadFirebaseRuntime();
     const fbEnabled = Boolean(fb.enabled);
     const session = getSession();

@@ -7,7 +7,7 @@
  * - Caches Pyodide WASM & Google Fonts (Cache-First) so Python Graded Labs run 100% offline after 1st load
  * - Bypasses Firebase Auth / Firestore APIs so online authentication & 1-device lock stay live
  */
-const SHELL_CACHE = "cs-portal-shell-v2";
+const SHELL_CACHE = "cs-portal-shell-v3";
 const RUNTIME_CACHE = "cs-portal-runtime-v1";
 
 const CORE_SHELL_URLS = [
@@ -25,26 +25,26 @@ const CORE_SHELL_URLS = [
 const COURSE_ASSETS = {
   "csc817": [
     "./csc817/",
-    "./csc817/assets/index-CZ83czDp.js",
+    "./csc817/assets/index-C1iA0G3K.js",
     "./csc817/assets/index-CZfo0TtC.css",
     "./csc817/index.html",
     "./csc817/sql-wasm.wasm"
   ],
   "csc723": [
     "./csc723/",
-    "./csc723/assets/index-C42jbA26.js",
+    "./csc723/assets/index-CaE1f2HJ.js",
     "./csc723/assets/index-D3rtoJt_.css",
     "./csc723/index.html"
   ],
   "discrete-math": [
     "./discrete-math/",
+    "./discrete-math/assets/index-CXTzKQ0o.js",
     "./discrete-math/assets/index-D1T-uZ0T.css",
-    "./discrete-math/assets/index-D4JbOWiu.js",
     "./discrete-math/index.html"
   ],
   "ml": [
     "./ml/",
-    "./ml/assets/index-Bb3zBhtd.js",
+    "./ml/assets/index-CWSs2V5F.js",
     "./ml/assets/index-D7j4IpP6.css",
     "./ml/index.html"
   ],
