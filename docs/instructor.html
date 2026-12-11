@@ -207,6 +207,49 @@
         <pre id="share-cred-text" style="margin:0;white-space:pre-wrap;font-family:inherit;"></pre>
       </div>
 
+      <!-- Bulk CSV Student Import (300+ students via chunked Firestore writeBatch) -->
+      <div style="margin:14px 0;padding:14px;border:1px dashed var(--border);border-radius:10px;background:rgba(15,23,42,.35);">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+          <div>
+            <strong style="font-size:14px;">Bulk CSV Student Import (Large Classes: 300+ Students)</strong>
+            <p class="sub" style="margin-top:2px;">Upload a CSV roster (<code>StudentName,MatricID</code> or optional <code>Courses</code> column like <code>csc817;csc723</code>). Rows without a <code>Courses</code> column inherit the ticked <strong>Allowed Courses</strong> above.</p>
+          </div>
+          <button type="button" class="btn" id="download-csv-template-btn" style="font-size:12px;">Download CSV Template</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px;">
+          <input type="file" id="bulk-csv-input" accept=".csv,text/csv" style="max-width:300px;" />
+          <label style="font-size:12.5px;color:var(--sub);display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="bulk-skip-existing" checked />
+            Skip Matric IDs already in Firestore
+          </label>
+          <button type="button" class="btn btn-primary" id="bulk-import-btn" disabled>Import CSV &amp; Generate Keys</button>
+          <button type="button" class="btn btn-ok" id="bulk-download-keys-btn" hidden>Download Generated Keys (.csv)</button>
+        </div>
+        <div id="bulk-import-status" class="sub" style="min-height:18px;"></div>
+      </div>
+
+      <!-- Search & Filter Bar for Large Student Tables -->
+      <div class="toolbar" style="margin-top:8px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1;">
+          <input type="text" id="cred-search" placeholder="Search by student name or Matric ID…" style="min-width:230px;flex:1;max-width:340px;" />
+          <select id="cred-filter-course" aria-label="Filter students by course">
+            <option value="all">All Courses</option>
+            <option value="csc817">CSC 817</option>
+            <option value="csc723">CSC 723</option>
+            <option value="discrete-math">Discrete Math</option>
+            <option value="ml">ML Algorithms</option>
+            <option value="nlp">No-Code NLP</option>
+          </select>
+          <select id="cred-filter-device" aria-label="Filter students by device status">
+            <option value="all">All Device States</option>
+            <option value="locked">Device Locked</option>
+            <option value="unclaimed">Unclaimed</option>
+            <option value="revoked">Revoked</option>
+          </select>
+        </div>
+        <span id="cred-count-label" class="sub"></span>
+      </div>
+
       <div class="table-wrap">
         <table>
           <thead>
@@ -296,6 +339,10 @@
     (function () {
       const records = [];
       let cloudScoresCache = [];
+      let cloudCredsCache = [];
+      let lastBulkGeneratedRows = [];
+      let currentCanRevoke = false;
+      let currentFbRef = null;
 
       function escapeHtml(s) {
         return String(s ?? "")
@@ -515,6 +562,8 @@
 
         // 1. Load Student Credentials scoped to assigned courses
         const credTbody = document.getElementById("creds-tbody");
+        currentCanRevoke = canRevoke;
+        currentFbRef = fb;
         try {
           const snap = await fb.fsMod.getDocs(fb.fsMod.collection(fb.db, "student_credentials"));
           const items = [];
@@ -526,37 +575,8 @@
             }
           });
           items.sort((a, b) => String(a.studentName || "").localeCompare(String(b.studentName || "")));
-          credTbody.innerHTML = items.length
-            ? items.map((c) => `
-              <tr>
-                <td><strong>${escapeHtml(c.studentName)}</strong></td>
-                <td class="mono">${escapeHtml(c.matricNumber)}</td>
-                <td>${(c.allowedCourses || []).map((cid) => `<span class="pill" style="background:var(--muted);margin-right:3px;">${escapeHtml(cid)}</span>`).join("")}</td>
-                <td><span class="pill ${c.active ? "pill-ok" : "pill-err"}">${c.active ? "Active" : "Revoked"}</span></td>
-                <td>${c.boundDeviceId ? `<span class="pill pill-warn">Locked</span> <span class="mono">${escapeHtml(c.boundDeviceInfo || c.boundDeviceId.slice(0, 10))}</span>` : `<span class="pill pill-ok">Unclaimed</span>`}</td>
-                <td style="display:flex;gap:6px;flex-wrap:wrap;">
-                  <button type="button" class="btn" style="padding:4px 9px;font-size:11.5px;" data-reset-id="${escapeHtml(c.id)}" ${c.boundDeviceId ? "" : "disabled"}>Reset Device</button>
-                  ${canRevoke ? `<button type="button" class="btn btn-danger" style="padding:4px 9px;font-size:11.5px;" data-toggle-id="${escapeHtml(c.id)}" data-next-active="${c.active ? "false" : "true"}">${c.active ? "Revoke" : "Reactivate"}</button>` : ""}
-                </td>
-              </tr>`).join("")
-            : '<tr><td colspan="6" style="text-align:center;color:var(--sub);padding:16px;">No student credentials in your assigned courses yet.</td></tr>';
-
-          credTbody.querySelectorAll("[data-reset-id]").forEach((btn) => {
-            btn.addEventListener("click", async () => {
-              await fb.fsMod.updateDoc(fb.fsMod.doc(fb.db, "student_credentials", btn.dataset.resetId), {
-                boundDeviceId: null, boundDeviceInfo: null, boundAt: null,
-              });
-              loadCloudData();
-            });
-          });
-          credTbody.querySelectorAll("[data-toggle-id]").forEach((btn) => {
-            btn.addEventListener("click", async () => {
-              await fb.fsMod.updateDoc(fb.fsMod.doc(fb.db, "student_credentials", btn.dataset.toggleId), {
-                active: btn.dataset.nextActive === "true",
-              });
-              loadCloudData();
-            });
-          });
+          cloudCredsCache = items;
+          renderCredentialsTable();
         } catch (err) {
           credTbody.innerHTML = `<tr><td colspan="6" style="color:var(--err);padding:16px;">Error loading credentials: ${escapeHtml(err.message || err)}</td></tr>`;
         }
@@ -687,6 +707,250 @@
           document.getElementById("copy-share-btn").textContent = "Copied!";
           setTimeout(() => { document.getElementById("copy-share-btn").textContent = "Copy Message"; }, 1800);
         } catch {}
+      });
+
+      function renderCredentialsTable() {
+        const credTbody = document.getElementById("creds-tbody");
+        const q = (document.getElementById("cred-search")?.value || "").trim().toLowerCase();
+        const cFilter = document.getElementById("cred-filter-course")?.value || "all";
+        const dFilter = document.getElementById("cred-filter-device")?.value || "all";
+
+        const filtered = cloudCredsCache.filter((c) => {
+          if (q) {
+            const hay = `${c.studentName || ""} ${c.matricNumber || ""}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          if (cFilter !== "all" && !(c.allowedCourses || []).includes(cFilter)) return false;
+          if (dFilter === "locked" && !c.boundDeviceId) return false;
+          if (dFilter === "unclaimed" && (c.boundDeviceId || !c.active)) return false;
+          if (dFilter === "revoked" && c.active) return false;
+          return true;
+        });
+
+        const countEl = document.getElementById("cred-count-label");
+        if (countEl) {
+          countEl.textContent = `Showing ${filtered.length} of ${cloudCredsCache.length} students`;
+        }
+
+        const displayItems = filtered.slice(0, 250);
+        credTbody.innerHTML = displayItems.length
+          ? displayItems.map((c) => `
+            <tr>
+              <td><strong>${escapeHtml(c.studentName)}</strong></td>
+              <td class="mono">${escapeHtml(c.matricNumber)}</td>
+              <td>${(c.allowedCourses || []).map((cid) => `<span class="pill" style="background:var(--muted);margin-right:3px;">${escapeHtml(cid)}</span>`).join("")}</td>
+              <td><span class="pill ${c.active ? "pill-ok" : "pill-err"}">${c.active ? "Active" : "Revoked"}</span></td>
+              <td>${c.boundDeviceId ? `<span class="pill pill-warn">Locked</span> <span class="mono">${escapeHtml(c.boundDeviceInfo || c.boundDeviceId.slice(0, 10))}</span>` : `<span class="pill pill-ok">Unclaimed</span>`}</td>
+              <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn" style="padding:4px 9px;font-size:11.5px;" data-reset-id="${escapeHtml(c.id)}" ${c.boundDeviceId ? "" : "disabled"}>Reset Device</button>
+                ${currentCanRevoke ? `<button type="button" class="btn btn-danger" style="padding:4px 9px;font-size:11.5px;" data-toggle-id="${escapeHtml(c.id)}" data-next-active="${c.active ? "false" : "true"}">${c.active ? "Revoke" : "Reactivate"}</button>` : ""}
+              </td>
+            </tr>`).join("") + (filtered.length > 250 ? `<tr><td colspan="6" style="text-align:center;color:var(--sub);padding:12px;">Showing first 250 of ${filtered.length} matches. Use the search box above to narrow down a specific student.</td></tr>` : "")
+          : '<tr><td colspan="6" style="text-align:center;color:var(--sub);padding:16px;">No matching student credentials found.</td></tr>';
+
+        credTbody.querySelectorAll("[data-reset-id]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            if (!currentFbRef?.enabled) return;
+            await currentFbRef.fsMod.updateDoc(currentFbRef.fsMod.doc(currentFbRef.db, "student_credentials", btn.dataset.resetId), {
+              boundDeviceId: null, boundDeviceInfo: null, boundAt: null,
+            });
+            loadCloudData();
+          });
+        });
+        credTbody.querySelectorAll("[data-toggle-id]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            if (!currentFbRef?.enabled) return;
+            await currentFbRef.fsMod.updateDoc(currentFbRef.fsMod.doc(currentFbRef.db, "student_credentials", btn.dataset.toggleId), {
+              active: btn.dataset.nextActive === "true",
+            });
+            loadCloudData();
+          });
+        });
+      }
+
+      document.getElementById("cred-search").addEventListener("input", renderCredentialsTable);
+      document.getElementById("cred-filter-course").addEventListener("change", renderCredentialsTable);
+      document.getElementById("cred-filter-device").addEventListener("change", renderCredentialsTable);
+
+      // RFC-4180 compliant CSV parser (handles BOM, quoted commas, CRLF/LF)
+      function parseCsvText(rawText) {
+        const text = String(rawText || "").replace(/^\uFEFF/, "");
+        const rows = [];
+        let row = [];
+        let field = "";
+        let inQuotes = false;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (text[i + 1] === '"') { field += '"'; i++; }
+              else { inQuotes = false; }
+            } else {
+              field += ch;
+            }
+          } else if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ",") {
+            row.push(field.trim());
+            field = "";
+          } else if (ch === "\r" || ch === "\n") {
+            if (ch === "\r" && text[i + 1] === "\n") i++;
+            row.push(field.trim());
+            if (row.some((cell) => cell.length > 0)) rows.push(row);
+            row = [];
+            field = "";
+          } else {
+            field += ch;
+          }
+        }
+        row.push(field.trim());
+        if (row.some((cell) => cell.length > 0)) rows.push(row);
+        return rows;
+      }
+
+      document.getElementById("download-csv-template-btn").addEventListener("click", () => {
+        const templateRows = [
+          ["StudentName", "MatricID", "Courses"],
+          ["Ada Lovelace", "CS-2026-001", "csc817;csc723"],
+          ["Alan Turing", "CS-2026-002", "csc723"],
+          ["Grace Hopper", "CS-2026-003", ""],
+        ];
+        downloadCsv(templateRows, "student-roster-template.csv");
+      });
+
+      const bulkInput = document.getElementById("bulk-csv-input");
+      const bulkBtn = document.getElementById("bulk-import-btn");
+      const bulkDlBtn = document.getElementById("bulk-download-keys-btn");
+      const bulkStatus = document.getElementById("bulk-import-status");
+
+      bulkInput.addEventListener("change", () => {
+        bulkBtn.disabled = !bulkInput.files?.length;
+        if (bulkInput.files?.length) {
+          bulkStatus.textContent = `Ready to import: ${bulkInput.files[0].name}`;
+        }
+      });
+
+      bulkDlBtn.addEventListener("click", () => {
+        if (!lastBulkGeneratedRows.length) return;
+        downloadCsv(lastBulkGeneratedRows, `student-credentials-${new Date().toISOString().slice(0, 10)}.csv`);
+      });
+
+      bulkBtn.addEventListener("click", async () => {
+        const file = bulkInput.files?.[0];
+        if (!file) return;
+        const session = window.CSPortalAuth.getSession();
+        const fb = await window.CSPortalAuth.loadFirebaseRuntime();
+        if (!fb.enabled) {
+          bulkStatus.innerHTML = '<span style="color:var(--err);">Firebase Firestore must be connected to run bulk imports.</span>';
+          return;
+        }
+        const assigned = session.role === "admin" ? window.CSPortalAuth.ALL_COURSE_IDS : (session.unlockedCourses || []);
+        const defaultCourses = Array.from(document.querySelectorAll('input[name="cred-course"]:checked'))
+          .map((el) => el.value)
+          .filter((cid) => assigned.includes(cid));
+
+        const parsedRows = parseCsvText(await file.text());
+        if (parsedRows.length < 2) {
+          bulkStatus.innerHTML = '<span style="color:var(--err);">CSV needs a header row and at least one student row.</span>';
+          return;
+        }
+
+        const headers = parsedRows[0].map((h) => h.toLowerCase().replace(/[^a-z0-9]/g, ""));
+        const nameIdx = headers.findIndex((h) => ["studentname", "name", "fullname", "student"].includes(h));
+        const matricIdx = headers.findIndex((h) => ["matricid", "matric", "matricnumber", "matricno", "studentid", "regno", "id"].includes(h));
+        const coursesIdx = headers.findIndex((h) => ["courses", "course", "allowedcourses", "courseids"].includes(h));
+
+        if (nameIdx === -1 || matricIdx === -1) {
+          bulkStatus.innerHTML = '<span style="color:var(--err);">CSV header must include Name (e.g., <code>StudentName</code>) and Matric ID (e.g., <code>MatricID</code>) columns.</span>';
+          return;
+        }
+
+        const skipExisting = document.getElementById("bulk-skip-existing").checked;
+        const existingMatrics = new Set(cloudCredsCache.map((c) => String(c.matricNumber || "").trim().toLowerCase()));
+        const seenInCsv = new Set();
+
+        const validEntries = [];
+        let skippedDup = 0;
+        let skippedInvalid = 0;
+
+        for (let r = 1; r < parsedRows.length; r++) {
+          const cols = parsedRows[r];
+          const studentName = (cols[nameIdx] || "").trim();
+          const matricNumber = (cols[matricIdx] || "").trim();
+          if (!studentName || !matricNumber) { skippedInvalid++; continue; }
+
+          const matricKey = matricNumber.toLowerCase();
+          if (seenInCsv.has(matricKey) || (skipExisting && existingMatrics.has(matricKey))) {
+            skippedDup++;
+            continue;
+          }
+          seenInCsv.add(matricKey);
+
+          let rowCourses = defaultCourses;
+          if (coursesIdx !== -1 && cols[coursesIdx]) {
+            const parsedCourses = cols[coursesIdx]
+              .split(/[;|\s]+/)
+              .map((s) => s.trim().toLowerCase())
+              .filter((cid) => assigned.includes(cid));
+            if (parsedCourses.length > 0) rowCourses = Array.from(new Set(parsedCourses));
+          }
+          if (!rowCourses.length) { skippedInvalid++; continue; }
+
+          const accessKey = generateAccessKey();
+          const credHash = await window.CSPortalAuth.computeSha256(`${matricKey}:${accessKey}`);
+          validEntries.push({ studentName, matricNumber, allowedCourses: rowCourses, accessKey, credHash });
+        }
+
+        if (!validEntries.length) {
+          bulkStatus.innerHTML = `<span style="color:var(--warn);">No new valid students to import (skipped ${skippedDup} duplicate(s), ${skippedInvalid} invalid/missing-course row(s)).</span>`;
+          return;
+        }
+
+        bulkBtn.disabled = true;
+        const BATCH_SIZE = 400; // Firestore limit is 500 per atomic writeBatch
+        const totalBatches = Math.ceil(validEntries.length / BATCH_SIZE);
+        try {
+          for (let b = 0; b < totalBatches; b++) {
+            const chunk = validEntries.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
+            bulkStatus.textContent = `Saving batch ${b + 1} of ${totalBatches} (${Math.min((b + 1) * BATCH_SIZE, validEntries.length)} / ${validEntries.length} students)…`;
+            const batch = fb.fsMod.writeBatch(fb.db);
+            for (const entry of chunk) {
+              const ref = fb.fsMod.doc(fb.db, "student_credentials", entry.credHash);
+              batch.set(ref, {
+                studentName: entry.studentName,
+                matricNumber: entry.matricNumber,
+                allowedCourses: entry.allowedCourses,
+                active: true,
+                boundDeviceId: null,
+                boundDeviceInfo: null,
+                boundAt: null,
+                createdAt: fb.fsMod.serverTimestamp(),
+                createdBy: session?.uid || session?.role || "staff",
+              });
+            }
+            await batch.commit();
+          }
+
+          lastBulkGeneratedRows = [
+            ["Student Name", "Matric ID", "Personal Access Key", "Allowed Courses", "Portal URL"],
+            ...validEntries.map((e) => [
+              e.studentName,
+              e.matricNumber,
+              e.accessKey,
+              e.allowedCourses.join(";"),
+              "https://iniakponode.github.io/interactive-learning/",
+            ]),
+          ];
+          bulkDlBtn.hidden = false;
+          downloadCsv(lastBulkGeneratedRows, `student-credentials-${new Date().toISOString().slice(0, 10)}.csv`);
+          bulkStatus.innerHTML = `<span style="color:var(--ok);"><strong>Imported ${validEntries.length} student(s) in ${totalBatches} batch(es)!</strong> Keys CSV downloaded automatically (skipped ${skippedDup} duplicate(s), ${skippedInvalid} invalid). Keep the CSV safe — keys are hashed in Firestore.</span>`;
+          bulkInput.value = "";
+          await loadCloudData();
+        } catch (err) {
+          bulkStatus.innerHTML = `<span style="color:var(--err);">Bulk import failed: ${escapeHtml(err.message || err)}</span>`;
+        } finally {
+          bulkBtn.disabled = !bulkInput.files?.length;
+        }
       });
 
       window.addEventListener("cs-portal-auth-ready", loadCloudData);
