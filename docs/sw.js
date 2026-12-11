@@ -7,7 +7,7 @@
  * - Caches Pyodide WASM & Google Fonts (Cache-First) so Python Graded Labs run 100% offline after 1st load
  * - Bypasses Firebase Auth / Firestore APIs so online authentication & 1-device lock stay live
  */
-const SHELL_CACHE = "cs-portal-shell-v5";
+const SHELL_CACHE = "cs-portal-shell-v6";
 const RUNTIME_CACHE = "cs-portal-runtime-v1";
 
 const CORE_SHELL_URLS = [
@@ -73,14 +73,14 @@ const COURSE_ASSETS = {
   ],
   "cpp": [
     "./cpp/",
-    "./cpp/assets/index-CNdJghxP.js",
     "./cpp/assets/index-CyMjKAMq.css",
+    "./cpp/assets/index-D06paOHM.js",
     "./cpp/index.html"
   ],
   "env-ai": [
     "./env-ai/",
-    "./env-ai/assets/index-BL4LiIpU.css",
-    "./env-ai/assets/index-BWSkaMur.js",
+    "./env-ai/assets/index-CJjoTJM6.css",
+    "./env-ai/assets/index-j6pLnqEd.js",
     "./env-ai/index.html"
   ]
 };
