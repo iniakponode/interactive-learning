@@ -54,7 +54,7 @@ rules_version = '2';
 // Collection: student_scores
 // Document ID: {scoreId}
 // Fields:
-//   - courseId: string (required, enum: 'csc817' | 'csc723' | 'discrete-math' | 'ml' | 'nlp')
+//   - courseId: string (required, enum: 'csc817' | 'csc723' | 'discrete-math' | 'ml' | 'nlp' | 'cpp')
 //   - unitId: string (required, 1..60 chars) - Week or unit identifier
 //   - studentName: string (required, 1..120 chars) - Student full name
 //   - matricNumber: string (required, 1..60 chars) - Student matriculation number
@@ -72,7 +72,7 @@ rules_version = '2';
 //   - `delete`: Active admin only.
 //
 // Collection: course_timelines
-// Document ID: {courseId} (enum: 'csc817' | 'csc723' | 'discrete-math' | 'ml' | 'nlp')
+// Document ID: {courseId} (enum: 'csc817' | 'csc723' | 'discrete-math' | 'ml' | 'nlp' | 'cpp')
 // Fields:
 //   - courseId: string (required, immutable, matches document ID and valid course enum)
 //   - updatedAt: timestamp (required) - Last update timestamp
@@ -156,7 +156,7 @@ service cloud.firestore {
     // Validate allowed course ID enum
     function isValidCourseId(courseId) {
       return courseId is string &&
-             courseId in ['csc817', 'csc723', 'discrete-math', 'ml', 'nlp'];
+             courseId in ['csc817', 'csc723', 'discrete-math', 'ml', 'nlp', 'cpp'];
     }
 
     // Check if authenticated staff member can manage a specific course
@@ -308,7 +308,7 @@ service cloud.firestore {
 
       return hasOnlyAllowedFields(allowedFields) &&
              hasRequiredFields(allowedFields) &&
-             data.courseId in ['csc817', 'csc723', 'discrete-math', 'ml', 'nlp'] &&
+             isValidCourseId(data.courseId) &&
              isValidString(data.unitId, 1, 60) &&
              isValidString(data.studentName, 1, 120) &&
              isValidString(data.matricNumber, 1, 60) &&

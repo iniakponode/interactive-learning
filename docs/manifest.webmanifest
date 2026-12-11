@@ -54,6 +54,11 @@
       "name": "No-Code NLP Platform",
       "short_name": "NLP",
       "url": "./nlp/index.html"
+    },
+    {
+      "name": "COS 201 — Computer Programming I (C++17)",
+      "short_name": "COS 201 C++",
+      "url": "./cpp/index.html"
     }
   ]
 }

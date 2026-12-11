@@ -17,6 +17,7 @@
     "discrete-math": "Discrete Mathematics for Computer Science",
     ml: "Introduction to Machine Learning Algorithms",
     nlp: "No-Code NLP Learning Platform",
+    cpp: "COS 201 — Computer Programming I (C++17)",
   };
   const ALL_COURSE_IDS = Object.keys(COURSE_LABELS);
 
@@ -27,6 +28,7 @@
       "discrete-math": ["f4aa5065fbce81fa3aae2479575071e045890e1858a2aa9fb5dffdb96dbe4aa3"], // DMATH-2026
       ml: ["c2cb7e73869ca164a9fd14f480b17c4fc8dafb5b73ef9bd776fd85a3113e7bc5"], // ML-2026
       nlp: ["6aa861506776903986a219265ecad1a9ccdc6ebb64a82154f8069add0ed28bdd"], // NLP-2026
+      cpp: ["03de24dbab976f8f26f557dfcaab69c21c499e762e426286373a25d47207599f"], // CPP-2026
     },
     // Admin Passcode SHA-256 ("ADMIN-2026")
     adminCodeHashes: [
@@ -52,6 +54,7 @@
     "csc817_interactive_lab_progress_v1",
     "discrete_math_pgd_progress_v1",
     "ml_algorithms_msc_progress_v1",
+    "cos201_cpp_interactive_lab_progress_v1",
   ];
 
   async function computeSha256(text) {
