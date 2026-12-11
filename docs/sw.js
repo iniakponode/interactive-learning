@@ -73,8 +73,8 @@ const COURSE_ASSETS = {
   ],
   "cpp": [
     "./cpp/",
-    "./cpp/assets/index-GBTJ_sHt.js",
-    "./cpp/assets/index-oXD1RfjQ.css",
+    "./cpp/assets/index-CNdJghxP.js",
+    "./cpp/assets/index-CyMjKAMq.css",
     "./cpp/index.html"
   ]
 };
