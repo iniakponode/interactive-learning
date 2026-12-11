@@ -59,6 +59,11 @@
       "name": "COS 201 — Computer Programming I (C++17)",
       "short_name": "COS 201 C++",
       "url": "./cpp/index.html"
+    },
+    {
+      "name": "Environmental Artificial Intelligence",
+      "short_name": "Env AI",
+      "url": "./env-ai/index.html"
     }
   ]
 }

@@ -13,7 +13,7 @@ rules_version = '2';
 //   - email: string (required, 3..150 chars, valid email format) - Staff email (PII)
 //   - name: string (required, 1..120 chars) - Staff display name
 //   - role: string (required, enum: 'admin' | 'lecturer' | 'assistant') - RBAC tier
-//   - assignedCourses: list (required, 0..10 items, string elements 1..64 chars) - Scoped course IDs
+//   - assignedCourses: list (required, 0..25 items, string elements 1..64 chars) - Scoped course IDs
 //   - active: bool (required) - Whether staff account is active
 //   - createdAt: timestamp (required, immutable after create) - Creation timestamp
 //   - createdBy: string (required, 1..128 chars, matches creator UID, immutable after create)
@@ -34,7 +34,7 @@ rules_version = '2';
 // Fields:
 //   - studentName: string (required, 1..120 chars) - Student full name
 //   - matricNumber: string (required, 1..60 chars) - Student matriculation number
-//   - allowedCourses: list (required, 1..10 items, string elements 1..64 chars) - Permitted courses
+//   - allowedCourses: list (required, 1..25 items, string elements 1..64 chars) - Permitted courses
 //   - active: bool (required) - Whether credential is active
 //   - boundDeviceId: string | null (required key, 1..128 chars when string; 8..128 on student claim)
 //   - boundDeviceInfo: string | null (required key, 0..200 chars when string)
@@ -54,7 +54,7 @@ rules_version = '2';
 // Collection: student_scores
 // Document ID: {scoreId}
 // Fields:
-//   - courseId: string (required, enum: 'csc817' | 'csc723' | 'discrete-math' | 'ml' | 'nlp' | 'cpp')
+//   - courseId: string (required, enum: 'csc817' | 'csc723' | 'discrete-math' | 'ml' | 'nlp' | 'cpp' | 'env-ai')
 //   - unitId: string (required, 1..60 chars) - Week or unit identifier
 //   - studentName: string (required, 1..120 chars) - Student full name
 //   - matricNumber: string (required, 1..60 chars) - Student matriculation number
@@ -72,7 +72,7 @@ rules_version = '2';
 //   - `delete`: Active admin only.
 //
 // Collection: course_timelines
-// Document ID: {courseId} (enum: 'csc817' | 'csc723' | 'discrete-math' | 'ml' | 'nlp' | 'cpp')
+// Document ID: {courseId} (enum: 'csc817' | 'csc723' | 'discrete-math' | 'ml' | 'nlp' | 'cpp' | 'env-ai')
 // Fields:
 //   - courseId: string (required, immutable, matches document ID and valid course enum)
 //   - updatedAt: timestamp (required) - Last update timestamp
@@ -156,7 +156,7 @@ service cloud.firestore {
     // Validate allowed course ID enum
     function isValidCourseId(courseId) {
       return courseId is string &&
-             courseId in ['csc817', 'csc723', 'discrete-math', 'ml', 'nlp', 'cpp'];
+             courseId in ['csc817', 'csc723', 'discrete-math', 'ml', 'nlp', 'cpp', 'env-ai'];
     }
 
     // Check if authenticated staff member can manage a specific course
@@ -203,11 +203,12 @@ service cloud.firestore {
       return val == null || isValidString(val, minLen, maxLen);
     }
 
-    // Deep-validate a list of course ID strings (max 10 elements, each 1..64 chars)
+    // Deep-validate a list of course ID strings (max 25 elements, each 1..64 chars)
     function isValidCourseList(courses, minSize, maxSize) {
       return courses is list &&
              courses.size() >= minSize &&
              courses.size() <= maxSize &&
+             courses.size() <= 25 &&
              (courses.size() < 1 || isValidString(courses[0], 1, 64)) &&
              (courses.size() < 2 || isValidString(courses[1], 1, 64)) &&
              (courses.size() < 3 || isValidString(courses[2], 1, 64)) &&
@@ -217,7 +218,22 @@ service cloud.firestore {
              (courses.size() < 7 || isValidString(courses[6], 1, 64)) &&
              (courses.size() < 8 || isValidString(courses[7], 1, 64)) &&
              (courses.size() < 9 || isValidString(courses[8], 1, 64)) &&
-             (courses.size() < 10 || isValidString(courses[9], 1, 64));
+             (courses.size() < 10 || isValidString(courses[9], 1, 64)) &&
+             (courses.size() < 11 || isValidString(courses[10], 1, 64)) &&
+             (courses.size() < 12 || isValidString(courses[11], 1, 64)) &&
+             (courses.size() < 13 || isValidString(courses[12], 1, 64)) &&
+             (courses.size() < 14 || isValidString(courses[13], 1, 64)) &&
+             (courses.size() < 15 || isValidString(courses[14], 1, 64)) &&
+             (courses.size() < 16 || isValidString(courses[15], 1, 64)) &&
+             (courses.size() < 17 || isValidString(courses[16], 1, 64)) &&
+             (courses.size() < 18 || isValidString(courses[17], 1, 64)) &&
+             (courses.size() < 19 || isValidString(courses[18], 1, 64)) &&
+             (courses.size() < 20 || isValidString(courses[19], 1, 64)) &&
+             (courses.size() < 21 || isValidString(courses[20], 1, 64)) &&
+             (courses.size() < 22 || isValidString(courses[21], 1, 64)) &&
+             (courses.size() < 23 || isValidString(courses[22], 1, 64)) &&
+             (courses.size() < 24 || isValidString(courses[23], 1, 64)) &&
+             (courses.size() < 25 || isValidString(courses[24], 1, 64));
     }
 
     // Verify that `credHash` belongs to an active student credential enrolled in `courseId`
@@ -250,7 +266,7 @@ service cloud.firestore {
              isValidEmail(data.email) &&
              isValidString(data.name, 1, 120) &&
              data.role in ['admin', 'lecturer', 'assistant'] &&
-             isValidCourseList(data.assignedCourses, 0, 10) &&
+             isValidCourseList(data.assignedCourses, 0, 25) &&
              data.active is bool &&
              data.createdAt is timestamp &&
              isValidString(data.createdBy, 1, 128);
@@ -273,7 +289,7 @@ service cloud.firestore {
              hasRequiredFields(allowedFields) &&
              isValidString(data.studentName, 1, 120) &&
              isValidString(data.matricNumber, 1, 60) &&
-             isValidCourseList(data.allowedCourses, 1, 10) &&
+             isValidCourseList(data.allowedCourses, 1, 25) &&
              data.active is bool &&
              isValidNullableString(data.boundDeviceId, 1, 128) &&
              isValidNullableString(data.boundDeviceInfo, 0, 200) &&
