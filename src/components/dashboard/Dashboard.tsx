@@ -65,10 +65,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSelectView }) => {
 
 | Component | Weight | Score |
 | :--- | :---: | :---: |
-| Weekly Practical Labs & Quizzes | 20% | ${grades.labsScore} / 20 |
-| Mid-Course Assessment | 10% | ${grades.midCourseScore} / 10 |
-| Capstone Project & Report | 20% | ${grades.capstoneScore} / 20 |
-| Final Exam Readiness | 50% | ${grades.finalExamScore} / 50 |
+| Weekly Practical Labs & Quizzes | 12% | ${grades.labsScore} / 12 |
+| Mid-Course Exam | 6% | ${grades.midCourseScore} / 6 |
+| Capstone Project & Report | 12% | ${grades.capstoneScore} / 12 |
+| Final Exam Readiness | 70% | ${grades.finalExamScore} / 70 |
 | **Total Weighted Score** | **100%** | **${grades.totalScore} / 100 (${grades.letterGrade})** |
 
 ## Weekly Practical Lab & Quiz Breakdown
@@ -107,19 +107,19 @@ ${rows}
   const gradeCards = [
     {
       label: 'Weekly Practical Labs',
-      weight: '20%',
+      weight: '12%',
       score: grades.labsScore,
-      max: 20,
+      max: 12,
       color: 'bg-indigo-600',
       note: 'Automated lab checks & weekly quizzes (Weeks 1–13)',
       action: () =>
         onSelectView({ type: 'week', weekNumber: state.lastVisitedWeek || 1 }),
     },
     {
-      label: 'Mid-Course Assessment',
-      weight: '10%',
+      label: 'Mid-Course Exam',
+      weight: '6%',
       score: grades.midCourseScore,
-      max: 10,
+      max: 6,
       color: 'bg-amber-500',
       note:
         state.midCourseBestScore !== null
@@ -129,18 +129,18 @@ ${rows}
     },
     {
       label: 'Capstone Project & Report',
-      weight: '20%',
+      weight: '12%',
       score: grades.capstoneScore,
-      max: 20,
+      max: 12,
       color: 'bg-emerald-500',
       note: `${state.capstone.completedCriteria.length} / 8 syllabus rubric milestones ready`,
       action: () => onSelectView({ type: 'capstone' }),
     },
     {
       label: 'Final Exam Readiness',
-      weight: '50%',
+      weight: '70%',
       score: grades.finalExamScore,
-      max: 50,
+      max: 70,
       color: 'bg-violet-600',
       note:
         state.finalExamBestScore !== null
@@ -221,7 +221,7 @@ ${rows}
               Syllabus Assessment & Gradebook
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-              Tracks your progress using the exact CSC 817 / CSC 815 weighting (20% Labs, 10% Mid-Course, 20% Capstone, 50% Final Exam).
+              Tracks your progress using the unified syllabus weighting (12% Labs, 6% Mid-Course Exam, 12% Capstone, 70% Final Exam).
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

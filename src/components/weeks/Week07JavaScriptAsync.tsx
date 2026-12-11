@@ -367,10 +367,10 @@ export const Week07JavaScriptAsync: React.FC<{
       <div className="rounded-2xl border border-amber-200 dark:border-amber-900 bg-amber-50/70 dark:bg-amber-950/30 p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="font-bold text-sm text-amber-900 dark:text-amber-200">
-            Ready for the Week 7 Mid-Course Assessment (10% Weight)?
+            Ready for the Week 7 Mid-Course Exam (6% Weight)?
           </p>
           <p className="text-xs text-amber-800/80 dark:text-amber-300/80">
-            Open &quot;Mid-Course Exam (10%)&quot; in the left sidebar to test your mastery of Weeks 1–7.
+            Open &quot;Mid-Course Exam (6%)&quot; in the left sidebar to test your mastery of Weeks 1–7.
           </p>
         </div>
         <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 dark:text-amber-300">

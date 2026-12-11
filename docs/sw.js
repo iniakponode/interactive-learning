@@ -7,7 +7,7 @@
  * - Caches Pyodide WASM & Google Fonts (Cache-First) so Python Graded Labs run 100% offline after 1st load
  * - Bypasses Firebase Auth / Firestore APIs so online authentication & 1-device lock stay live
  */
-const SHELL_CACHE = "cs-portal-shell-v1";
+const SHELL_CACHE = "cs-portal-shell-v2";
 const RUNTIME_CACHE = "cs-portal-runtime-v1";
 
 const CORE_SHELL_URLS = [
@@ -23,37 +23,33 @@ const CORE_SHELL_URLS = [
 ];
 
 const COURSE_ASSETS = {
-  csc817: [
+  "csc817": [
     "./csc817/",
+    "./csc817/assets/index-CZ83czDp.js",
+    "./csc817/assets/index-CZfo0TtC.css",
     "./csc817/index.html",
-    "./csc817/assets/index-C8gezbuz.css",
-    "./csc817/assets/index-Dh9Cmmbx.js",
-    "./csc817/sql-wasm.wasm",
+    "./csc817/sql-wasm.wasm"
   ],
-  csc723: [
+  "csc723": [
     "./csc723/",
-    "./csc723/index.html",
-    "./csc723/assets/index-Bxj7B0AO.js",
+    "./csc723/assets/index-C42jbA26.js",
     "./csc723/assets/index-D3rtoJt_.css",
+    "./csc723/index.html"
   ],
   "discrete-math": [
     "./discrete-math/",
-    "./discrete-math/index.html",
-    "./discrete-math/assets/index-bXQuH45X.js",
     "./discrete-math/assets/index-D1T-uZ0T.css",
+    "./discrete-math/assets/index-D4JbOWiu.js",
+    "./discrete-math/index.html"
   ],
-  ml: [
+  "ml": [
     "./ml/",
-    "./ml/index.html",
+    "./ml/assets/index-Bb3zBhtd.js",
     "./ml/assets/index-D7j4IpP6.css",
-    "./ml/assets/index-D_n-KLe2.js",
+    "./ml/index.html"
   ],
-  nlp: [
+  "nlp": [
     "./nlp/",
-    "./nlp/index.html",
-    "./nlp/regex-primer.html",
-    "./nlp/regex-primer.js",
-    "./nlp/styles.css",
     "./nlp/app.js",
     "./nlp/components/beginner_python_notes.js",
     "./nlp/components/nlp_animations.js",
@@ -68,9 +64,13 @@ const COURSE_ASSETS = {
     "./nlp/components/visualizers_basic.js",
     "./nlp/components/visualizers_beginner_ext.js",
     "./nlp/components/visualizers_intermediate_ext.js",
-    "./nlp/data/topics-bundle.json",
     "./nlp/data/nlp_app_bundle.zip",
-  ],
+    "./nlp/data/topics-bundle.json",
+    "./nlp/index.html",
+    "./nlp/regex-primer.html",
+    "./nlp/regex-primer.js",
+    "./nlp/styles.css"
+  ]
 };
 
 const BYPASS_HOSTS = [

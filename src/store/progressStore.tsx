@@ -51,7 +51,7 @@ const createDefaultState = (): CourseProgressState => {
 };
 
 export function calculateGrades(state: CourseProgressState): GradeSummary {
-  // Labs (20%): Average across Weeks 1-13 (each week = 60% lab checks + 40% quiz mastery)
+  // Labs (12%): Average across Weeks 1-13 (each week = 65% lab checks + 35% quiz mastery)
   let weeklyLabPctSum = 0;
   let completedWeeks = 0;
   let overallStepsDone = 0;
@@ -82,7 +82,7 @@ export function calculateGrades(state: CourseProgressState): GradeSummary {
         completedWeeks += 1;
       }
     } else {
-      // Week 14 integrates Capstone Studio (20%) and Final Mock Exam (50%)
+      // Week 14 integrates Capstone Studio (12%) and Final Mock Exam (70%)
       const capstoneDone =
         state.capstone.completedCriteria.length >= CAPSTONE_RUBRIC_CRITERIA.length;
       const finalPassed = (state.finalExamBestScore ?? 0) >= 70;
@@ -98,17 +98,17 @@ export function calculateGrades(state: CourseProgressState): GradeSummary {
     }
   }
 
-  const labsScore = Number(((weeklyLabPctSum / 13) * 20).toFixed(1));
+  const labsScore = Number(((weeklyLabPctSum / 13) * 12).toFixed(1));
   const midCourseScore = Number(
-    (((state.midCourseBestScore ?? 0) / 100) * 10).toFixed(1)
+    (((state.midCourseBestScore ?? 0) / 100) * 6).toFixed(1)
   );
   const capstoneRatio =
     CAPSTONE_RUBRIC_CRITERIA.length > 0
       ? state.capstone.completedCriteria.length / CAPSTONE_RUBRIC_CRITERIA.length
       : 0;
-  const capstoneScore = Number((capstoneRatio * 20).toFixed(1));
+  const capstoneScore = Number((capstoneRatio * 12).toFixed(1));
   const finalExamScore = Number(
-    (((state.finalExamBestScore ?? 0) / 100) * 50).toFixed(1)
+    (((state.finalExamBestScore ?? 0) / 100) * 70).toFixed(1)
   );
 
   const totalScore = Number(

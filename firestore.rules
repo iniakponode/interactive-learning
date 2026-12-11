@@ -71,6 +71,22 @@ rules_version = '2';
 //                         `courseId`, `unitId`, and `credHash` immutable on student update).
 //   - `delete`: Active admin only.
 //
+// Collection: course_timelines
+// Document ID: {courseId} (enum: 'csc817' | 'csc723' | 'discrete-math' | 'ml' | 'nlp')
+// Fields:
+//   - courseId: string (required, immutable, matches document ID and valid course enum)
+//   - updatedAt: timestamp (required) - Last update timestamp
+//   - updatedBy: string (required, matches request.auth.uid) - Staff UID who last updated
+//   - updatedByRole: string (required, enum: 'admin' | 'lecturer' | 'assistant', matches staff role)
+//   - gracePolicy: string (required, 0..400 chars) - Course grace period / late policy note
+//   - items: list (required, 0..40 items) - Course timeline schedule items
+// Access:
+//   - `get`: Public for valid `courseId` values only (students fetch single course schedule).
+//   - `list`: Active staff only.
+//   - `create`, `update`: Active admin OR active lecturer/assistant whose `assignedCourses`
+//                         includes `courseId`, with strict schema validation.
+//   - `delete`: Active admin only.
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -135,6 +151,20 @@ service cloud.firestore {
               courses is list &&
               staffDoc().data.assignedCourses is list &&
               staffDoc().data.assignedCourses.hasAll(courses));
+    }
+
+    // Validate allowed course ID enum
+    function isValidCourseId(courseId) {
+      return courseId is string &&
+             courseId in ['csc817', 'csc723', 'discrete-math', 'ml', 'nlp'];
+    }
+
+    // Check if authenticated staff member can manage a specific course
+    function canManageCourse(courseId) {
+      return isAdmin() ||
+             ((isLecturer() || isAssistant()) &&
+              staffDoc().data.assignedCourses is list &&
+              courseId in staffDoc().data.assignedCourses);
     }
 
     // Validate 64-character lowercase hex SHA-256 digest
@@ -291,6 +321,30 @@ service cloud.firestore {
              data.updatedAt is timestamp;
     }
 
+    function isValidCourseTimeline(data, courseId) {
+      let allowedFields = [
+        'courseId',
+        'updatedAt',
+        'updatedBy',
+        'updatedByRole',
+        'gracePolicy',
+        'items'
+      ];
+
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(allowedFields) &&
+             isValidCourseId(courseId) &&
+             data.courseId == courseId &&
+             data.items is list &&
+             data.items.size() <= 40 &&
+             isValidString(data.gracePolicy, 0, 400) &&
+             data.updatedBy is string &&
+             data.updatedBy == request.auth.uid &&
+             data.updatedByRole in ['admin', 'lecturer', 'assistant'] &&
+             data.updatedByRole == staffDoc().data.role &&
+             data.updatedAt is timestamp;
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -398,6 +452,27 @@ service cloud.firestore {
                          )));
 
       // Only admins can delete score records
+      allow delete: if isAdmin();
+    }
+
+    // 5. Course schedules and assessment timelines (scoped by courseId)
+    match /course_timelines/{courseId} {
+      // Students and clients can fetch a single valid course timeline document
+      allow get: if isValidCourseId(courseId);
+
+      // Only active staff can list course timelines
+      allow list: if isActiveStaff();
+
+      // Active admin OR active lecturer/assistant assigned to `courseId`
+      allow create: if canManageCourse(courseId) &&
+                       isValidCourseTimeline(request.resource.data, courseId);
+
+      // Same authorization + strict schema validation + immutable courseId on update
+      allow update: if canManageCourse(courseId) &&
+                       isValidCourseTimeline(request.resource.data, courseId) &&
+                       areImmutableFieldsUnchanged(['courseId']);
+
+      // Only active admins can delete course timelines
       allow delete: if isAdmin();
     }
 

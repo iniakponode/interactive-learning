@@ -25,7 +25,7 @@ export const CapstoneStudio: React.FC = () => {
       ``,
       `- **Student:** ${state.studentName}`,
       `- **Project Title:** ${capstone.projectTitle || 'Untitled Project'}`,
-      `- **Capstone Readiness Score:** ${grades.capstoneScore} / 20`,
+      `- **Capstone Readiness Score:** ${grades.capstoneScore} / 12`,
       `- **Generated:** ${new Date().toISOString().slice(0, 10)}`,
       ``,
       `## Problem Statement`,

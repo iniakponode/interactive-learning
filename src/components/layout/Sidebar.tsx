@@ -130,7 +130,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               <span className="flex items-center gap-2 truncate">
                 <ClipboardCheck className="w-4 h-4 shrink-0 text-amber-500" />
-                Mid-Course Exam (10%)
+                Mid-Course Exam (6%)
               </span>
               {state.midCourseBestScore !== null && (
                 <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
@@ -150,10 +150,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               <span className="flex items-center gap-2 truncate">
                 <Award className="w-4 h-4 shrink-0 text-emerald-500" />
-                Capstone Studio (20%)
+                Capstone Studio (12%)
               </span>
               <span className="text-[11px] font-mono text-slate-500">
-                {grades.capstoneScore}/20
+                {grades.capstoneScore}/12
               </span>
             </button>
 
@@ -168,7 +168,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               <span className="flex items-center gap-2 truncate">
                 <BookMarked className="w-4 h-4 shrink-0 text-violet-500" />
-                Final Mock Exam (50%)
+                Final Mock Exam (70%)
               </span>
               {state.finalExamBestScore !== null && (
                 <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400">

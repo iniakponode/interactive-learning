@@ -195,7 +195,7 @@ export const FinalMockExam: React.FC = () => {
       <header className="rounded-2xl border border-violet-200 dark:border-violet-900 bg-gradient-to-r from-violet-50 to-indigo-50 dark:from-violet-950/40 dark:to-slate-900 p-6">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-100 dark:bg-violet-900/60 text-violet-800 dark:text-violet-200 text-xs font-bold mb-2">
           <BookMarked className="w-4 h-4" />
-          Syllabus Weight: 50% • Comprehensive 14-Week Final Examination Prep
+          Syllabus Weight: 70% • Comprehensive 14-Week Final Examination Prep
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
           Final Mock Examination &amp; RFC Flashcards
@@ -251,7 +251,7 @@ export const FinalMockExam: React.FC = () => {
 
       <QuizEngine
         title="CSC 817 Comprehensive Final Mock Exam (14 Questions)"
-        subtitle="Covers Weeks 1 through 14. Your best score updates your Final Exam Readiness (50% weight)."
+        subtitle="Covers Weeks 1 through 14. Your best score updates your Final Exam Readiness (70% weight)."
         questions={FINAL_EXAM_QUESTIONS}
         bestScore={state.finalExamBestScore}
         onComplete={recordFinalExamResult}

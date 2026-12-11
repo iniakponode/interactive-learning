@@ -10,10 +10,10 @@ export const COURSE_INFO = {
   theoryHours: 30,
   practicalHours: 45,
   weights: {
-    labs: 20,
-    midCourse: 10,
-    capstone: 20,
-    finalExam: 50,
+    labs: 12,
+    midCourse: 6,
+    capstone: 12,
+    finalExam: 70,
   },
 };
 

@@ -745,6 +745,7 @@
         <span class="dot" id="net-dot"></span>
         <span class="status" id="net-status">Online</span>
         <button type="button" id="cache-btn">${cacheLabel}</button>
+        ${currentCourseId ? `<button type="button" id="timeline-btn">Deadlines &amp; Rubric</button>` : ""}
         <button type="button" id="install-btn" class="primary" hidden>Install App</button>
       </div>
     `;
@@ -753,7 +754,12 @@
     const dotEl = shadow.getElementById("net-dot");
     const statusEl = shadow.getElementById("net-status");
     const cacheBtn = shadow.getElementById("cache-btn");
+    const timelineBtn = shadow.getElementById("timeline-btn");
     const installBtn = shadow.getElementById("install-btn");
+
+    if (currentCourseId && timelineBtn) {
+      initCourseTimelineModal(currentCourseId, timelineBtn);
+    }
 
     function updateNetworkUI() {
       const online = navigator.onLine;
@@ -837,6 +843,164 @@
       .catch(() => {
         // SW unsupported in restricted preview panes — fail silently
       });
+  }
+
+  function initCourseTimelineModal(courseId, triggerBtn) {
+    const cacheKey = `cs_portal_timeline_${courseId}`;
+    let timelineData = null;
+    try {
+      const cached = window.localStorage.getItem(cacheKey);
+      if (cached) timelineData = JSON.parse(cached);
+    } catch {}
+
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function computeBadge(dueAt) {
+      if (!dueAt) return { text: "TBA", bg: "rgba(148,163,184,0.2)", color: "#94a3b8" };
+      const dueMs = Date.parse(dueAt);
+      if (Number.isNaN(dueMs)) return { text: dueAt, bg: "rgba(148,163,184,0.2)", color: "#94a3b8" };
+      const diffMs = dueMs - Date.now();
+      const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+      if (diffMs < 0) return { text: "Overdue", bg: "rgba(220,38,38,0.18)", color: "#ef4444" };
+      if (diffDays <= 1) return { text: "Due Today", bg: "rgba(217,119,6,0.2)", color: "#f59e0b" };
+      if (diffDays <= 7) return { text: `Due in ${diffDays}d`, bg: "rgba(217,119,6,0.16)", color: "#d97706" };
+      return { text: `In ${diffDays}d`, bg: "rgba(5,150,105,0.16)", color: "#10b981" };
+    }
+
+    function updateTriggerLabel() {
+      const items = Array.isArray(timelineData?.items) ? timelineData.items : [];
+      const upcoming = items
+        .map((it) => ({ it, ms: it.dueAt ? Date.parse(it.dueAt) : NaN }))
+        .filter((x) => !Number.isNaN(x.ms) && x.ms >= Date.now())
+        .sort((a, b) => a.ms - b.ms)[0];
+      if (upcoming) {
+        const d = Math.ceil((upcoming.ms - Date.now()) / (1000 * 60 * 60 * 24));
+        if (d <= 7) {
+          triggerBtn.textContent = d <= 1 ? "Deadlines (Due Today)" : `Deadlines (Due in ${d}d)`;
+          return;
+        }
+      }
+      triggerBtn.textContent = items.length ? `Deadlines (${items.length})` : "Deadlines & Rubric";
+    }
+
+    updateTriggerLabel();
+
+    loadFirebaseRuntime()
+      .then(async (fb) => {
+        if (!fb.enabled) return;
+        const snap = await fb.fsMod.getDoc(fb.fsMod.doc(fb.db, "course_timelines", courseId));
+        if (snap.exists()) {
+          const d = snap.data();
+          timelineData = {
+            gracePolicy: d.gracePolicy || "",
+            items: Array.isArray(d.items) ? d.items : [],
+          };
+          try { window.localStorage.setItem(cacheKey, JSON.stringify(timelineData)); } catch {}
+          updateTriggerLabel();
+        }
+      })
+      .catch(() => {});
+
+    triggerBtn.addEventListener("click", () => {
+      const prev = document.getElementById("cs-timeline-modal-host");
+      if (prev) { prev.remove(); return; }
+      const modalHost = document.createElement("div");
+      modalHost.id = "cs-timeline-modal-host";
+      modalHost.style.cssText = "position:fixed;inset:0;z-index:2147483640;";
+      const sh = modalHost.attachShadow({ mode: "open" });
+      const dark = isDark();
+      const items = (Array.isArray(timelineData?.items) ? timelineData.items : []).slice().sort((a, b) => {
+        const am = a.dueAt ? Date.parse(a.dueAt) : Infinity;
+        const bm = b.dueAt ? Date.parse(b.dueAt) : Infinity;
+        return am - bm;
+      });
+      const courseTitle = COURSE_LABELS[courseId] || courseId;
+
+      sh.innerHTML = `
+        <style>
+          .backdrop {
+            position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;
+            background:${dark ? "rgba(2,6,23,0.82)" : "rgba(15,23,42,0.62)"};backdrop-filter:blur(6px);
+            font-family:system-ui,-apple-system,sans-serif;
+          }
+          .panel {
+            width:100%;max-width:560px;max-height:85vh;overflow-y:auto;border-radius:18px;padding:22px;
+            background:${dark ? "#0f172a" : "#ffffff"};color:${dark ? "#f8fafc" : "#0f172a"};
+            border:1px solid ${dark ? "#1e293b" : "#e2e8f0"};box-shadow:0 24px 60px rgba(0,0,0,0.35);
+          }
+          .hdr { display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px; }
+          h2 { margin:0;font-size:18px;font-weight:800; }
+          .sub { margin:3px 0 0;font-size:12.5px;color:${dark ? "#94a3b8" : "#475569"}; }
+          .close {
+            border:1px solid ${dark ? "#334155" : "#cbd5e1"};background:transparent;color:inherit;
+            border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;
+          }
+          .rubric {
+            display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px;
+          }
+          .rbox {
+            padding:10px 8px;border-radius:10px;text-align:center;
+            background:${dark ? "#1e293b" : "#f1f5f9"};border:1px solid ${dark ? "#334155" : "#e2e8f0"};
+          }
+          .rpct { font-size:16px;font-weight:900;color:${dark ? "#818cf8" : "#4f46e5"}; }
+          .rlbl { font-size:10.5px;font-weight:700;color:${dark ? "#cbd5e1" : "#475569"};margin-top:2px; }
+          .item {
+            padding:11px 12px;border-radius:12px;margin-bottom:8px;
+            background:${dark ? "#1e293b" : "#f8fafc"};border:1px solid ${dark ? "#334155" : "#e2e8f0"};
+          }
+          .row { display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap; }
+          .badge { font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px; }
+          .meta { font-size:11.5px;color:${dark ? "#94a3b8" : "#475569"};margin-top:4px; }
+          .grace {
+            margin-top:12px;padding:10px 12px;border-radius:10px;font-size:12px;
+            background:${dark ? "rgba(79,70,229,0.16)" : "#eef2ff"};color:${dark ? "#c7d2fe" : "#3730a3"};
+          }
+          @media (max-width:480px) { .rubric { grid-template-columns:repeat(2,1fr); } }
+        </style>
+        <div class="backdrop" id="tl-backdrop">
+          <div class="panel" role="dialog" aria-modal="true" aria-label="Course Deadlines and Grading Rubric">
+            <div class="hdr">
+              <div>
+                <h2>Assessment Deadlines &amp; Grading Rubric</h2>
+                <p class="sub">${esc(courseTitle)}</p>
+              </div>
+              <button type="button" class="close" id="tl-close">Close</button>
+            </div>
+            <div class="rubric">
+              <div class="rbox"><div class="rpct">12%</div><div class="rlbl">Labs</div></div>
+              <div class="rbox"><div class="rpct">6%</div><div class="rlbl">Mid-Course</div></div>
+              <div class="rbox"><div class="rpct">12%</div><div class="rlbl">Capstone</div></div>
+              <div class="rbox"><div class="rpct">70%</div><div class="rlbl">Final Exam</div></div>
+            </div>
+            ${items.length ? items.map((it) => {
+              const b = computeBadge(it.dueAt);
+              const duePretty = it.dueAt && !Number.isNaN(Date.parse(it.dueAt))
+                ? new Date(it.dueAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
+                : "Date TBA";
+              return `
+                <div class="item">
+                  <div class="row">
+                    <strong style="font-size:13.5px;">${esc(it.title)}</strong>
+                    <span class="badge" style="background:${b.bg};color:${b.color};">${esc(b.text)}</span>
+                  </div>
+                  <div class="meta">${esc(it.category || "Assessment")} · Due: <strong>${esc(duePretty)}</strong></div>
+                  ${it.note ? `<div class="meta">${esc(it.note)}</div>` : ""}
+                </div>`;
+            }).join("") : `<p class="sub" style="padding:12px 0;">No specific deadlines have been posted by your Lecturer or TA yet. Check back or contact your instructor.</p>`}
+            ${timelineData?.gracePolicy ? `<div class="grace"><strong>Policy:</strong> ${esc(timelineData.gracePolicy)}</div>` : ""}
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modalHost);
+      sh.getElementById("tl-close").addEventListener("click", () => modalHost.remove());
+      sh.getElementById("tl-backdrop").addEventListener("click", (e) => {
+        if (e.target.id === "tl-backdrop") modalHost.remove();
+      });
+    });
   }
 
   async function initGate() {
