@@ -20,6 +20,7 @@
     cpp: "COS 201 — Computer Programming I (C++17)",
     "env-ai": "ENV-AI 201 — Environmental Artificial Intelligence",
     "python-prog": "COS 202 — Computer Programming II (Python 3)",
+    "stat-comp": "CSC 407 — Statistical Computing (Python 3)",
   };
   const ALL_COURSE_IDS = Object.keys(COURSE_LABELS);
 
@@ -33,6 +34,7 @@
       cpp: ["03de24dbab976f8f26f557dfcaab69c21c499e762e426286373a25d47207599f"], // CPP-2026
       "env-ai": ["51d239f102ed9b7a8c630c831ec0a357efd0fad16aaaed199d103caa0d8ba492"], // ENVAI-2026
       "python-prog": ["2d11d1de79cfe402932d8bf8fc35a7fd6c68bbd9f6ff45ec77bae5d29eefb6ff"], // PY2-2026
+      "stat-comp": ["d82fde8308ad7eb4e7e158947ef9f48c6d1fd8177860b8f18c60e9f46544f4bc"], // STAT-2026
     },
     // Admin Passcode SHA-256 ("ADMIN-2026")
     adminCodeHashes: [

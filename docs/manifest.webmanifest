@@ -69,6 +69,11 @@
       "name": "COS 202 — Computer Programming II (Python 3)",
       "short_name": "COS 202 Python",
       "url": "./python-prog/index.html"
+    },
+    {
+      "name": "CSC 407 — Statistical Computing (Python 3)",
+      "short_name": "Stat Comp",
+      "url": "./stat-comp/index.html"
     }
   ]
 }
