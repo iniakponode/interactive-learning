@@ -26,3 +26,20 @@ Or build for static hosting (GitHub Pages, Netlify, Firebase Hosting):
 npm run build
 npm run preview
 ```
+
+## Programming labs
+
+| Course | Source | GitHub Pages build |
+| --- | --- | --- |
+| COS 201 · C++17 | [courses/cpp](courses/cpp) | [docs/cpp](docs/cpp) |
+| COS 202 · Python 3 | [courses/python](courses/python) | [docs/python-prog](docs/python-prog) |
+
+From the relevant course folder, run `npm install` and `npm run dev` for local development.
+Run `npm run build` to generate the course in `dist/`. Copy the new assets into the
+matching GitHub Pages folder and update the script and stylesheet references in its
+existing `index.html`. That page also loads the site's access gate and web app manifest.
+
+Weekly explanations and practice instructions are in `src/data/weeks1to7.ts` and
+`src/data/weeks8to14.ts`. In the Concepts & Theory tab, each card displays its worked
+diagram or trace table from `src/data/conceptDiagrams.ts`. Each week's figures follow
+the order of its concept cards. `ConceptDiagram.tsx` renders the figures.
