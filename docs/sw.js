@@ -3,7 +3,7 @@
  * Interactive Computer Science Learning Portal (GitHub Pages)
  *
  * - Precaches core portal shell for instant offline launches
- * - Caches all 5 courses (HTML, JS, CSS, JSON, SQL WASM) via Stale-While-Revalidate
+ * - Caches course assets (HTML, JS, CSS, JSON, SQL WASM) via Stale-While-Revalidate
  * - Caches Pyodide WASM & Google Fonts (Cache-First) so Python Graded Labs run 100% offline after 1st load
  * - Bypasses Firebase Auth / Firestore APIs so online authentication & 1-device lock stay live
  */
@@ -23,10 +23,22 @@ const CORE_SHELL_URLS = [
 ];
 
 const COURSE_ASSETS = {
+  "python-prog": [
+    "./python-prog/",
+    "./python-prog/assets/index-B5z9iPu2.js",
+    "./python-prog/assets/index-Bn00KDmN.css",
+    "./python-prog/index.html"
+  ],
+  "stat-comp": [
+    "./stat-comp/",
+    "./stat-comp/assets/index-Ce9zBRxo.js",
+    "./stat-comp/assets/index-Ce8CZlsV.css",
+    "./stat-comp/index.html"
+  ],
   "csc817": [
     "./csc817/",
-    "./csc817/assets/index-C1iA0G3K.js",
-    "./csc817/assets/index-CZfo0TtC.css",
+    "./csc817/assets/index-DWjSj8rl.js",
+    "./csc817/assets/index-JKrbBfsS.css",
     "./csc817/index.html",
     "./csc817/sql-wasm.wasm"
   ],
@@ -44,8 +56,8 @@ const COURSE_ASSETS = {
   ],
   "ml": [
     "./ml/",
-    "./ml/assets/index-CWSs2V5F.js",
-    "./ml/assets/index-D7j4IpP6.css",
+    "./ml/assets/index-DI65UJ4C.js",
+    "./ml/assets/index-DMKCmw_M.css",
     "./ml/index.html"
   ],
   "nlp": [
@@ -73,8 +85,8 @@ const COURSE_ASSETS = {
   ],
   "cpp": [
     "./cpp/",
-    "./cpp/assets/index-CyMjKAMq.css",
-    "./cpp/assets/index-D06paOHM.js",
+    "./cpp/assets/index-BvefYFvE.js",
+    "./cpp/assets/index-CX0j6Btn.css",
     "./cpp/index.html"
   ],
   "env-ai": [

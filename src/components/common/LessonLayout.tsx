@@ -18,6 +18,8 @@ import { useProgress } from '../../store/progressStore';
 import { getLessonNoteParagraphs } from '../../data/lessonNotes';
 import { WebAnimatedDeck } from './WebAnimatedDeck';
 import { LabAssessmentCard } from './LabAssessmentCard';
+import { ConceptDiagram } from './ConceptDiagram';
+import { CONCEPT_DIAGRAMS } from '../../data/conceptDiagrams';
 
 type LessonTab = 'understand' | 'visualize' | 'lab' | 'graded-lab' | 'quiz';
 
@@ -178,6 +180,7 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
             <div className="grid md:grid-cols-2 gap-4">
               {concepts.map((c, idx) => {
                 const noteParagraphs = getLessonNoteParagraphs(meta.week, idx);
+                const diagram = CONCEPT_DIAGRAMS[meta.week]?.[idx];
                 return (
                 <article
                   key={idx}
@@ -201,6 +204,7 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
                         </li>
                       ))}
                     </ul>
+                    {diagram && <ConceptDiagram diagram={diagram} />}
                   </div>
 
                   <div className="space-y-2.5">

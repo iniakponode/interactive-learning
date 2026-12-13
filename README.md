@@ -27,19 +27,22 @@ npm run build
 npm run preview
 ```
 
-## Programming labs
+## Course source and deployment folders
 
 | Course | Source | GitHub Pages build |
 | --- | --- | --- |
 | COS 201 · C++17 | [courses/cpp](courses/cpp) | [docs/cpp](docs/cpp) |
 | COS 202 · Python 3 | [courses/python](courses/python) | [docs/python-prog](docs/python-prog) |
+| Statistical Computing | [courses/statistics](courses/statistics) | [docs/stat-comp](docs/stat-comp) |
+| Internet Technologies | [src](src) | [docs/csc817](docs/csc817) |
+| Introduction to Machine Learning Algorithms | [courses/ml-algorithms](courses/ml-algorithms) | [docs/ml](docs/ml) |
 
 From the relevant course folder, run `npm install` and `npm run dev` for local development.
 Run `npm run build` to generate the course in `dist/`. Copy the new assets into the
 matching GitHub Pages folder and update the script and stylesheet references in its
 existing `index.html`. That page also loads the site's access gate and web app manifest.
 
-Weekly explanations and practice instructions are in `src/data/weeks1to7.ts` and
-`src/data/weeks8to14.ts`. In the Concepts & Theory tab, each card displays its worked
-diagram or trace table from `src/data/conceptDiagrams.ts`. Each week's figures follow
-the order of its concept cards. `ConceptDiagram.tsx` renders the figures.
+Each course loads worked figures from its `src/data/conceptDiagrams.ts`. The figures
+follow the order of the concept cards for that week. The Internet Technologies lessons
+define their cards in `src/components/weeks/`. The other courses define theirs in
+`src/data/weeks1to7.ts` and `src/data/weeks8to14.ts`.
