@@ -2155,3 +2155,75 @@ p { text-wrap: pretty; overflow-wrap: break-word; }
   gap: 8px;
 }
 .nlp-lesson-notes-body p { margin: 0; }
+
+
+/* Worked concept figures */
+.concept-diagram {
+  margin: 0.8rem 0 0;
+  padding: 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-alt);
+  color: var(--text);
+}
+
+.concept-diagram figcaption {
+  font-size: 0.93rem;
+  font-weight: 650;
+}
+
+.concept-card .concept-diagram p {
+  margin: 0.25rem 0 0.65rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.concept-diagram-flow {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.concept-diagram-flow li {
+  display: grid;
+  gap: 0.35rem;
+  text-align: center;
+}
+
+.concept-diagram-arrow {
+  color: var(--accent);
+  line-height: 1;
+}
+
+.concept-diagram-step {
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.35rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.concept-diagram-scroll {
+  overflow-x: auto;
+}
+
+.concept-diagram table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  text-align: left;
+}
+
+.concept-diagram th,
+.concept-diagram td {
+  padding: 0.36rem;
+  border-bottom: 1px solid var(--border-soft);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.concept-diagram thead {
+  background: var(--accent-soft);
+}

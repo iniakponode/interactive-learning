@@ -4,6 +4,7 @@ import { renderTopicQuiz } from "./components/nlp_quizzes.js";
 import { renderTopicAnimation } from "./components/nlp_animations.js";
 import { exportNlpTranscript, loadLabScores, renderTopicLabAssessment } from "./components/nlp_lab_assessments.js";
 import { NLP_LESSON_NOTES } from "./components/nlp_lesson_notes.js";
+import { createConceptDiagram } from "./components/concept_diagrams.js";
 
 
 const PROGRESS_STORAGE_KEY = "nocode_nlp_progress_v1";
@@ -246,6 +247,9 @@ function renderConceptSection(topic) {
         <h4>${escapeHtml(card.heading)}</h4>
         <p>${escapeHtml(card.text)}</p>
       `;
+
+      const diagram = createConceptDiagram(topic.id, card.key);
+      if (diagram) article.appendChild(diagram);
 
       const cs = conceptSnippets[card.key];
       if (cs && typeof cs.code === "string" && cs.code.trim()) {

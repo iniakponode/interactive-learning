@@ -36,13 +36,19 @@ npm run preview
 | Statistical Computing | [courses/statistics](courses/statistics) | [docs/stat-comp](docs/stat-comp) |
 | Internet Technologies | [src](src) | [docs/csc817](docs/csc817) |
 | Introduction to Machine Learning Algorithms | [courses/ml-algorithms](courses/ml-algorithms) | [docs/ml](docs/ml) |
+| Data Structures and Algorithms Using Python | [courses/data-structures](courses/data-structures) | [docs/csc723](docs/csc723) |
+| Discrete Mathematics | [courses/discrete-math](courses/discrete-math) | [docs/discrete-math](docs/discrete-math) |
+| Environmental Artificial Intelligence | [courses/environmental-ai](courses/environmental-ai) | [docs/env-ai](docs/env-ai) |
+| Natural Language Processing | [docs/nlp](docs/nlp) | [docs/nlp](docs/nlp) |
 
 From the relevant course folder, run `npm install` and `npm run dev` for local development.
 Run `npm run build` to generate the course in `dist/`. Copy the new assets into the
 matching GitHub Pages folder and update the script and stylesheet references in its
 existing `index.html`. That page also loads the site's access gate and web app manifest.
+Update the corresponding asset paths in `docs/sw.js` for the portal's Save Offline feature.
 
-Each course loads worked figures from its `src/data/conceptDiagrams.ts`. The figures
-follow the order of the concept cards for that week. The Internet Technologies lessons
-define their cards in `src/components/weeks/`. The other courses define theirs in
-`src/data/weeks1to7.ts` and `src/data/weeks8to14.ts`.
+The React courses load figures from `src/data/conceptDiagrams.ts` in concept card order.
+Internet Technologies and Data Structures define their cards in `src/components/weeks/`.
+The other React courses define theirs in `src/data/weeks1to7.ts` and
+`src/data/weeks8to14.ts`. Natural Language Processing runs directly from `docs/nlp/`.
+Its figures are keyed by topic and concept card in `components/concept_diagrams.js`.

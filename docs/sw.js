@@ -44,14 +44,14 @@ const COURSE_ASSETS = {
   ],
   "csc723": [
     "./csc723/",
-    "./csc723/assets/index-CaE1f2HJ.js",
-    "./csc723/assets/index-D3rtoJt_.css",
+    "./csc723/assets/index-DAeYxoS9.js",
+    "./csc723/assets/index-Bg1aVTB_.css",
     "./csc723/index.html"
   ],
   "discrete-math": [
     "./discrete-math/",
-    "./discrete-math/assets/index-CXTzKQ0o.js",
-    "./discrete-math/assets/index-D1T-uZ0T.css",
+    "./discrete-math/assets/index-BHqa4uJy.js",
+    "./discrete-math/assets/index-CZe336a-.css",
     "./discrete-math/index.html"
   ],
   "ml": [
@@ -63,6 +63,7 @@ const COURSE_ASSETS = {
   "nlp": [
     "./nlp/",
     "./nlp/app.js",
+    "./nlp/components/concept_diagrams.js",
     "./nlp/components/beginner_python_notes.js",
     "./nlp/components/nlp_animations.js",
     "./nlp/components/nlp_lab_assessments.js",
@@ -91,8 +92,8 @@ const COURSE_ASSETS = {
   ],
   "env-ai": [
     "./env-ai/",
-    "./env-ai/assets/index-CJjoTJM6.css",
-    "./env-ai/assets/index-j6pLnqEd.js",
+    "./env-ai/assets/index-D43bSgGg.css",
+    "./env-ai/assets/index-DEFmRvvg.js",
     "./env-ai/index.html"
   ]
 };

@@ -1,0 +1,321 @@
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  CourseProgressState,
+  GradeSummary,
+  WeekProgress,
+} from '../types/course';
+import { PROJECT_RUBRIC_CRITERIA, SYLLABUS_WEEKS } from '../data/syllabus';
+
+const STORAGE_KEY = 'csc723_ndu_pgd_dsa_progress_v1';
+
+const createDefaultWeekProgress = (): WeekProgress => ({
+  conceptsRead: false,
+  visualizerExplored: false,
+  labChecksPassed: [],
+  labChecksTotal: 3,
+  labAssessmentBestScore: null,
+  labAssessmentMode: null,
+  labAssessmentAttempts: 0,
+  quizBestScore: 0,
+  quizAttempts: 0,
+});
+
+const createDefaultState = (): CourseProgressState => {
+  const weeks: Record<number, WeekProgress> = {};
+  for (const w of SYLLABUS_WEEKS) {
+    weeks[w.week] = createDefaultWeekProgress();
+  }
+  const prefersDark =
+    typeof window !== 'undefined' &&
+    window.matchMedia &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+  return {
+    version: 1,
+    studentName: 'PGD Student',
+    matricNumber: 'CS-PGD-001',
+    weeks,
+    midSemesterBestScore: null,
+    midSemesterAttempts: 0,
+    project: {
+      projectTitle: 'Campus Student-Record Index & Route Planner',
+      domainChoice: 'Student-Record Index',
+      problemStatement: '',
+      completedCriteria: [],
+      notes: {},
+    },
+    finalExamBestScore: null,
+    finalExamAttempts: 0,
+    lastVisitedWeek: 1,
+    theme: prefersDark ? 'dark' : 'light',
+  };
+};
+
+export function calculateGrades(state: CourseProgressState): GradeSummary {
+  // Syllabus weighting: Labs 12%, Mid-Course Exam 6%, Capstone 12%, Final Exam 70%
+  let weeklyLabPctSum = 0;
+  let completedWeeks = 0;
+  let overallStepsDone = 0;
+  const totalSteps = 14 * 4;
+
+  for (let w = 1; w <= 14; w++) {
+    const wp = state.weeks[w] ?? createDefaultWeekProgress();
+    const demoLabRatio =
+      wp.labChecksTotal > 0
+        ? Math.min(1, wp.labChecksPassed.length / wp.labChecksTotal)
+        : 0;
+    const assessmentRatio =
+      wp.labAssessmentBestScore !== undefined && wp.labAssessmentBestScore !== null
+        ? Math.min(1, wp.labAssessmentBestScore / 100)
+        : 0;
+    const labRatio = Math.max(demoLabRatio, assessmentRatio);
+    const quizRatio = wp.quizBestScore / 100;
+
+    if (w <= 13) {
+      weeklyLabPctSum += labRatio * 0.65 + quizRatio * 0.35;
+      const weekDoneSteps =
+        (wp.conceptsRead ? 1 : 0) +
+        (wp.visualizerExplored ? 1 : 0) +
+        (labRatio >= 0.7 ? 1 : 0) +
+        (wp.quizBestScore >= 70 ? 1 : 0);
+      overallStepsDone += weekDoneSteps;
+      if (weekDoneSteps >= 3) completedWeeks += 1;
+    } else {
+      const projectDone =
+        state.project.completedCriteria.length >= PROJECT_RUBRIC_CRITERIA.length;
+      const finalPassed = (state.finalExamBestScore ?? 0) >= 70;
+      const week14Steps =
+        (wp.conceptsRead ? 1 : 0) +
+        (wp.visualizerExplored ? 1 : 0) +
+        (projectDone ? 1 : 0) +
+        (finalPassed ? 1 : 0);
+      overallStepsDone += week14Steps;
+      if (week14Steps >= 3) completedWeeks += 1;
+    }
+  }
+
+  const labsScore = Number(((weeklyLabPctSum / 13) * 12).toFixed(1));
+  const midSemesterScore = Number(
+    (((state.midSemesterBestScore ?? 0) / 100) * 6).toFixed(1)
+  );
+
+  // Weighted rubric: 35% + 25% + 20% + 15% + 5% = 100% of 12 marks
+  const projectPct = PROJECT_RUBRIC_CRITERIA.reduce(
+    (sum, c) =>
+      sum + (state.project.completedCriteria.includes(c.id) ? c.weight : 0),
+    0
+  );
+  const projectScore = Number(((projectPct / 100) * 12).toFixed(1));
+
+  const finalExamScore = Number(
+    (((state.finalExamBestScore ?? 0) / 100) * 70).toFixed(1)
+  );
+
+  const totalScore = Number(
+    (labsScore + midSemesterScore + projectScore + finalExamScore).toFixed(1)
+  );
+
+  const letterGrade =
+    totalScore >= 70
+      ? 'A (Distinction)'
+      : totalScore >= 60
+      ? 'B (Credit)'
+      : totalScore >= 50
+      ? 'C (Pass)'
+      : 'In Progress';
+
+  return {
+    labsScore,
+    midSemesterScore,
+    projectScore,
+    finalExamScore,
+    totalScore,
+    completedWeeks,
+    overallCompletionPct: Math.round((overallStepsDone / totalSteps) * 100),
+    letterGrade,
+  };
+}
+
+interface ProgressContextValue {
+  state: CourseProgressState;
+  grades: GradeSummary;
+  setStudentName: (name: string) => void;
+  setMatricNumber: (matric: string) => void;
+  toggleTheme: () => void;
+  markConceptsRead: (week: number) => void;
+  markVisualizerExplored: (week: number) => void;
+  updateLabChecks: (week: number, passedIds: string[], totalCount: number) => void;
+  recordLabAssessment: (week: number, scorePct: number, mode: 'independent' | 'guided') => void;
+  recordQuizResult: (week: number, scorePct: number) => void;
+  recordMidSemesterResult: (scorePct: number) => void;
+  recordFinalExamResult: (scorePct: number) => void;
+  updateProject: (patch: Partial<CourseProgressState['project']>) => void;
+  setLastVisitedWeek: (week: number) => void;
+  exportProgressJson: () => string;
+  importProgressJson: (raw: string) => { ok: boolean; error?: string };
+  resetProgress: () => void;
+}
+
+const ProgressContext = createContext<ProgressContextValue | null>(null);
+
+export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  const [state, setState] = useState<CourseProgressState>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as CourseProgressState;
+        const base = createDefaultState();
+        return {
+          ...base,
+          ...parsed,
+          weeks: { ...base.weeks, ...(parsed.weeks || {}) },
+          project: { ...base.project, ...(parsed.project || {}) },
+        };
+      }
+    } catch {
+      // Fallback
+    }
+    return createDefaultState();
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [state]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (state.theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+  }, [state.theme]);
+
+  const grades = useMemo(() => calculateGrades(state), [state]);
+
+  const value = useMemo<ProgressContextValue>(
+    () => ({
+      state,
+      grades,
+      setStudentName: (name) => setState((prev) => ({ ...prev, studentName: name })),
+      setMatricNumber: (matric) => setState((prev) => ({ ...prev, matricNumber: matric })),
+      toggleTheme: () =>
+        setState((prev) => ({ ...prev, theme: prev.theme === 'dark' ? 'light' : 'dark' })),
+      markConceptsRead: (week) =>
+        setState((prev) => {
+          const cur = prev.weeks[week] ?? createDefaultWeekProgress();
+          if (cur.conceptsRead) return prev;
+          return { ...prev, weeks: { ...prev.weeks, [week]: { ...cur, conceptsRead: true } } };
+        }),
+      markVisualizerExplored: (week) =>
+        setState((prev) => {
+          const cur = prev.weeks[week] ?? createDefaultWeekProgress();
+          if (cur.visualizerExplored) return prev;
+          return { ...prev, weeks: { ...prev.weeks, [week]: { ...cur, visualizerExplored: true } } };
+        }),
+      updateLabChecks: (week, passedIds, totalCount) =>
+        setState((prev) => {
+          const cur = prev.weeks[week] ?? createDefaultWeekProgress();
+          const merged = Array.from(new Set([...cur.labChecksPassed, ...passedIds]));
+          if (merged.length === cur.labChecksPassed.length && cur.labChecksTotal === totalCount) {
+            return prev;
+          }
+          return {
+            ...prev,
+            weeks: { ...prev.weeks, [week]: { ...cur, labChecksPassed: merged, labChecksTotal: totalCount } },
+          };
+        }),
+      recordLabAssessment: (week, scorePct, mode) =>
+        setState((prev) => {
+          const cur = prev.weeks[week] ?? createDefaultWeekProgress();
+          const rounded = Math.round(scorePct);
+          const prevBest = cur.labAssessmentBestScore ?? -1;
+          const nextBest = Math.max(prevBest, rounded);
+          const nextMode =
+            rounded > prevBest
+              ? mode
+              : rounded === prevBest && cur.labAssessmentMode === 'guided' && mode === 'independent'
+              ? 'independent'
+              : cur.labAssessmentMode ?? mode;
+          return {
+            ...prev,
+            weeks: {
+              ...prev.weeks,
+              [week]: {
+                ...cur,
+                labAssessmentBestScore: nextBest,
+                labAssessmentMode: nextMode,
+                labAssessmentAttempts: (cur.labAssessmentAttempts ?? 0) + 1,
+              },
+            },
+          };
+        }),
+      recordQuizResult: (week, scorePct) =>
+        setState((prev) => {
+          const cur = prev.weeks[week] ?? createDefaultWeekProgress();
+          return {
+            ...prev,
+            weeks: {
+              ...prev.weeks,
+              [week]: {
+                ...cur,
+                quizBestScore: Math.max(cur.quizBestScore, Math.round(scorePct)),
+                quizAttempts: cur.quizAttempts + 1,
+              },
+            },
+          };
+        }),
+      recordMidSemesterResult: (scorePct) =>
+        setState((prev) => ({
+          ...prev,
+          midSemesterBestScore: Math.max(prev.midSemesterBestScore ?? 0, Math.round(scorePct)),
+          midSemesterAttempts: prev.midSemesterAttempts + 1,
+        })),
+      recordFinalExamResult: (scorePct) =>
+        setState((prev) => ({
+          ...prev,
+          finalExamBestScore: Math.max(prev.finalExamBestScore ?? 0, Math.round(scorePct)),
+          finalExamAttempts: prev.finalExamAttempts + 1,
+        })),
+      updateProject: (patch) =>
+        setState((prev) => ({ ...prev, project: { ...prev.project, ...patch } })),
+      setLastVisitedWeek: (week) =>
+        setState((prev) => (prev.lastVisitedWeek === week ? prev : { ...prev, lastVisitedWeek: week })),
+      exportProgressJson: () => JSON.stringify(state, null, 2),
+      importProgressJson: (raw) => {
+        try {
+          const parsed = JSON.parse(raw) as CourseProgressState;
+          if (!parsed || typeof parsed !== 'object' || !parsed.weeks) {
+            return { ok: false, error: 'Invalid progress JSON format.' };
+          }
+          const base = createDefaultState();
+          setState({
+            ...base,
+            ...parsed,
+            weeks: { ...base.weeks, ...parsed.weeks },
+            project: { ...base.project, ...(parsed.project || {}) },
+          });
+          return { ok: true };
+        } catch {
+          return { ok: false, error: 'Could not parse JSON file.' };
+        }
+      },
+      resetProgress: () => setState(createDefaultState()),
+    }),
+    [state, grades]
+  );
+
+  return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;
+};
+
+export function useProgress() {
+  const ctx = useContext(ProgressContext);
+  if (!ctx) throw new Error('useProgress must be used within ProgressProvider');
+  return ctx;
+}
