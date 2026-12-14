@@ -26,7 +26,9 @@ export interface LessonAnimation {
     title: string;
     explanation?: string;
     note?: string;
-    items?: { value: string; focus?: boolean; previous?: string }[];
+    statement?: string;
+    question?: string;
+    items?: { label?: string; value: string; focus?: boolean; previous?: string }[];
     sequence?: string[];
     outcomes?: { condition: string; result: string }[];
     table?: { headers: string[]; rows: string[][] };

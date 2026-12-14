@@ -1,0 +1,172 @@
+import type { LessonAnimation } from '../../../../docs/lesson-animation.js';
+import { trace } from './cppAnimationTrace';
+
+export const CPP_ANIMATIONS_1_TO_7: Record<number, [LessonAnimation, LessonAnimation, LessonAnimation]> = {
+  1: [
+    trace(
+      "Count attendance with a function or an object",
+      "A function can receive the records as an argument. A class can keep the records with the operation that reads them.",
+      ["Choose the data", "", "Both approaches start with two attendance records.", "Attendance=Ada, Ken|Count=Not calculated"],
+      ["Pass the records to a function", "countPresent(records)", "The function counts the entries supplied by the caller.", "Attendance=Ada, Ken|Count=2"],
+      ["Ask the course object", "course.countPresent()", "The member function counts the records stored inside the object.", "Object records=Ada, Ken|Count=2"],
+    ),
+    trace(
+      "Build and run a C++ program",
+      "Preprocessing and linking are part of building. Output appears when the executable runs.",
+      ["Start with source", "std::cout << \"Hello\\n\";", "This statement is in main.cpp. It has not run yet.", "Build artifact=main.cpp|Output=None"],
+      ["Preprocess", "g++ -E main.cpp", "The preprocessor expands directives such as #include.", "Build artifact=Preprocessed source|Output=None"],
+      ["Compile", "g++ -std=c++17 -c main.cpp -o main.o", "The compiler checks the program and translates the source into an object file.", "Build artifact=main.o|Output=None"],
+      ["Link", "g++ main.o -o hello", "The linker resolves references to the required code and creates an executable.", "Build artifact=hello|Output=None"],
+      ["Run the executable", "./hello", "Execution starts at main. The output statement now runs.", "Build artifact=hello|Output=Hello"],
+    ),
+    trace(
+      "Tell compilation errors from wrong results",
+      "A successful build can still produce a wrong answer. Check the expected output.",
+      ["See the correct result", "int total = 2 + 2;\nstd::cout << total;", "The program builds and prints 4.", "Build=Success|Output=4"],
+      ["Omit the semicolon", "int total = 2 + 2", "The compiler reports a syntax problem before the new program can run.", "Build=Compilation error|Output=No run"],
+      ["Build with the wrong calculation", "int total = 2 - 2;\nstd::cout << total;", "The code is valid, yet subtracting gives 0 when the calculation should give 4.", "Build=Success|Output=0 (expected 4)"],
+    ),
+  ],
+  2: [
+    trace(
+      "Turn a purchase into an algorithm",
+      "Name the inputs, perform the calculation and state the expected output.",
+      ["Choose the inputs", "int quantity = 3, unitPrice = 120;", "The number of books and the price per book are the inputs.", "Quantity=3|Price per book=120|Total=Pending"],
+      ["Calculate the total", "int total = quantity * unitPrice;", "Multiply the price by the quantity.", "Quantity=3|Price per book=120|Total=360"],
+      ["Report the answer", "std::cout << total;", "The output makes the result available to the person who entered the data.", "Total=360|Output=360"],
+    ),
+    trace(
+      "Trace both branches of a flowchart",
+      "A decision has separate outcomes for true and false. A run follows just one of them.",
+      ["Read a mark", "READ mark", "The decision asks whether this mark is at least 50.", "Mark=52|Decision=Pending"],
+      ["Follow Yes", "IF mark >= 50 THEN PRINT \"Pass\"", "52 meets the cutoff, so take the Yes branch.", "Mark=52|Decision=True|Output=Pass"],
+      ["Try No with a different input", "ELSE PRINT \"Retry\"", "49 falls below the cutoff in this separate run.", "Mark=49|Decision=False|Output=Retry"],
+    ),
+    trace(
+      "Dry run an accumulator",
+      "Record the value after every addition. The final total for 4, 7 and 2 is 13.",
+      ["Initialise the total", "int total = 0;", "Nothing has been added yet.", "Items read=None|Total=0"],
+      ["Add the first item", "total += 4;", "The update replaces 0 with 0 + 4.", "Items read=4|Total=4"],
+      ["Add the next item", "total += 7;", "Use the current total as the starting value for this addition.", "Items read=4, 7|Total=11"],
+      ["Finish the trace", "total += 2;", "Add 2 to 11 and stop when there are no more items.", "Items read=4, 7, 2|Total=13"],
+    ),
+  ],
+  3: [
+    trace(
+      "Store and update typed values",
+      "Assignment changes the value of a variable while its declared type stays the same.",
+      ["Create an integer", "int count = 3;", "Initialisation stores the value 3 under the name count.", "count (int)=3"],
+      ["Add a decimal and a Boolean", "double price = 2.5;\nbool ready = true;", "A double can hold the fractional price, and a bool holds true or false.", "count (int)=3|price (double)=2.5|ready (bool)=true"],
+      ["Update just the count", "count = 4;", "The assignment stores 4. The price and Boolean retain their values.", "count (int)=4|price (double)=2.5|ready (bool)=true"],
+    ),
+    trace(
+      "Follow scope and avoid overflow",
+      "Scope controls name visibility. const blocks reassignment. Check an integer’s range before increasing it.",
+      ["Declare a constant", "const int limit = 3;", "limit can be read after its declaration.", "limit=3 (read-only)|temp=Not declared"],
+      ["Enter a block", "{ int temp = limit + 1; /* inside block */ }", "Both names are visible here. temp is a local variable in the inner block.", "limit=3 (read-only)|temp=4 inside the block"],
+      ["Leave the block", "// after the closing brace", "temp is out of scope. limit remains visible here.", "limit=3 (read-only)|temp=Out of scope"],
+      ["Guard an addition", "if (n < INT_MAX) ++n;", "If n is already INT_MAX, the test prevents signed integer overflow.", "n=INT_MAX|Decision=Skip the increment"],
+    ),
+    trace(
+      "Cast before dividing",
+      "Converting an operand before division preserves the fraction. Converting the integer quotient afterwards cannot restore it.",
+      ["Start with integers", "int a = 7, b = 2;", "No division has taken place.", "a=7 (int)|b=2 (int)|Result=Pending"],
+      ["Divide two integers", "double first = a / b;", "Integer division produces 3, which is then converted to 3.0.", "Operands=int / int|Result=3.0", "What changes if a is converted before dividing?"],
+      ["Convert first", "double second = static_cast<double>(a) / b;", "The expression now divides using floating-point operands.", "Operands=double / double after promotion|Result=3.5"],
+    ),
+  ],
+  4: [
+    trace(
+      "Evaluate then assign",
+      "The right-hand expression is evaluated before its result is stored.",
+      ["Start a total", "int total = 15;", "The variable starts at 15.", "total=15"],
+      ["Increase the total", "total += 4;", "Read the old value, add four and store the sum.", "total=19|Calculation=15 + 4"],
+      ["Calculate a remainder", "int left = total % 5;", "19 divided by 5 leaves remainder 4. Store that separately.", "total=19|left=4"],
+    ),
+    trace(
+      "Trace precedence and a short-circuit guard",
+      "Multiplication groups before addition. With &&, a false left operand skips the right operand.",
+      ["Apply precedence", "int amount = 2 + 3 * 4;", "Multiply 3 by 4, then add 2.", "First operation=3 × 4|amount=14"],
+      ["Skip a division by zero", "bool ok = d != 0 && 10 / d > 1; // d = 0", "Since the left side is false, the division does not run.", "Left=false|Right=Skipped|ok=false"],
+      ["Run the guarded division", "bool ok = d != 0 && 10 / d > 1; // d = 2", "The left side is true. 10 divided by 2 is greater than 1.", "Left=true|Right=5 > 1|ok=true"],
+    ),
+    trace(
+      "Read, validate and format a price",
+      "Check input before using it. Output formatting changes the display of a number.",
+      ["Read a valid decimal", "double price{};\nif (std::cin >> price) { /* success */ }", "The stream converts the characters 12.5 to a number.", "Input=12.5|Stream=Good|price=12.5"],
+      ["Format for display", "std::cout << std::fixed << std::setprecision(2) << price;", "Fixed-point output with two decimal places displays the trailing zero.", "price=12.5|Output=12.50"],
+      ["Check bad input in another run", "if (!(std::cin >> price)) std::cerr << \"Invalid price\";", "Extraction fails on abc. The program should report the error before using price.", "Input=abc|Stream=Fail|Output=Invalid price"],
+    ),
+  ],
+  5: [
+    trace(
+      "Follow the first matching grade branch",
+      "An else-if chain stops at the first true test. Check higher cutoffs first when using >=.",
+      ["Try a mark of 72", "if (mark >= 70) grade = 'A';", "The highest test is true, so the grade is A.", "mark=72|Test=True|grade=A"],
+      ["Try a mark of 67", "if (mark >= 70) grade = 'A'; // mark is 67", "The first test now fails, so evaluation continues.", "mark=67|Test=False|grade=Pending"],
+      ["Run the next test", "else if (mark >= 60) grade = 'B';", "67 reaches the second cutoff, so choose B and skip the final else.", "mark=67|Test=True|grade=B"],
+    ),
+    trace(
+      "Match a switch case",
+      "A case label selects where to start, break leaves the switch and default handles unmatched choices.",
+      ["Match a menu option", "switch (choice) { case 1: std::cout << \"List\"; break;\ncase 2: std::cout << \"Save\"; break;\ndefault: std::cout << \"Unknown\"; }", "For choice 1, the switch starts at case 1.", "choice=1|Matched=case 1|Output=List"],
+      ["Leave the switch", "break;", "Control leaves the switch before reaching the next case.", "choice=1|Matched=Exited switch|Output=List"],
+      ["Try an unknown choice", "default: std::cout << \"Unknown\";", "9 matches no named case, so the default branch runs.", "choice=9|Matched=default|Output=Unknown"],
+    ),
+    trace(
+      "Test just below, at and above a cutoff",
+      "A test at the exact cutoff can catch a mistaken > in place of >=.",
+      ["Check 49", "49 >= 50", "49 falls below the cutoff.", "mark=49|Condition=False|Expected=Fail"],
+      ["Check 50", "50 >= 50", "The boundary is included by >=. A strict greater-than test would fail here.", "mark=50|Condition=True|Expected=Pass"],
+      ["Check 51", "51 >= 50", "51 passes with either comparison. It cannot reveal the boundary bug by itself.", "mark=51|Condition=True|Expected=Pass"],
+    ),
+  ],
+  6: [
+    trace(
+      "Compare when three loops test",
+      "while tests before the body. do-while runs its body once before its first test.",
+      ["Count with for", "for (int i = 0; i < 2; ++i) std::cout << i;", "Initialise, test, run the body and increment.", "Loop=for|First check=Before body|Output=01"],
+      ["Test first with while", "while (n > 0) { std::cout << n; --n; }", "When n starts at zero, the body runs zero times.", "Loop=while|First check=Before body|Output=Empty when n = 0"],
+      ["Test after with do-while", "do { std::cout << n; --n; } while (n > 0);", "When n starts at zero, print it once, decrement and fail the test.", "Loop=do-while|First check=After body|Output=0 when n = 0"],
+    ),
+    trace(
+      "Track the count separately from the sum",
+      "The count records how many values qualify. The sum records what the qualifying values add up to.",
+      ["Start both at zero", "int count = 0, sum = 0;", "No values have been processed.", "value=None|count=0|sum=0"],
+      ["Accept 8", "if (value >= 5) { ++count; sum += value; }", "Count one qualifying value and add eight.", "value=8|count=1|sum=8"],
+      ["Skip 2", "if (value >= 5) { ++count; sum += value; }", "2 fails the condition, leaving both values unchanged.", "value=2|count=1|sum=8"],
+      ["Accept the boundary value 5", "if (value >= 5) { ++count; sum += value; }", "5 qualifies and contributes to both accumulators.", "value=5|count=2|sum=13"],
+    ),
+    trace(
+      "Stop before reading outside the array",
+      "An array of length three has indices 0, 1 and 2. Stop at i = 3 before reading a[3].",
+      ["Check the first index", "for (int i = 0; i < 3; ++i) { /* read a[i] */ }", "0 is less than 3, so a[0] can be read.", "i=0|Condition=True|Read=a[0]"],
+      ["Check the last valid index", "i = 2; // 2 < 3", "The loop still runs at i = 2.", "i=2|Condition=True|Read=a[2]", "What happens after the next increment?"],
+      ["Exit at i = 3", "i = 3; // 3 < 3 is false", "The failed condition skips the body, so no access to a[3] occurs.", "i=3|Condition=False|Read=None"],
+    ),
+  ],
+  7: [
+    trace(
+      "Trace a call and its return",
+      "The parameter receives the argument. The returned value becomes the value of the call expression.",
+      ["Call with 4", "int answer = square(4);", "The caller needs the result before it can initialise answer.", "Argument=4|answer=Pending"],
+      ["Execute the function", "int square(int n) { return n * n; }", "The parameter n receives 4 and the expression evaluates to 16.", "Parameter n=4|Return value=16"],
+      ["Resume the caller", "// after square(4) returns", "The returned value initialises answer. The local parameter is out of scope.", "Parameter n=Out of scope|answer=16"],
+    ),
+    trace(
+      "Compare a value parameter and a reference",
+      "A value parameter changes its own copy. A reference parameter can change the caller’s object.",
+      ["Pass a copy", "void addCopy(int x) { ++x; }\naddCopy(score);", "Before the increment, x and score hold the same number in separate objects.", "score=10|x=10 (copy)"],
+      ["Increment the copy", "++x; // in addCopy", "Only the copied parameter changes.", "score=10|x=11 (copy)"],
+      ["Increment through a reference", "void addRef(int& x) { ++x; }\naddRef(score);", "In this separate call, x is another name for score.", "score=11|x=Refers to score"],
+    ),
+    trace(
+      "Watch recursion build and unwind its stack",
+      "A call waits while its recursive call runs. The base case returns directly, then the waiting calls finish in reverse order.",
+      ["Call factorial(3)", "return n * factorial(n - 1);", "The first frame cannot multiply until factorial(2) returns.", "Call stack=factorial(3)|Pending=3 × factorial(2)"],
+      ["Add factorial(2)", "return n * factorial(n - 1);", "A second frame waits for factorial(1).", "Call stack=factorial(3) → factorial(2)|Pending=2 × factorial(1)"],
+      ["Return from the base case", "if (n == 1) return 1;", "The bottom of the recursion returns 1 without another call.", "Call stack=factorial(3) → factorial(2) → factorial(1)|Return value=1"],
+      ["Finish the waiting multiplications", "// factorial(2) returns 2; factorial(3) returns 6", "The second frame multiplies by 2 and returns; the first multiplies by 3.", "Call stack=Back to the original caller|Return value=6"],
+    ),
+  ],
+};

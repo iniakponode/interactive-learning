@@ -7,7 +7,9 @@ import { getLessonNoteParagraphs } from '../../data/lessonNotes';
 import { useProgress } from '../../store/progressStore';
 import { CourseView } from '../../types/course';
 import { LessonLayout } from '../common/LessonLayout';
-import { AnimatedStepWalkthrough } from '../common/AnimatedStepWalkthrough';
+import { CppConceptAnimation, CppWeekAnimations } from '../common/CppConceptAnimation';
+import { CPP_ANIMATIONS_1_TO_7 } from '../../data/cppAnimations1to7';
+import { CPP_ANIMATIONS_8_TO_14 } from '../../data/cppAnimations8to14';
 import { ConceptDiagram } from '../common/ConceptDiagram';
 import { CONCEPT_DIAGRAMS } from '../../data/conceptDiagrams';
 import { PythonLabRunner } from '../common/PythonLabRunner';
@@ -20,10 +22,12 @@ interface WeekLessonViewProps {
 }
 
 const ALL_WEEKS = { ...WEEKS_1_TO_7, ...WEEKS_8_TO_14 };
+const ANIMATIONS = { ...CPP_ANIMATIONS_1_TO_7, ...CPP_ANIMATIONS_8_TO_14 };
 
 export const WeekLessonView: React.FC<WeekLessonViewProps> = ({ week, onSelectView }) => {
   const syllabus = SYLLABUS_WEEKS.find((w) => w.week === week) ?? SYLLABUS_WEEKS[0];
   const content = ALL_WEEKS[week] ?? ALL_WEEKS[1];
+  const animations = ANIMATIONS[content.week];
   const { state, updateLabChecks, recordWeekQuiz } = useProgress();
   const wp = state.weeks[week];
 
@@ -74,6 +78,7 @@ export const WeekLessonView: React.FC<WeekLessonViewProps> = ({ week, onSelectVi
                     <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                       {card.body}
                     </p>
+                    <CppConceptAnimation key={animations[idx].title} example={animations[idx]} />
                     <ConceptDiagram diagram={CONCEPT_DIAGRAMS[content.week][idx]} />
                     {card.bullets && (
                       <ul className="list-disc pl-5 text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
@@ -161,12 +166,7 @@ export const WeekLessonView: React.FC<WeekLessonViewProps> = ({ week, onSelectVi
       }
       visualizer={
         <div className="space-y-5">
-          <AnimatedStepWalkthrough
-            week={week}
-            title={content.animationTitle}
-            subtitle={content.animationSubtitle}
-            steps={content.animationSteps}
-          />
+          <CppWeekAnimations key={content.week} examples={animations} concepts={content.concepts} />
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-xs text-slate-600 dark:text-slate-300 flex flex-wrap items-center justify-between gap-2">
             <span>
               <strong>Offline Desktop Compiler Command:</strong>{' '}

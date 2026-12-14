@@ -29,14 +29,6 @@ export const WEEKS_8_TO_14: Record<number, WeekLessonContent> = {
         callout: 'Insertion sort is in-place (O(1) extra memory) and stable (preserves relative order of equal keys).',
       },
     ],
-    animationTitle: 'Insertion Sort Pass-by-Pass & Vector Prefix Invariant',
-    animationSubtitle: 'Sorting `[9, 3, 7, 1, 5]` by inserting each key into its exact position in the sorted left prefix.',
-    animationSteps: [
-      { label: '1. Insert Key 3', nodes: ['[9 | 3, 7, 1, 5]', '9 > 3 -> Shift right', '[3, 9 | 7, 1, 5]'], active: 2, detail: 'Save key = 3; shift 9 right; place 3 at index 0.', formula: 'Sorted prefix: [3, 9]' },
-      { label: '2. Insert Key 7', nodes: ['[3, 9 | 7, 1, 5]', '9 > 7 -> Shift right', '[3, 7, 9 | 1, 5]'], active: 2, detail: '7 < 9 but 7 > 3, so stop shifting and place 7 at index 1.', formula: 'Sorted prefix: [3, 7, 9]' },
-      { label: '3. Insert Key 1', nodes: ['Shift 9, 7, 3 right', 'j reaches -1', '[1, 3, 7, 9 | 5]'], active: 2, detail: '1 is smaller than every prefix element; insert at index 0.', formula: 'Sorted prefix: [1, 3, 7, 9]' },
-      { label: '4. Insert Key 5', nodes: ['Shift 9, 7 right', '3 <= 5 -> Stop', '[1, 3, 5, 7, 9] ✓'], active: 2, detail: '5 settles cleanly between 3 and 7—vector fully sorted!', formula: 'O(n) best / O(n²) worst' },
-    ],
     labPrompt: "Run the marks analysis. Check the summary values, search for a present and missing mark, and trace one insertion sort pass.",
     starterCode: `#include <cmath>
 #include <iomanip>
@@ -126,14 +118,6 @@ int main() {
         callout: 'Forgetting space for `\'\\0\'` or overflowing a fixed `char buf[32]` is one of the most notorious security vulnerabilities in history—always default to `std::string` in C++17.',
       },
     ],
-    animationTitle: 'Two-Pointer Palindrome & Normalization Trace',
-    animationSubtitle: 'Cleaning `"Never odd or even"` and comparing inward in O(n) time.',
-    animationSteps: [
-      { label: '1. Filter & Lower', nodes: ['"Never odd or even"', 'Strip spaces', 'Lowercase all', '"neveroddoreven"'], active: 3, detail: 'Keep only alphanumeric characters normalized with std::tolower.', formula: 'len = 14' },
-      { label: '2. Outer Ends', nodes: ['left=0 (\'n\')', 'right=13 (\'n\')', 'Match ✓', 'Advance inward'], active: 2, detail: 'Both outer characters match; increment left, decrement right.', formula: 's[0] == s[13]' },
-      { label: '3. Mid-Scan', nodes: ['s[1..5] == s[12..8]', 'e,v,e,r,o == e,v,e,r,o', 'All Match ✓'], active: 2, detail: 'Every symmetric pair matches cleanly without reversing a copy.', formula: 'O(n) time, O(1) pointers' },
-      { label: '4. Cross & Confirm', nodes: ['left=6 (\'d\')', 'right=7 (\'d\')', 'left >= right -> Stop', 'Palindrome = true ✓'], active: 3, detail: 'Pointers meet cleanly—confirmed palindrome!', formula: 'return true ✓' },
-    ],
     labPrompt: "Try the text lab with an empty line, multiple spaces and mixed case. Predict the word count and palindrome result first.",
     starterCode: `#include <cctype>
 #include <iostream>
@@ -222,14 +206,6 @@ int main() {
         callout: 'Golden Rule of Safe C++17: prefer automatic stack variables, `std::vector`, and `std::string` over raw `new`/`delete`. They release memory deterministically when leaving scope (RAII)!',
       },
     ],
-    animationTitle: 'Stack Addresses, Pointer Indirection & Dangling-Pointer Hazard',
-    animationSubtitle: 'Tracing safe `nullptr` checks and value exchange versus invalid stack lifetimes.',
-    animationSteps: [
-      { label: '1. Safe Init', nodes: ['0x7ff0: x = 15', 'int* p = nullptr', 'Null-Checked ✓'], active: 1, detail: 'x lives on the stack; p initializes safely to nullptr rather than garbage.', formula: 'int x = 15; int* p = nullptr;' },
-      { label: '2. Bind Address', nodes: ['0x7ff0: x = 15', 'p = 0x7ff0 (&x)', 'p != nullptr ✓'], active: 1, detail: 'p now holds x\'s exact memory address.', formula: 'p = &x;' },
-      { label: '3. Indirect Update', nodes: ['if (p != nullptr)', '*p = 40', '0x7ff0: x = 40 ✓'], active: 2, detail: 'Writing through *p mutates x directly at address 0x7ff0.', formula: '*p = 40 -> x == 40' },
-      { label: '4. Avoid Dangling', nodes: ['Never return &local', 'Prefer std::vector', 'RAII Auto-Free ✓'], active: 2, detail: 'Automatic containers free memory when leaving scope with zero leaks.', formula: '0 leaks, 0 dangling ptrs' },
-    ],
     labPrompt: "Trace how the pointer changes the value and how the reference-based swap works. Identify the cases where an address would be unsafe to use.",
     starterCode: `#include <iostream>
 
@@ -307,14 +283,6 @@ int main() {
         body: "A vector of Student objects stores a roster. To search it, compare each identifier with the one requested. Decide what the program should report when no identifier matches.",
         callout: 'Because every element inside `std::vector<Student>` passed through the constructor, every score in the roster is guaranteed valid `[0, 100]`.',
       },
-    ],
-    animationTitle: 'Encapsulation & Invariant Enforcement in `class Student`',
-    animationSubtitle: 'Tracing how constructors and validated setters block invalid marks (`145`, `-10`).',
-    animationSteps: [
-      { label: '1. Construct Valid', nodes: ['Student("Ada", 88)', 'set_score(88)', '0 <= 88 <= 100 ✓', 'score = 88'], active: 2, detail: 'Valid mark 88 passes invariant check unchanged.', formula: 'Ada: score = 88' },
-      { label: '2. Clamp Overflow', nodes: ['Student("Bob", 145)', '145 > 100!', 'Clamp -> 100 ✓', 'Invariant Held'], active: 2, detail: 'Constructor routes through set_score(), clamping 145 safely to 100.', formula: 'Bob: score = 100' },
-      { label: '3. Query Derived', nodes: ['ada.passed()', '88 >= 50 -> true', 'Read-Only const ✓'], active: 1, detail: 'Derived predicates compute directly from encapsulated state.', formula: 'passed() == (score >= 50)' },
-      { label: '4. Roster Vector', nodes: ['vector<Student>', 'Search by Name/ID', 'All Valid [0,100] ✓'], active: 2, detail: 'Every Student in the vector is guaranteed to satisfy class invariants.', formula: 'Invariant Preserved ✓' },
     ],
     labPrompt: "Use the Student class to create a roster. Search for an existing and missing identifier. Try one valid mark and one invalid mark.",
     starterCode: `#include <iostream>
@@ -407,14 +375,6 @@ int main() {
         body: "Test ordinary, boundary and invalid inputs. Use assert for expected results in your own code. A debugger lets you pause and inspect values while following the program.",
         callout: '4-Step Debugging Loop: (1) Reproduce on the smallest input -> (2) Inspect actual variable values via breakpoints/stepping -> (3) Form & test a hypothesis -> (4) Fix root cause and add a regression test.',
       },
-    ],
-    animationTitle: 'Save -> Reload -> Malformed Row Exception Recovery',
-    animationSubtitle: 'Writing persistent CSV rows, reloading line-by-line, and catching bad inputs cleanly.',
-    animationSteps: [
-      { label: '1. Write Roster', nodes: ['ofstream("roster.txt")', 'Write 3 CSV Rows', 'Close (RAII) ✓'], active: 1, detail: 'Serialize each student record onto its own newline-delimited row.', formula: 'out << "Ada,92\\n";' },
-      { label: '2. Open & Read', nodes: ['ifstream("roster.txt")', 'is_open() == true', 'getline Loop'], active: 2, detail: 'Verify stream opened cleanly and read every line until EOF.', formula: 'while (getline(in, line))' },
-      { label: '3. Validate Row', nodes: ['Row: "Bad,xyz"', 'isdigit check FAILS', 'throw invalid_argument'], active: 2, detail: 'Pure parser detects non-numeric score and throws std::invalid_argument.', formula: 'throw invalid_argument(...)' },
-      { label: '4. Catch & Recover', nodes: ['catch (e)', 'Log e.what()', 'Skip Bad Row & Continue ✓'], active: 2, detail: 'Caller catches the exception cleanly without crashing the whole roster load.', formula: 'Graceful Recovery ✓' },
     ],
     labPrompt: "Save and reload the sample records. Test a missing file and a line with an invalid field. Check the result of each test.",
     starterCode: `#include <fstream>
@@ -513,14 +473,6 @@ int main() {
         ],
       },
     ],
-    animationTitle: 'Runtime Polymorphism: vtable Dynamic Dispatch on `Shape`',
-    animationSubtitle: 'Dispatching `s.area()` across a heterogeneous list of `Rectangle` and `Circle` objects.',
-    animationSteps: [
-      { label: '1. Base Contract', nodes: ['class Shape', 'virtual double area()', 'virtual ~Shape()'], active: 1, detail: 'Shape establishes the polymorphic interface and virtual destructor.', formula: 'Base Interface' },
-      { label: '2. Derived Overrides', nodes: ['Rectangle::area() override', 'Circle::area() override', 'Compiler Verified ✓'], active: 0, detail: 'Derived classes specialize area() with compiler-checked override.', formula: 'w*h  vs  π*r²' },
-      { label: '3. Dynamic Dispatch', nodes: ['s = Rectangle(4,5) -> 20', 's = Circle(3) -> 28.27', 'Same Call Site!'], active: 2, detail: 'At runtime, each object\'s vtable routes s.area() to its exact derived method.', formula: '20.00 + 28.27 = 48.27' },
-      { label: '4. Open-Closed Win', nodes: ['Add Triangle : Shape', 'Zero Changes to total_area()', 'Extensible Design ✓'], active: 2, detail: 'New shapes work automatically with existing polymorphic callers.', formula: 'Open-Closed Principle ✓' },
-    ],
     labPrompt: "Run both Shape examples. Calculate each expected area by hand, then check the result returned through the base interface.",
     starterCode: `#include <iomanip>
 #include <iostream>
@@ -616,14 +568,6 @@ int main() {
         body: "For an exam trace, write down the starting values and update them one statement at a time. At each condition, record which path ran. At each call, track the arguments and the returned value.",
         callout: 'Complete the Capstone Project Studio (12%) and Final Mock Exam (70%) in the left sidebar and export your Markdown Transcript from the Dashboard!',
       },
-    ],
-    animationTitle: 'End-to-End Capstone Architecture & Defense Readiness',
-    animationSubtitle: 'Connecting requirements, zero-warning C++17 code, test evidence, and final exam mastery.',
-    animationSteps: [
-      { label: '1. Design (25%)', nodes: ['Requirements', 'Flowcharts & IPO', 'Class Invariants'], active: 1, detail: 'Specify exact menu workflows, classes, and file schemas cleanly.', formula: 'Design & Modularity: 25%' },
-      { label: '2. Build (35%)', nodes: ['std::vector + Classes', 'ifstream / ofstream', '-Wall -Wextra (0 warn)'], active: 2, detail: 'Compile portable C++17 with zero warnings and safe RAII storage.', formula: 'Correctness: 35%' },
-      { label: '3. Test (25%)', nodes: ['Normal Cases', 'Exact Boundaries', 'Malformed Inputs ✓'], active: 2, detail: 'Verify assertions, stream recovery, and exception handling.', formula: 'Robustness: 25%' },
-      { label: '4. Defend (15%)', nodes: ['Capstone Report (.md)', 'Live Code Trace', '70% Final Exam ✓'], active: 2, detail: 'Present design trade-offs confidently and complete Final Mock Exam.', formula: '12/6/12/70 Ready ✓' },
     ],
     labPrompt: "Choose a project option in the studio. Implement and test one feature at a time, then demonstrate the complete program and explain a design choice.",
     starterCode: `#include <iomanip>

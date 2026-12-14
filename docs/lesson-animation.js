@@ -56,7 +56,7 @@ const styles =
   ".frame {margin-top:.75rem;padding:.85rem;border:1px solid var(--ap-border);border-radius:.65rem;min-width:0} .frame > * + * {margin-top:.55rem} .prompt {color:var(--ap-accent);font-weight:600} .note {color:var(--ap-muted);font-size:.94rem}" +
   ".items {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.5rem} .item,.sequence li {padding:.5rem;border-radius:.45rem;border:1px solid var(--ap-border);overflow-wrap:anywhere} .current {border-color:var(--ap-accent)!important;box-shadow:inset 3px 0 var(--ap-accent);font-weight:650} .cue {display:block;color:var(--ap-muted);font-size:.8rem;font-weight:500}" +
   ".sequence {display:grid;gap:.4rem;list-style:none;padding:0} .arrow {display:block;color:var(--ap-accent);margin:.15rem 0;text-align:center} .table-scroll {overflow-x:auto} table {border-collapse:collapse;width:100%;text-align:left;font-size:.92rem} td,th {padding:.4rem;border-bottom:1px solid var(--ap-border);vertical-align:top;min-width:3rem;overflow-wrap:anywhere} thead {color:var(--ap-muted)}" +
-  ".takeaway {border-inline-start:3px solid var(--ap-accent);padding-inline-start:.65rem} .timeline {margin-top:.75rem} [hidden] {display:none!important}" +
+  ".takeaway {border-inline-start:3px solid var(--ap-accent);padding-inline-start:.65rem} .timeline {margin-top:.75rem} .statement {padding:.6rem;background:var(--ap-on);border:1px solid var(--ap-border);border-radius:.4rem;margin-bottom:0;white-space:pre-wrap;overflow-wrap:anywhere} .value {white-space:pre-wrap} [hidden] {display:none!important}" +
   "@media (prefers-reduced-motion:no-preference) { .current {animation:show .32s ease-out} @keyframes show { from {opacity:.65;transform:translateY(3px)} to {opacity:1;transform:translateY(0)} } }";
 
 export function mountLessonAnimation(host, examples) {
@@ -184,10 +184,11 @@ export function mountLessonAnimation(host, examples) {
       const changes = element("ul");
       frame.items.forEach(item => {
         const tile = element("div", "", item.focus ? "item current" : "item");
-        if (item.focus) tile.append(element("span", "Focus for this step", "cue"));
-        tile.append(element("div", item.value));
+        if (item.label) tile.append(element("span", item.label, "cue"));
+        if (item.focus) tile.append(element("span", item.label ? "Changed in this step" : "Focus for this step", "cue"));
+        tile.append(element("div", item.value, "value"));
         if (item.previous && item.previous !== item.value) {
-          changes.append(element("li", item.previous + " → " + item.value));
+          changes.append(element("li", (item.label ? item.label + ": " : "") + item.previous + " → " + item.value));
         }
         group.append(tile);
       });
@@ -249,10 +250,15 @@ export function mountLessonAnimation(host, examples) {
     speedGroup.hidden = predicting;
     jumpGroup.hidden = predicting;
     jump.value = String(frameIndex);
-    prompt.textContent = waiting ? "Before revealing the next step, explain what you expect to happen and why." : "";
+    prompt.textContent = waiting ? frame.question || "Before revealing the next step, explain what you expect to happen and why." : "";
     prompt.hidden = !waiting;
     framePanel.setAttribute("aria-live", playing ? "off" : "polite");
     framePanel.replaceChildren(element("h4", frame.title));
+    if (frame.statement) {
+      const statement = element("pre", "", "statement");
+      statement.append(element("code", frame.statement));
+      framePanel.append(statement);
+    }
     if (frame.explanation) framePanel.append(element("p", frame.explanation));
     renderVisual(frame);
     if (frame.note) framePanel.append(element("p", frame.note, "note"));

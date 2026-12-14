@@ -87,8 +87,8 @@ const COURSE_ASSETS = {
   ],
   "cpp": [
     "./cpp/",
-    "./cpp/assets/index-DA_92LJy.js",
-    "./cpp/assets/index-D3ZBxGP3.css",
+    "./cpp/assets/index-Bhf89L56.js",
+    "./cpp/assets/index-BUo_fLNO.css",
     "./cpp/index.html"
   ],
   "env-ai": [

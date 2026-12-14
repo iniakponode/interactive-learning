@@ -1,4 +1,3 @@
-import { AnimStep } from '../components/common/AnimatedStepWalkthrough';
 import { LabCheckItem, QuizQuestion } from '../types/course';
 
 export interface ConceptCard {
@@ -12,9 +11,6 @@ export interface WeekLessonContent {
   week: number;
   summary: string;
   concepts: ConceptCard[];
-  animationTitle: string;
-  animationSubtitle: string;
-  animationSteps: AnimStep[];
   labPrompt: string;
   starterCode: string;
   labChecks: LabCheckItem[];
@@ -60,14 +56,6 @@ export const WEEKS_1_TO_7: Record<number, WeekLessonContent> = {
           'Logic Error: compiles with zero warnings and exits with code 0, yet outputs the wrong answer (e.g., `length + width` instead of `length * width`).',
         ],
       },
-    ],
-    animationTitle: 'C++17 Source-to-Executable Build Pipeline',
-    animationSubtitle: 'Tracing how main.cpp transforms through preprocessing, compilation, linking, and OS execution.',
-    animationSteps: [
-      { label: '1. Preprocessing', nodes: ['main.cpp', '#include <iostream>', 'Strip Comments', 'Translation Unit'], active: 1, detail: 'The preprocessor pastes header declarations like <iostream> and removes all comments.', formula: 'g++ -E main.cpp -> TU' },
-      { label: '2. Compilation', nodes: ['Lex & Parse', 'Static Type Check', '-Wall -Wextra', 'main.o (Object)'], active: 2, detail: 'The compiler verifies C++17 syntax and static types, emitting machine-level object code.', formula: 'g++ -std=c++17 -Wall -Wextra -c main.cpp' },
-      { label: '3. Linking', nodes: ['main.o', 'libstdc++', 'Resolve std::cout', './main Binary'], active: 2, detail: 'The linker binds unresolved standard library references into a runnable executable.', formula: 'main.o + libstdc++ -> ./main' },
-      { label: '4. Execution', nodes: ['OS Loader', 'Enter int main()', 'Stream stdout', 'return 0 (OK) ✓'], active: 3, detail: 'The operating system loads the binary, executes main(), and receives exit code 0.', formula: 'Exit Code 0 = Normal Termination' },
     ],
     labPrompt: "Run the greeting program. Change the name and level, predict the two affected outputs, and compare your prediction with the result.",
     starterCode: `#include <iostream>
@@ -153,14 +141,6 @@ int main() {
           'Invalid test case: out-of-domain inputs (e.g., `width = -3.0` or `height = 0.0 -> reject / return 0.0`).',
         ],
       },
-    ],
-    animationTitle: 'Dry-Run Trace Table: Three-Mark Average & Temperature Conversion',
-    animationSubtitle: 'Recording every variable transition on paper before translating to C++17.',
-    animationSteps: [
-      { label: '1. IPO Inputs', nodes: ['m1 = 72', 'm2 = 85', 'm3 = 68', 'c = 25.0'], active: 0, detail: 'Initialize input columns in the trace table with verified test values.', formula: 'Inputs: 72, 85, 68 | 25°C' },
-      { label: '2. Accumulate Sum', nodes: ['sum = 72+85+68', 'sum = 225.0', 'count = 3', 'avg = ?'], active: 1, detail: 'Evaluate sum = 225.0; count is 3 (non-zero, safe to divide).', formula: 'sum = 225.0' },
-      { label: '3. Process Formulas', nodes: ['avg = 225.0/3 = 75.0', 'f = 25*9/5 + 32', 'f = 77.0'], active: 2, detail: 'Apply floating-point arithmetic so neither average nor temperature truncates.', formula: 'avg = 75.0, f = 77.0' },
-      { label: '4. Verify Test Table', nodes: ['Expected: 75 & 77', 'Actual: 75 & 77', 'Boundary -40°C=-40°F', 'PASS ✓'], active: 3, detail: 'Compare hand-traced outputs against pre-written expected test cases.', formula: 'Actual == Expected ✓' },
     ],
     labPrompt: "Trace the area, temperature and average calculations on paper. Run the program and check each result against your trace.",
     starterCode: `#include <iostream>
@@ -251,14 +231,6 @@ int main() {
           'Narrowing conversion (`double` -> `int`) truncates fractional digits (e.g., `static_cast<int>(3.9)` -> `3`, not rounded to `4`).',
         ],
       },
-    ],
-    animationTitle: 'Memory Width, Integer Division & Explicit static_cast<double>',
-    animationSubtitle: 'Tracing why `double avg = 7 / 2` loses `.5` while `static_cast<double>(7) / 2` preserves `3.5`.',
-    animationSteps: [
-      { label: '1. Both int', nodes: ['int sum = 7', 'int count = 2', '7 / 2 -> int 3', 'avg = 3.0 (BUG!)'], active: 2, detail: 'Integer division executes first and truncates 3.5 to 3 before storing in double.', formula: 'int / int -> int (3)' },
-      { label: '2. static_cast', nodes: ['static_cast<double>(7)', '7.0 / 2', 'Promote 2 -> 2.0', 'Result: 3.5 ✓'], active: 1, detail: 'Casting sum to double promotes count to double and yields exact 3.5.', formula: '7.0 / 2.0 == 3.5' },
-      { label: '3. Overflow Guard', nodes: ['12! = 479,001,600 (int OK)', '13! = 6.22e9 (int OVERFLOW!)', 'Use long long ✓'], active: 1, detail: '32-bit int overflows at 13!; switching to 64-bit long long holds up to 20!.', formula: 'max(int) ≈ 2.14e9 < 13!' },
-      { label: '4. Float Tolerance', nodes: ['0.1 + 0.2 = 0.30000000000000004', 'abs(a - b) < 1e-6', 'Safe Compare ✓'], active: 2, detail: 'Binary floating-point rounds decimals; compare with an epsilon tolerance.', formula: '|a - b| < 1e-6' },
     ],
     labPrompt: "Run the interest and distance examples. Compare integer and decimal division and explain why the outputs differ.",
     starterCode: `#include <iostream>
@@ -353,14 +325,6 @@ int main() {
         ],
       },
     ],
-    animationTitle: 'Operator Precedence, Short-Circuit Guard & iomanip Formatting',
-    animationSubtitle: 'Tracing how safe guards and `<iomanip>` produce clean, crash-free invoices.',
-    animationSteps: [
-      { label: '1. Short-Circuit Guard', nodes: ['qty = 0', 'qty > 0 -> false', '&& skips division', 'No Crash ✓'], active: 1, detail: 'Short-circuit && prevents dividing by zero when qty is 0.', formula: 'qty > 0 && (total / qty > 10)' },
-      { label: '2. Precedence Eval', nodes: ['10 * 20.0 = 200', 'qty >= 10 -> *0.90', 'subtotal = 180.0'], active: 2, detail: 'Bulk discount applies before tax calculation.', formula: 'subtotal = 200 * 0.90 = 180.0' },
-      { label: '3. Tax Formula', nodes: ['1 + 5.0 / 100.0', '= 1.05', '180.0 * 1.05 = 189'], active: 2, detail: 'Division 5.0 / 100.0 runs before addition inside parentheses.', formula: '180.0 * 1.05 = 189.0' },
-      { label: '4. iomanip Output', nodes: ['std::fixed', 'setprecision(2)', '189 -> "189.00" ✓'], active: 2, detail: 'Formatted output aligns cleanly to two decimal places.', formula: 'Total: 189.00' },
-    ],
     labPrompt: "Run the converter and calculator with valid numbers. Try invalid input and check that the program reports the problem.",
     starterCode: `#include <iomanip>
 #include <iostream>
@@ -449,14 +413,6 @@ int main() {
           'Every branch in your code should be executed by at least one test case (100% branch coverage).',
         ],
       },
-    ],
-    animationTitle: 'Mutually Exclusive Selection & Boundary-Value Trace',
-    animationSubtitle: 'Tracing boundary inputs (105, 70, 69, 45, 44) through a grade ladder.',
-    animationSteps: [
-      { label: '1. Invalid Guard', nodes: ['score = 105', '105 < 0 || 105 > 100?', 'TRUE -> Return X', 'Safe Reject ✓'], active: 2, detail: 'Out-of-range inputs are caught immediately at the top guard.', formula: '105 > 100 -> X' },
-      { label: '2. Exact A Cutoff', nodes: ['score = 70', '70 >= 70?', 'TRUE -> Return A', 'Skip B/C/D/F'], active: 2, detail: 'Exact boundary 70 matches >= 70 and exits the ladder immediately.', formula: '70 >= 70 -> A' },
-      { label: '3. Just Below A', nodes: ['score = 69', '69 >= 70 (false)', '69 >= 60 (true)', 'Return B ✓'], active: 2, detail: 'Boundary - 1 (69) falls cleanly to the B branch.', formula: '69 -> B' },
-      { label: '4. Switch Div-Zero', nodes: ['op = \'/\'', 'b == 0.0?', 'Guard Triggered', 'Return 0.0 ✓'], active: 2, detail: 'Switch calculator checks b == 0.0 before dividing.', formula: 'safe_calc(10, \'/\', 0) == 0' },
     ],
     labPrompt: "Run the grading and menu examples. Check the values just below and at each grade boundary. Test invalid marks and division by zero.",
     starterCode: `#include <iostream>
@@ -549,14 +505,6 @@ int main() {
         body: "An off-by-one error repeats a loop one time too many or too few. Trace the first and last passes. Check which change moves the loop toward stopping.",
         callout: 'Using `d * d <= n` instead of `d <= std::sqrt(n)` avoids slow floating-point calls and floating-point rounding inaccuracies.',
       },
-    ],
-    animationTitle: 'Loop Invariant & O(√n) Primality Trace',
-    animationSubtitle: 'Tracing `safe_factorial(5)` and verifying `is_prime(29)` in just 4 divisor checks.',
-    animationSteps: [
-      { label: '1. Accumulator Init', nodes: ['fact = 1 (identity)', 'i = 2', 'Invariant: fact == (i-1)!'], active: 0, detail: 'Initialize multiplicative accumulator to 1 (handles 0! = 1 automatically).', formula: 'fact = 1' },
-      { label: '2. Multiply 2..5', nodes: ['i=2 -> 2', 'i=3 -> 6', 'i=4 -> 24', 'i=5 -> 120'], active: 3, detail: 'Each iteration preserves fact == i! until i reaches 6 and exits.', formula: '5! = 120' },
-      { label: '3. Prime Bound √29', nodes: ['d=2 (29%2=1)', 'd=3 (29%3=2)', 'd=4 (29%4=1)', 'd=5 (29%5=4)'], active: 3, detail: 'For n=29, check only d = 2, 3, 4, 5 because 6*6 = 36 > 29!', formula: 'd * d <= 29' },
-      { label: '4. Early Proof ✓', nodes: ['No divisor <= √29', 'Stop at d=6', '29 is Prime ✓'], active: 2, detail: 'Stopping at √n saves 23 unnecessary modulo operations for n=29 (and ~999,000 for n=1,000,000!).', formula: 'O(√n) verified' },
     ],
     labPrompt: "Run the multiplication, factorial and prime examples. Trace a small input by hand and check the first and last values.",
     starterCode: `#include <iostream>
@@ -658,14 +606,6 @@ int main() {
           'Each active call pushes a frame onto the call stack; missing base cases cause Stack Overflow.',
         ],
       },
-    ],
-    animationTitle: 'Call Stack Frame Trace: Recursive gcd(48, 18)',
-    animationSubtitle: 'Observing frames push onto the call stack and unwind once `b == 0`.',
-    animationSteps: [
-      { label: '1. Push gcd(48,18)', nodes: ['Frame 1: a=48, b=18', '48 % 18 = 12', 'Call gcd(18, 12)'], active: 0, detail: 'b != 0; Frame 1 pauses and invokes gcd(18, 12).', formula: 'gcd(48,18) -> gcd(18,12)' },
-      { label: '2. Push gcd(18,12)', nodes: ['Frame 1 (wait)', 'Frame 2: a=18, b=12', '18 % 12 = 6'], active: 1, detail: 'Frame 2 pauses and invokes gcd(12, 6).', formula: 'gcd(18,12) -> gcd(12,6)' },
-      { label: '3. Push gcd(12,6)', nodes: ['Frame 3: a=12, b=6', '12 % 6 = 0', 'Call gcd(6, 0)'], active: 0, detail: 'Remainder drops to 0; next frame reaches the base case.', formula: 'gcd(12,6) -> gcd(6,0)' },
-      { label: '4. Unwind Base Case', nodes: ['Frame 4: b==0 -> 6', 'Unwind F3->F2->F1', 'Return 6 ✓'], active: 2, detail: 'Base case returns 6 up through every waiting frame, clearing the stack.', formula: 'Result = 6 (4 frames)' },
     ],
     labPrompt: "Run the function examples. Trace the arguments in each greatest common divisor call, then compare the recursive and iterative results.",
     starterCode: `#include <iostream>
