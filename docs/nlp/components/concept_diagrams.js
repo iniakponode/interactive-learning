@@ -1,4 +1,4 @@
-const DIAGRAMS = {
+export const DIAGRAMS = {
   "text-normalization": {
     what_it_is: {
       title: "Apply normalization in a fixed order",

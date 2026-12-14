@@ -273,10 +273,10 @@ export const WeekLessonView: React.FC<WeekLessonViewProps> = ({ week, onSelectVi
       visualizer={
         <div className="space-y-5">
           <AnimatedStepWalkthrough
+            week={week}
             title={content.animationTitle}
             subtitle={content.animationSubtitle}
             steps={content.animationSteps}
-            accentColor="#0284c7"
           />
           <InteractiveDMWidget week={week} />
         </div>

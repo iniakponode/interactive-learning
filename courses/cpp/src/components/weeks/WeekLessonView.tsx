@@ -162,10 +162,10 @@ export const WeekLessonView: React.FC<WeekLessonViewProps> = ({ week, onSelectVi
       visualizer={
         <div className="space-y-5">
           <AnimatedStepWalkthrough
+            week={week}
             title={content.animationTitle}
             subtitle={content.animationSubtitle}
             steps={content.animationSteps}
-            accentColor="#2563eb"
           />
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-xs text-slate-600 dark:text-slate-300 flex flex-wrap items-center justify-between gap-2">
             <span>

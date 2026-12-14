@@ -52,3 +52,8 @@ Internet Technologies and Data Structures define their cards in `src/components/
 The other React courses define theirs in `src/data/weeks1to7.ts` and
 `src/data/weeks8to14.ts`. Natural Language Processing runs directly from `docs/nlp/`.
 Its figures are keyed by topic and concept card in `components/concept_diagrams.js`.
+
+The animation panel starts with a worked example drawn from the current lesson.
+Students can choose another example, step at their own pace, or pause to predict
+the next result. Earlier walkthroughs are also available in the example selector.
+The courses share the browser player in `docs/lesson-animation.js`.

@@ -262,8 +262,8 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
 
         {activeTab === 'visualize' && (
           <div className="space-y-5">
-            {visualizer}
             <DsaAnimatedDeck week={meta.week} />
+            {visualizer}
             <div className="flex justify-end">
               <button
                 type="button"

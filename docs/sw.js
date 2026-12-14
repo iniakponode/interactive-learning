@@ -25,43 +25,44 @@ const CORE_SHELL_URLS = [
 const COURSE_ASSETS = {
   "python-prog": [
     "./python-prog/",
-    "./python-prog/assets/index-B5z9iPu2.js",
-    "./python-prog/assets/index-Bn00KDmN.css",
+    "./python-prog/assets/index-Dgm0JFXf.js",
+    "./python-prog/assets/index-zSl8gT2n.css",
     "./python-prog/index.html"
   ],
   "stat-comp": [
     "./stat-comp/",
-    "./stat-comp/assets/index-Ce9zBRxo.js",
-    "./stat-comp/assets/index-Ce8CZlsV.css",
+    "./stat-comp/assets/index-Dk5Fug2g.js",
+    "./stat-comp/assets/index-Cs8hr5y2.css",
     "./stat-comp/index.html"
   ],
   "csc817": [
     "./csc817/",
-    "./csc817/assets/index-DWjSj8rl.js",
+    "./csc817/assets/index-BVyw0edi.js",
     "./csc817/assets/index-JKrbBfsS.css",
     "./csc817/index.html",
     "./csc817/sql-wasm.wasm"
   ],
   "csc723": [
     "./csc723/",
-    "./csc723/assets/index-DAeYxoS9.js",
-    "./csc723/assets/index-Bg1aVTB_.css",
+    "./csc723/assets/index-CQmVtg27.js",
+    "./csc723/assets/index-DzpSS-xw.css",
     "./csc723/index.html"
   ],
   "discrete-math": [
     "./discrete-math/",
-    "./discrete-math/assets/index-BHqa4uJy.js",
-    "./discrete-math/assets/index-CZe336a-.css",
+    "./discrete-math/assets/index-CFtLOKWH.js",
+    "./discrete-math/assets/index-B0K9CjK3.css",
     "./discrete-math/index.html"
   ],
   "ml": [
     "./ml/",
-    "./ml/assets/index-DI65UJ4C.js",
-    "./ml/assets/index-DMKCmw_M.css",
+    "./ml/assets/index-D3zRUMee.js",
+    "./ml/assets/index-Dp3bMMfo.css",
     "./ml/index.html"
   ],
   "nlp": [
     "./nlp/",
+    "./lesson-animation.js",
     "./nlp/app.js",
     "./nlp/components/concept_diagrams.js",
     "./nlp/components/beginner_python_notes.js",
@@ -86,14 +87,14 @@ const COURSE_ASSETS = {
   ],
   "cpp": [
     "./cpp/",
-    "./cpp/assets/index-BvefYFvE.js",
-    "./cpp/assets/index-CX0j6Btn.css",
+    "./cpp/assets/index-DA_92LJy.js",
+    "./cpp/assets/index-D3ZBxGP3.css",
     "./cpp/index.html"
   ],
   "env-ai": [
     "./env-ai/",
-    "./env-ai/assets/index-D43bSgGg.css",
-    "./env-ai/assets/index-DEFmRvvg.js",
+    "./env-ai/assets/index-CeublVTY.css",
+    "./env-ai/assets/index-D5HNoLFz.js",
     "./env-ai/index.html"
   ]
 };
