@@ -42,10 +42,10 @@ rules_version = '2';
 //   - createdAt: timestamp (required, immutable after create)
 //   - createdBy: string (required, 1..128 chars, matches creator UID, immutable after create)
 // Access:
-//   - `list`: Active course staff (admin, lecturer, assistant; client filters by assignedCourses).
+//   - `list`: Admin, or active lecturer/assistant querying an assigned course.
 //   - `get`: Active admin, course-scoped staff, or the authenticated credential owner.
 //   - `create`, `update`: Course-scoped staff, with device enrolment handled by the backend.
-//   - `delete`: Active admin OR active lecturer with overlapping course scope (TAs cannot delete).
+//   - `delete`: Active admin OR active lecturer assigned to every course on the credential.
 //
 // Collection: student_scores
 // Document ID: {scoreId}
@@ -109,6 +109,20 @@ service cloud.firestore {
       return isAuthenticated() &&
              exists(/databases/$(database)/documents/staff_accounts/$(request.auth.uid)) &&
              staffDoc().data.active == true;
+    }
+
+    // For a shared credential, a global change must not affect a course
+    // outside the staff member's current remit.
+    function canUpdateStudentCredential() {
+      let staff = staffDoc().data;
+      return staff.active == true &&
+             (staff.role == 'admin' ||
+              (staff.assignedCourses.hasAll(resource.data.allowedCourses) &&
+               ((staff.role == 'lecturer' &&
+                 staff.assignedCourses.hasAll(request.resource.data.allowedCourses)) ||
+                (staff.role == 'assistant' &&
+                 request.resource.data.diff(resource.data).affectedKeys()
+                   .hasOnly(['boundDeviceId', 'boundDeviceInfo', 'boundAt'])))));
     }
 
     // 4-Tier RBAC Role Helpers
@@ -343,8 +357,11 @@ service cloud.firestore {
 
     // 3. Student access credentials keyed by 64-char SHA-256 hash
     match /student_credentials/{credHash} {
-      // Active course staff can query credentials (client filters by assignedCourses)
-      allow list: if isCourseStaff();
+      // Staff queries must prove an assigned course is present in every result.
+      // A browser-side filter is never an authorization control.
+      allow list: if isAdmin() ||
+                     ((isLecturer() || isAssistant()) &&
+                      resource.data.allowedCourses.hasAny(staffDoc().data.assignedCourses));
 
       allow get: if isAdmin() ||
                     (isCourseStaff() && resource != null && hasCourseScope(resource.data.allowedCourses)) ||
@@ -358,27 +375,17 @@ service cloud.firestore {
                        request.resource.data.createdBy == request.auth.uid &&
                        coursesWithinScope(request.resource.data.allowedCourses);
 
-      // Role-scoped staff updates
-      allow update: if isValidCredHash(credHash) &&
+      // Check authorization before validating a whole record. Staff changes to
+      // shared accounts can affect every course attached to the credential.
+      allow update: if isAuthenticated() &&
+                       canUpdateStudentCredential() &&
+                       isValidCredHash(credHash) &&
                        isValidStudentCredential(request.resource.data) &&
-                       areImmutableFieldsUnchanged(['createdAt', 'createdBy']) &&
-                       (
-                         // Admin: full validated update
-                         isAdmin() ||
-                         // Lecturer: manage credentials within assigned course scope
-                         (isLecturer() &&
-                          hasCourseScope(resource.data.allowedCourses) &&
-                          coursesWithinScope(request.resource.data.allowedCourses)) ||
-                         // Assistant (TA): device reset only for assigned courses
-                         (isAssistant() &&
-                          hasCourseScope(resource.data.allowedCourses) &&
-                          request.resource.data.diff(resource.data).affectedKeys()
-                            .hasOnly(['boundDeviceId', 'boundDeviceInfo', 'boundAt']))
-                       );
+                       areImmutableFieldsUnchanged(['createdAt', 'createdBy']);
 
-      // Admins or course-scoped lecturers can delete credentials (TAs cannot delete)
       allow delete: if isAdmin() ||
-                       (isLecturer() && hasCourseScope(resource.data.allowedCourses));
+                       (isLecturer() &&
+                        staffDoc().data.assignedCourses.hasAll(resource.data.allowedCourses));
     }
 
     // 4. Cloud-synced student assessment scores (CSV exportable by staff)
