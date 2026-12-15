@@ -27,6 +27,53 @@ npm run build
 npm run preview
 ```
 
+## Access, grades and public visits
+
+- Courses default to **Private**. An active Firebase administrator can change each course under **Course access** on the [staff dashboard](docs/instructor.html). Public visitors can study lessons and use practice activities. Graded labs, weekly quizzes and midterms require a private course and an authorised account.
+- Lecturers and teaching assistants can view and download grades for their assigned courses. Existing lab rows remain available. The gradebook retains the best score for each weekly quiz and midterm, following the courses' existing retake policy. Final mock exams remain practice activities.
+- The public traffic dashboard counts course opens and lesson views while courses are public. The portal sends visits in batches and Cloudflare D1 stores daily totals by course and lesson. This uses no Firestore writes for traffic. The analytics database stores no student details, visitor IDs or analytics cookies.
+- Studying cached lessons on an already enrolled device can still work offline. Loading graded material and submitting quiz or midterm answers requires a connection. Previously opened browser-graded labs can continue locally and queue their receipts for later sync when permitted.
+
+### Free-plan rollout
+
+GitHub Pages hosts the portal. Firebase Spark provides sign-in and Firestore, and Cloudflare Workers Free runs the grading API with D1 for public traffic. Students sign in again with their existing matriculation number and access key. Firebase staff identities use their active `staff_accounts` profiles. The Worker writes to the current gradebook collections and uses the same lab record IDs.
+
+Keep the assessment bank in private storage. In an authorised checkout, put the bank in `functions/assessment-bank/`. If the initial bank needs rebuilding, run the first two commands below. Later changes belong in the private bank. The preparation step verifies each course bank and generates the Worker entry for bundling.
+
+```sh
+npm install
+node scripts/extract-assessment-bank.cjs 4e6b6b2c7f928d5d3d8cfd23ee3da3d0f41abaf4
+node workers/prepare-bank.cjs
+node --test functions/grading.test.cjs workers/worker.test.mjs
+```
+
+Use Node.js 22.13 or later for the local tests. In Cloudflare, use a Workers Free account and create a free D1 database. From the repository root, the following commands sign in and create the database.
+
+```sh
+npx wrangler login
+npx wrangler d1 create interactive-learning-visits
+```
+
+Copy the resulting D1 database ID into `workers/wrangler.jsonc`. Set `PORTAL_ORIGINS` to the portal's actual HTTPS origin. The default covers its GitHub Pages address. For a staging portal, update the origin and Firebase project in both the Worker and the browser configuration.
+
+Use a dedicated service account in the Firebase project's Google Cloud project with the Cloud Datastore User role for Firestore reads and writes. Store its service account JSON as the encrypted Worker secret `FIREBASE_SERVICE_ACCOUNT`. Deploy the Worker before setting the browser URL. Wrangler accepts the secret on standard input. Keep the key outside the repository and the published site. [Cloud Firestore REST authorisation](https://firebase.google.com/docs/firestore/use-rest-api) and [Firebase custom token signing](https://firebase.google.com/docs/auth/admin/create-custom-tokens).
+
+```sh
+npx wrangler d1 migrations apply interactive-learning-visits --remote --config workers/wrangler.jsonc
+npx wrangler deploy --config workers/wrangler.jsonc
+npx wrangler secret put FIREBASE_SERVICE_ACCOUNT --config workers/wrangler.jsonc < /private/path/worker-service-account.json
+```
+
+In `docs/firebase-config.js`, set `gradingApiUrl` to the deployed Worker HTTPS URL followed by `/api/portal`. Release the updated GitHub Pages files and Firestore rules in the same deployment window.
+
+```sh
+firebase deploy --only firestore:rules --project cs-interactive-learning
+```
+
+Use a test project first. Check enrolled and unassigned accounts, staff CSV scope, and the Private → Public → Private sequence while a learner has an attempt open. Existing quizzes and midterms now grade on the server. The NLP configuration labs also grade on the server. Browser code labs retain their existing client-side execution and receipt model.
+
+GitHub Pages continues to host lesson assets publicly. Private mode gates the course interface and the server enforces access to graded materials and submissions. Previously published course files and answer keys may still exist in the repository history or copies. Use a fresh private bank for future high-stakes assessments.
+
 ## Course source and deployment folders
 
 | Course | Source | GitHub Pages build |

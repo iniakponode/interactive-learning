@@ -107,34 +107,7 @@ print("WEEK12_BST_PASSED")
 print("BST Inorder after 0, 1, and 2-child deletions:", tree.inorder())
 `;
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w12-q1',
-    question: 'Which traversal of a Binary Search Tree ALWAYS visits keys in sorted ascending order?',
-    options: ['Preorder', 'Inorder (Left → Root → Right)', 'Postorder', 'Level-order'],
-    correctIndex: 1,
-    explanation: 'Because left < root < right at every node, Inorder yields sorted ascending keys.',
-  },
-  {
-    id: 'w12-q2',
-    question: 'What is the worst-case height of an unbalanced BST after inserting [10, 20, 30, 40, 50] in ascending order?',
-    options: ['O(1)', 'O(log n)', 'O(n) — it degenerates into a right-skewed chain', 'Zero'],
-    correctIndex: 2,
-    explanation: 'Sorted insertion into an unbalanced BST makes every node a right child, yielding O(n) height.',
-  },
-  {
-    id: 'w12-q3',
-    question: 'When deleting a BST node that has TWO children, what key replaces it to preserve BST ordering?',
-    options: [
-      'Any random leaf',
-      'Its Inorder Successor (minimum key in its right subtree) or Inorder Predecessor.',
-      'The root of the entire tree',
-      'Always 0',
-    ],
-    correctIndex: 1,
-    explanation: 'The inorder successor is strictly greater than all left-subtree keys and smaller than all remaining right-subtree keys.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w12-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week12TreesBst: React.FC<{ onNavigateWeek: (w: number) => void }> = ({
   onNavigateWeek,

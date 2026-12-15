@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import { recordPublicPage } from '../portal/assessment-client';
+import React, { useEffect, useState } from 'react';
 import { Menu, Moon, Sun } from 'lucide-react';
 import { ProgressProvider, useProgress } from './store/progressStore';
 import { CourseView } from './types/course';
@@ -46,6 +47,8 @@ const WEEK_COMPONENTS: Record<
 
 const AppShell: React.FC = () => {
   const [view, setView] = useState<CourseView>({ type: 'dashboard' });
+  const viewedPage = view.type === 'week' ? 'week-' + view.weekNumber : 'course-home';
+  useEffect(() => { recordPublicPage(viewedPage); }, [viewedPage]);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { state, grades, toggleTheme } = useProgress();
 

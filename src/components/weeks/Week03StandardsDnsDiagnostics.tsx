@@ -72,55 +72,7 @@ const CORE_SERVICES = [
   { proto: 'SSH / SFTP (vs. FTP)', port: '22 (vs. 21)', role: 'Encrypted remote shell login & file transfer; legacy FTP (:21) sends passwords in plain text', security: 'Always replace plain FTP/Telnet with SFTP/SSH' },
 ];
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w3-q1',
-    question: 'Which DNS record type maps a domain name to an IPv6 address?',
-    options: ['A', 'AAAA', 'MX', 'CNAME'],
-    correctIndex: 1,
-    explanation:
-      'An A record maps a hostname to a 32-bit IPv4 address, whereas an AAAA ("quad-A") record maps it to a 128-bit IPv6 address.',
-  },
-  {
-    id: 'w3-q2',
-    question: 'Why is a cached DNS lookup dramatically faster than an uncached lookup?',
-    options: [
-      'Cached lookups skip IP routing completely.',
-      'The local recursive resolver already stores the answer (within its TTL) and replies immediately without querying Root, TLD, and Authoritative servers.',
-      'Cached lookups compress HTML images.',
-      'Cached lookups use FTP instead of UDP.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'Caching eliminates multiple cross-Internet round trips to Root, TLD, and Authoritative servers until the record’s Time-To-Live (TTL) expires.',
-  },
-  {
-    id: 'w3-q3',
-    question: 'What does the 4-step DHCP DORA sequence stand for?',
-    options: [
-      'Download, Open, Run, Archive',
-      'Discover, Offer, Request, Acknowledge',
-      'DNS, Origin, Route, Auth',
-      'Data, Order, Retry, Abort',
-    ],
-    correctIndex: 1,
-    explanation:
-      'A new device broadcasts DHCP Discover, receives an Offer, sends a Request, and gets an Acknowledge lease.',
-  },
-  {
-    id: 'w3-q4',
-    question: 'Why should engineers use SFTP instead of classic FTP for uploading server files?',
-    options: [
-      'SFTP runs over SSH and encrypts both login credentials and file data, whereas classic FTP transmits them in plain text.',
-      'Classic FTP cannot upload HTML files.',
-      'SFTP works without IP addresses.',
-      'FTP is only for email.',
-    ],
-    correctIndex: 0,
-    explanation:
-      'Anyone sniffing Wi-Fi or LAN traffic can read classic FTP usernames and passwords; SFTP encrypts the entire session over SSH.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w3-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week03StandardsDnsDiagnostics: React.FC<{
   onNavigateWeek: (week: number) => void;

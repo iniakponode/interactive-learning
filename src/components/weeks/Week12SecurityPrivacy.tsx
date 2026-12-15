@@ -62,60 +62,7 @@ const OAUTH_STEPS = [
   { step: '4. Token Exchange', detail: 'App backend exchanges code + PKCE verifier for signed ID Token (JWT) and Access Token.' },
 ];
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w12-q1',
-    question: 'What is the most effective primary defense against SQL Injection?',
-    options: [
-      'Hiding the login page URL.',
-      'Using parameterized queries (prepared statements) so user input is never concatenated into SQL syntax.',
-      'Changing the database table name to uppercase.',
-      'Using CSS to hide error messages.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'Parameterized queries enforce a strict boundary between SQL code and user data.',
-  },
-  {
-    id: 'w12-q2',
-    question: 'Student #101 logs in and changes the URL from /api/transcript/101 to /api/transcript/102, viewing another student’s private grades. What vulnerability is this?',
-    options: [
-      'Broken Access Control / IDOR (Insecure Direct Object Reference)',
-      'DNS Caching',
-      'Responsive CSS Overflow',
-      'HTTP/3 Multiplexing',
-    ],
-    correctIndex: 0,
-    explanation:
-      'The server authenticated the user but failed to authorize that the requested record belonged to Student #101.',
-  },
-  {
-    id: 'w12-q3',
-    question: 'Which HTTP security header restricts which scripts, styles, and origins a browser is allowed to load, mitigating XSS?',
-    options: [
-      'Content-Security-Policy (CSP)',
-      'Accept-Language',
-      'User-Agent',
-      'Content-Length',
-    ],
-    correctIndex: 0,
-    explanation:
-      'Content-Security-Policy (CSP) blocks unauthorized inline scripts and untrusted external script origins.',
-  },
-  {
-    id: 'w12-q4',
-    question: 'How should user passwords be stored in a web application database?',
-    options: [
-      'Plain text for easy recovery.',
-      'Base64 encoded.',
-      'Salted and hashed with a slow, memory-hard password hashing function such as Argon2id or bcrypt.',
-      'Stored in localStorage.',
-    ],
-    correctIndex: 2,
-    explanation:
-      'Slow salted hashing (Argon2id/bcrypt) makes offline brute-force cracking computationally infeasible even if a database leaks.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w12-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week12SecurityPrivacy: React.FC<{
   onNavigateWeek: (week: number) => void;

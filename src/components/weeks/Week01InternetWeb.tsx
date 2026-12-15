@@ -120,73 +120,7 @@ const HOPS = [
   { id: 'server', label: 'Remote Server', sub: 'Cloud Data Centre', x: 735 },
 ];
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w1-q1',
-    question: 'Which statement best explains the difference between the Internet and the World Wide Web?',
-    options: [
-      'They are two identical names for the same web browser software.',
-      'The Internet is the global network infrastructure, while the Web is an information service running on top of it.',
-      'The Web is the physical submarine cables, while the Internet is only HTML pages.',
-      'The Internet only works inside universities, whereas the Web is public.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'The Internet is the global interconnected network of routers, links, and IP protocols. The World Wide Web (HTTP + HTML + URLs) is one application running over the Internet.',
-  },
-  {
-    id: 'w1-q2',
-    question: 'Why does a Geostationary (GEO) satellite connection always have a high Round-Trip Time (~600 ms) even with good bandwidth?',
-    options: [
-      'Because HTML files are larger over satellites.',
-      'Because radio signals travel at the speed of light across ~35,786 km up and back twice (propagation delay d/s).',
-      'Because satellites do not support IP addresses.',
-      'Because browsers intentionally pause satellite requests.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'Propagation delay depends on physical distance divided by signal speed. Traveling ~71,500 km each way imposes an unavoidable ~500–600 ms round-trip delay.',
-  },
-  {
-    id: 'w1-q3',
-    question: 'What is the main benefit of a regional Internet Exchange Point (IXP)?',
-    options: [
-      'It replaces the need for web servers.',
-      'It lets local ISPs exchange local traffic directly, reducing latency and international transit costs.',
-      'It encrypts all user passwords automatically.',
-      'It converts HTML into CSS.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'Without an IXP, traffic between two local ISPs might trombone through Europe or North America. An IXP keeps local traffic local, slashing RTT.',
-  },
-  {
-    id: 'w1-q4',
-    question: 'Why did the Internet adopt packet switching instead of traditional circuit switching?',
-    options: [
-      'Packet switching reserves an exclusive wire for every user even when silent.',
-      'Packet switching breaks data into small chunks so many bursty users can share network capacity dynamically (statistical multiplexing).',
-      'Circuit switching cannot carry text.',
-      'Packet switching eliminates all queuing delay.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'Packet switching enables statistical multiplexing: links are shared on demand rather than sitting idle during pauses in communication.',
-  },
-  {
-    id: 'w1-q5',
-    question: 'If you upgrade a campus link from 10 Mbps to 100 Mbps, which component of packet delay drops by 10x?',
-    options: [
-      'Propagation delay (d / s)',
-      'Transmission delay (L / R)',
-      'Speed of light in fiber',
-      'DNS record TTL',
-    ],
-    correctIndex: 1,
-    explanation:
-      'Transmission delay equals packet length L divided by link transmission rate R (L/R). Raising R by 10x cuts transmission delay by 10x, while propagation delay (d/s) stays fixed by distance.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w1-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week01InternetWeb: React.FC<{
   onNavigateWeek: (week: number) => void;

@@ -1,3 +1,4 @@
+import { assessmentClient, assessmentError, submitLabGrade } from '../../../../../portal/assessment-client';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Award,
@@ -14,7 +15,7 @@ import {
   ShieldCheck,
   XCircle,
 } from 'lucide-react';
-import { ML_LAB_ASSESSMENTS } from '../../data/labAssessments';
+import type { WeeklyLabAssessment } from '../../data/labAssessments';
 import { runPythonCode } from '../../engines/pyodideEngine';
 import { useProgress } from '../../store/progressStore';
 import { PythonEditor } from './PythonEditor';
@@ -60,8 +61,39 @@ async function computeSha256Hex(message: string): Promise<string> {
   ).repeat(4);
 }
 
-export const LabAssessmentCard: React.FC<LabAssessmentCardProps> = ({ week }) => {
-  const assessment = ML_LAB_ASSESSMENTS[week];
+export const LabAssessmentCard: React.FC<LabAssessmentCardProps> = ({ week }) => (
+  <ControlledLab key={week} week={week} />
+);
+
+function ControlledLab({ week }: LabAssessmentCardProps) {
+  const [assessment, setAssessment] = useState<WeeklyLabAssessment | null>();
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setError('');
+    const unitId = 'week-' + String(week).padStart(2, '0');
+    Promise.resolve().then(() => assessmentClient().assessmentMaterial('lab', unitId))
+      .then((data) => {
+        if (active) setAssessment((data as { assessment: WeeklyLabAssessment | null }).assessment);
+      })
+      .catch((exception) => {
+        if (active) setError(assessmentError(exception));
+      });
+    return () => { active = false; };
+  }, [week, attempt]);
+  if (assessment === null) return null;
+  if (assessment) return <LabForm week={week} assessment={assessment} />;
+  return (
+    <section className="rounded-xl border border-slate-300 p-5" aria-live="polite">
+      <h3 className="font-bold">Graded lab</h3>
+      <p>{error || 'Loading the lab…'}</p>
+      {error && <button type="button" className="underline" onClick={() => setAttempt(attempt + 1)}>Retry</button>}
+    </section>
+  );
+}
+
+const LabForm: React.FC<LabAssessmentCardProps & { assessment: WeeklyLabAssessment }> = ({ week, assessment }) => {
   const { state, setStudentProfile, recordLabAssessment } = useProgress();
 
   const draftKey = `ml_lab_draft_w${week}`;
@@ -137,7 +169,10 @@ export const LabAssessmentCard: React.FC<LabAssessmentCardProps> = ({ week }) =>
     handleCodeChange(assessment.referenceSolution);
   };
 
+  const [submissionError, setSubmissionError] = useState('');
+
   const handleGrade = async () => {
+    setSubmissionError('');
     setRunning(true);
     setRuntimeStderr(null);
     setGraderResult(null);
@@ -246,12 +281,7 @@ print("__LAB_GRADER_JSON__:" + json.dumps(_out))
 
       const digest = await computeSha256Hex(canonicalReceipt);
 
-      setGraderResult(parsed);
-      setLastMode(attemptMode);
-      setGradedAtIso(timestamp);
-      setReceiptHash(digest);
-      recordLabAssessment(week, parsed.scorePct, attemptMode);
-      (window as unknown as { CSPortalAuth?: { submitLabScore?: (p: Record<string, unknown>) => Promise<unknown> } }).CSPortalAuth?.submitLabScore?.({
+      const grade = await submitLabGrade({
         courseId: 'ml',
         unitId: `week-${String(week).padStart(2, '0')}`,
         studentName: state.studentName.trim() || 'Student',
@@ -260,7 +290,13 @@ print("__LAB_GRADER_JSON__:" + json.dumps(_out))
         attemptMode,
         sha256: digest,
       });
+      setGraderResult(parsed);
+      setLastMode(attemptMode);
+      setGradedAtIso(timestamp);
+      setReceiptHash(digest);
+      if (!grade.preview) recordLabAssessment(week, parsed.scorePct, attemptMode);
     } catch (err) {
+      setSubmissionError(err instanceof Error ? err.message : String(err));
       setRuntimeStderr(err instanceof Error ? err.message : String(err));
     } finally {
       setRunning(false);
@@ -355,6 +391,7 @@ ${code.trimEnd()}
       aria-label={`Week ${week} Graded Practical Lab Assessment`}
       className="rounded-2xl border-2 border-amber-200 dark:border-amber-900/70 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-xs space-y-4"
     >
+      {submissionError && <p role="alert" className="mb-3 font-medium">{submissionError}</p>}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">

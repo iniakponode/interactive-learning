@@ -43,12 +43,8 @@ rules_version = '2';
 //   - createdBy: string (required, 1..128 chars, matches creator UID, immutable after create)
 // Access:
 //   - `list`: Active course staff (admin, lecturer, assistant; client filters by assignedCourses).
-//   - `get`: Active admin, active course staff with overlapping course scope, OR exact 64-char
-//            lowercase hex SHA-256 `credHash` lookup (capability-based student login).
-//   - `create`: Active course staff, restricted to courses within their `assignedCourses` scope.
-//   - `update`: Active admin (full validated update), active lecturer (scoped to assignedCourses),
-//               active assistant/TA (device-reset fields only for assignedCourses), OR student
-//               one-time first-device claim when `active == true && boundDeviceId == null`.
+//   - `get`: Active admin, course-scoped staff, or the authenticated credential owner.
+//   - `create`, `update`: Course-scoped staff, with device enrolment handled by the backend.
 //   - `delete`: Active admin OR active lecturer with overlapping course scope (TAs cannot delete).
 //
 // Collection: student_scores
@@ -64,11 +60,8 @@ rules_version = '2';
 //   - sha256: string (required, 64-char lowercase hex SHA-256) - Score verification digest
 //   - updatedAt: timestamp (required) - Last update timestamp
 // Access:
-//   - `list`: Active course staff (admin, lecturer, assistant).
-//   - `get`: Active admin OR active staff assigned to `resource.data.courseId`.
-//   - `create`, `update`: Valid schema AND (active admin OR active student credential in
-//                         `student_credentials/$(credHash)` authorized for `courseId`;
-//                         `courseId`, `unitId`, and `credHash` immutable on student update).
+//   - `get`, `list`: Active admin or active staff assigned to the score's course.
+//   - `create`, `update`: Assessment backend only.
 //   - `delete`: Active admin only.
 //
 // Collection: course_timelines
@@ -236,15 +229,6 @@ service cloud.firestore {
              (courses.size() < 25 || isValidString(courses[24], 1, 64));
     }
 
-    // Verify that `credHash` belongs to an active student credential enrolled in `courseId`
-    function isActiveStudentForCourse(credHash, courseId) {
-      return isValidCredHash(credHash) &&
-             exists(/databases/$(database)/documents/student_credentials/$(credHash)) &&
-             get(/databases/$(database)/documents/student_credentials/$(credHash)).data.active == true &&
-             get(/databases/$(database)/documents/student_credentials/$(credHash)).data.allowedCourses is list &&
-             courseId in get(/databases/$(database)/documents/student_credentials/$(credHash)).data.allowedCourses;
-    }
-
     // ===============================================================
     // Domain Validators (Used in BOTH create and update)
     // ===============================================================
@@ -296,45 +280,6 @@ service cloud.firestore {
              (data.boundAt == null || data.boundAt is timestamp) &&
              data.createdAt is timestamp &&
              isValidString(data.createdBy, 1, 128);
-    }
-
-    // Validate a student's one-time first-device claim transition
-    function isValidStudentDeviceClaim() {
-      let changedKeys = request.resource.data.diff(resource.data).affectedKeys();
-      return resource.data.active == true &&
-             resource.data.boundDeviceId == null &&
-             changedKeys.hasOnly(['boundDeviceId', 'boundDeviceInfo', 'boundAt']) &&
-             isValidString(request.resource.data.boundDeviceId, 8, 128) &&
-             isValidNullableString(request.resource.data.boundDeviceInfo, 0, 200) &&
-             request.resource.data.boundAt is timestamp;
-    }
-
-    function isValidStudentScore(data) {
-      let allowedFields = [
-        'courseId',
-        'unitId',
-        'studentName',
-        'matricNumber',
-        'credHash',
-        'scorePct',
-        'attemptMode',
-        'sha256',
-        'updatedAt'
-      ];
-
-      return hasOnlyAllowedFields(allowedFields) &&
-             hasRequiredFields(allowedFields) &&
-             isValidCourseId(data.courseId) &&
-             isValidString(data.unitId, 1, 60) &&
-             isValidString(data.studentName, 1, 120) &&
-             isValidString(data.matricNumber, 1, 60) &&
-             isValidCredHash(data.credHash) &&
-             (data.scorePct is int || data.scorePct is float) &&
-             data.scorePct >= 0 &&
-             data.scorePct <= 100 &&
-             data.attemptMode in ['independent', 'guided'] &&
-             isValidCredHash(data.sha256) &&
-             data.updatedAt is timestamp;
     }
 
     function isValidCourseTimeline(data, courseId) {
@@ -401,10 +346,10 @@ service cloud.firestore {
       // Active course staff can query credentials (client filters by assignedCourses)
       allow list: if isCourseStaff();
 
-      // Admins, course-scoped staff, or students knowing the exact 64-char SHA-256 hash
       allow get: if isAdmin() ||
-                    (isActiveStaff() && resource != null && hasCourseScope(resource.data.allowedCourses)) ||
-                    isValidCredHash(credHash);
+                    (isCourseStaff() && resource != null && hasCourseScope(resource.data.allowedCourses)) ||
+                    (isAuthenticated() && request.auth.token.learner == credHash &&
+                     resource.data.boundDeviceId == request.auth.token.learnerDevice);
 
       // Active course staff can create credentials strictly within their assignedCourses scope
       allow create: if isCourseStaff() &&
@@ -413,7 +358,7 @@ service cloud.firestore {
                        request.resource.data.createdBy == request.auth.uid &&
                        coursesWithinScope(request.resource.data.allowedCourses);
 
-      // Role-scoped updates + student one-time first-device binding
+      // Role-scoped staff updates
       allow update: if isValidCredHash(credHash) &&
                        isValidStudentCredential(request.resource.data) &&
                        areImmutableFieldsUnchanged(['createdAt', 'createdBy']) &&
@@ -428,9 +373,7 @@ service cloud.firestore {
                          (isAssistant() &&
                           hasCourseScope(resource.data.allowedCourses) &&
                           request.resource.data.diff(resource.data).affectedKeys()
-                            .hasOnly(['boundDeviceId', 'boundDeviceInfo', 'boundAt'])) ||
-                         // Student: one-time first-device claim
-                         isValidStudentDeviceClaim()
+                            .hasOnly(['boundDeviceId', 'boundDeviceInfo', 'boundAt']))
                        );
 
       // Admins or course-scoped lecturers can delete credentials (TAs cannot delete)
@@ -440,35 +383,25 @@ service cloud.firestore {
 
     // 4. Cloud-synced student assessment scores (CSV exportable by staff)
     match /student_scores/{scoreId} {
-      // Active course staff can query scores
-      allow list: if isCourseStaff();
-
-      // Admins or active staff assigned to the score's course
-      allow get: if isAdmin() ||
-                    (isActiveStaff() &&
-                     resource != null &&
-                     staffDoc().data.assignedCourses is list &&
-                     resource.data.courseId in staffDoc().data.assignedCourses);
-
-      // Admin OR active student with valid credential enrolled in the target course
-      allow create: if isValidStudentScore(request.resource.data) &&
-                       (isAdmin() ||
-                        isActiveStudentForCourse(
-                          request.resource.data.credHash,
-                          request.resource.data.courseId
-                        ));
-
-      // Admin OR active student updating their own course/unit score (identity keys immutable)
-      allow update: if isValidStudentScore(request.resource.data) &&
-                       (isAdmin() ||
-                        (areImmutableFieldsUnchanged(['courseId', 'unitId', 'credHash']) &&
-                         isActiveStudentForCourse(
-                           request.resource.data.credHash,
-                           request.resource.data.courseId
-                         )));
-
-      // Only admins can delete score records
+      allow get, list: if canManageCourse(resource.data.courseId);
+      allow create, update: if false;
       allow delete: if isAdmin();
+    }
+
+    match /course_access/{courseId} {
+      allow get: if isValidCourseId(courseId);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidCourseId(courseId) &&
+        request.resource.data.keys().hasOnly(['mode', 'updatedBy', 'updatedAt']) &&
+        request.resource.data.mode in ['private', 'public'] &&
+        request.resource.data.updatedBy == request.auth.uid &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /public_course_visits/{visitId} {
+      allow get, list: if isAdmin();
+      allow write: if false;
     }
 
     // 5. Course schedules and assessment timelines (scoped by courseId)

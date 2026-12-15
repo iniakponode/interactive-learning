@@ -90,39 +90,7 @@ print("WEEK11_HASHING_PASSED")
 print("Word frequencies:", freq)
 `;
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w11-q1',
-    question: 'Why are Python lists NOT allowed as dictionary keys?',
-    options: [
-      'Because lists are mutable—if a list changed after insertion, its hash would change and the dictionary could never find it again.',
-      'Because lists cannot hold strings.',
-      'Because dicts only accept integers.',
-      'Because lists are too fast.',
-    ],
-    correctIndex: 0,
-    explanation: 'Hash table invariants require hashable keys to keep a constant hash value throughout their lifetime.',
-  },
-  {
-    id: 'w11-q2',
-    question: 'What is the Load Factor (α) of a hash table holding 15 items in 20 buckets?',
-    options: ['0.75 (15 / 20)', '1.33 (20 / 15)', '35', '5'],
-    correctIndex: 0,
-    explanation: 'Load factor α = n / m = 15 / 20 = 0.75.',
-  },
-  {
-    id: 'w11-q3',
-    question: 'In Open Addressing (Linear Probing), why do deletions place a "tombstone" instead of immediately emptying the slot to None?',
-    options: [
-      'So future lookups for keys that collided and probed further down the table do not stop early and falsely report "not found".',
-      'To double the array size.',
-      'To encrypt the deleted key.',
-      'Tombstones are only used in linked lists.',
-    ],
-    correctIndex: 0,
-    explanation: 'A probe sequence stops at an empty slot; tombstones keep the probe chain intact.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w11-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week11HashTables: React.FC<{ onNavigateWeek: (w: number) => void }> = ({
   onNavigateWeek,

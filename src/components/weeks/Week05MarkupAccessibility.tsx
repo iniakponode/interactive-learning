@@ -92,60 +92,7 @@ const SAMPLE_JSON = `{
   }
 }`;
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w5-q1',
-    question: 'What do the four WCAG accessibility principles (POUR) stand for?',
-    options: [
-      'Portable, Open, Unified, Responsive',
-      'Perceivable, Operable, Understandable, Robust',
-      'Private, Optimized, Usable, Reliable',
-      'Parsed, Ordered, Unique, Rendered',
-    ],
-    correctIndex: 1,
-    explanation:
-      'WCAG organizes accessibility guidelines under Perceivable, Operable, Understandable, and Robust.',
-  },
-  {
-    id: 'w5-q2',
-    question: 'Why should you use <button type="submit"> instead of <div onclick="..."> for submitting a form?',
-    options: [
-      '<div> elements cannot contain text.',
-      '<button> provides built-in keyboard focus (Tab/Enter), screen-reader role announcements, and native form submission.',
-      '<button> makes the server run twice as fast.',
-      'Browsers block onclick on <div>.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'Native <button> elements are keyboard-operable and announce their interactive role to assistive technologies automatically.',
-  },
-  {
-    id: 'w5-q3',
-    question: 'What problem do XML Namespaces (xmlns) solve?',
-    options: [
-      'They compress XML images.',
-      'They prevent tag-name collisions when combining XML vocabularies from different organizations (e.g., two different <title> elements).',
-      'They replace HTTPS encryption.',
-      'They convert XML into CSS.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'Namespaces bind prefixes to unique URIs so elements with identical local names from different schemas never clash.',
-  },
-  {
-    id: 'w5-q4',
-    question: 'When is JSON usually preferred over XML in modern web APIs?',
-    options: [
-      'When you want compact payloads that map directly to JavaScript/Python objects with native numbers, booleans, and arrays.',
-      'When you need XML namespaces and XSLT stylesheets.',
-      'When you are drawing vector graphics (SVG).',
-      'JSON cannot represent arrays or numbers.',
-    ],
-    correctIndex: 0,
-    explanation:
-      'JSON has less syntactic overhead than XML and deserializes natively into objects/dictionaries in browsers and Python.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w5-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week05MarkupAccessibility: React.FC<{
   onNavigateWeek: (week: number) => void;

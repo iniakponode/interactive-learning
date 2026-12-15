@@ -136,37 +136,7 @@ const COMM_PATTERNS = [
   { id: 'mqtt', name: 'MQTT (Pub/Sub)', dir: 'Publishers → Broker → Subscribers', best: 'Battery-powered IoT sensors on low-bandwidth links' },
 ];
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w10-q1',
-    question: 'Which HTTP status code should an API return when a client exceeds its allowed request rate?',
-    options: ['200 OK', '304 Not Modified', '429 Too Many Requests', '501 Not Implemented'],
-    correctIndex: 2,
-    explanation:
-      'HTTP 429 Too Many Requests signals rate limiting, ideally paired with a Retry-After header.',
-  },
-  {
-    id: 'w10-q2',
-    question: 'You only need one-way live notifications pushed from the server to a student’s browser (no two-way chat). Which technology is simplest over standard HTTP?',
-    options: ['Server-Sent Events (SSE)', 'FTP', 'SMTP', 'ARP'],
-    correctIndex: 0,
-    explanation:
-      'SSE streams live text/JSON events over normal HTTP with built-in automatic reconnection.',
-  },
-  {
-    id: 'w10-q3',
-    question: 'Why do resilient API clients add random "jitter" to exponential backoff retries?',
-    options: [
-      'To encrypt the JSON payload.',
-      'To spread out retries so thousands of clients do not hammer a recovering server at the exact same millisecond (thundering herd).',
-      'To disable timeouts.',
-      'To switch from REST to SOAP.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'Random jitter desynchronizes retry waves, allowing overloaded services to recover smoothly.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w10-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week10ApisRealTime: React.FC<{
   onNavigateWeek: (week: number) => void;

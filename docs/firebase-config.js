@@ -4,6 +4,7 @@
  */
 window.CS_FIREBASE_CONFIG = {
   enabled: true,
+  gradingApiUrl: "https://interactive-learning-grading.iniakpo-learning.workers.dev/api/portal",
   firebaseConfig: {
     apiKey: "AIzaSyBQDt8ns9gMXtIgp0FX0MYRfstmBaA9uAk",
     authDomain: "cs-interactive-learning.firebaseapp.com",

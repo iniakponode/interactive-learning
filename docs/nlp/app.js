@@ -765,6 +765,7 @@ function selectTopic(topicId) {
   if (!topic) return;
 
   state.activeTopicId = topic.id;
+  window.CSPortalAuth?.recordPublicPage("topic-" + topic.id);
   state.activePresetIdx = null;
   state.currentInputs = structuredClone(topic.default_inputs || {});
 

@@ -113,39 +113,7 @@ print("BFS from Gate:", bfs_order)
 print("Shortest distances from Gate:", dists)
 `;
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w13-q1',
-    question: 'In a 0-based array representation of a Binary Heap, where are the left and right children of index i located?',
-    options: ['i + 1 and i + 2', '2i + 1 and 2i + 2', 'i / 2 and i * 2', 'i - 1 and i + 1'],
-    correctIndex: 1,
-    explanation: 'A complete binary tree maps cleanly to a flat array with left = 2i + 1 and right = 2i + 2.',
-  },
-  {
-    id: 'w13-q2',
-    question: 'Which data structure is used internally by Breadth-First Search (BFS) vs. Dijkstra’s algorithm?',
-    options: [
-      'BFS uses a FIFO Queue; Dijkstra uses a Min-Heap Priority Queue.',
-      'Both use a LIFO Stack.',
-      'BFS uses a BST; Dijkstra uses an unsorted list.',
-      'Neither uses any auxiliary structure.',
-    ],
-    correctIndex: 0,
-    explanation: 'BFS expands nodes in FIFO hop order; Dijkstra always expands the closest unvisited vertex via a Min-Heap.',
-  },
-  {
-    id: 'w13-q3',
-    question: 'What precondition is required for Dijkstra’s algorithm to guarantee correct shortest paths?',
-    options: [
-      'The graph must be a tree.',
-      'All edge weights must be non-negative (>= 0).',
-      'All vertices must have degree 2.',
-      'The graph must be disconnected.',
-    ],
-    correctIndex: 1,
-    explanation: 'Negative edge weights break Dijkstra’s greedy assumption that settled vertices cannot be improved later.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w13-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week13HeapsGraphs: React.FC<{ onNavigateWeek: (w: number) => void }> = ({
   onNavigateWeek,

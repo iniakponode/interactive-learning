@@ -74,44 +74,7 @@ print("FixedArray:", fa.to_list())
 print("Original 2D Table:", table)
 `;
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w4-q1',
-    question: 'Why does inserting an item at index 0 of a Python list take O(n) time?',
-    options: [
-      'Because Python has to search for index 0.',
-      'Because all n existing elements must be shifted one slot to the right in contiguous memory.',
-      'Because Python lists are immutable.',
-      'Because index 0 is reserved for strings.',
-    ],
-    correctIndex: 1,
-    explanation: 'Contiguous array storage requires shifting subsequent references to open slot 0.',
-  },
-  {
-    id: 'w4-q2',
-    question: 'What happens if you create a 3x3 grid using grid = [[0] * 3] * 3 and set grid[0][0] = 5?',
-    options: [
-      'Only grid[0][0] becomes 5.',
-      'All three rows show [5, 0, 0] because * 3 created 3 aliases to the same inner row list!',
-      'Python raises an IndexError.',
-      'The grid becomes a tuple.',
-    ],
-    correctIndex: 1,
-    explanation: 'Always use [[0] * 3 for _ in range(3)] so each row is a distinct list object.',
-  },
-  {
-    id: 'w4-q3',
-    question: 'When should you use copy.deepcopy(matrix) instead of matrix.copy()?',
-    options: [
-      'Whenever the outer list contains mutable nested objects (like inner lists or dicts) that must not be shared.',
-      'Never—shallow copy always copies nested lists.',
-      'Only for integers.',
-      'To sort the matrix.',
-    ],
-    correctIndex: 0,
-    explanation: 'Shallow copy duplicates only the outer reference container; deepcopy recursively clones nested structures.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w4-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week04ArraysListsTuples: React.FC<{ onNavigateWeek: (w: number) => void }> = ({
   onNavigateWeek,

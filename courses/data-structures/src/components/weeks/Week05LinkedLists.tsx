@@ -94,39 +94,7 @@ print("WEEK5_LINKEDLIST_PASSED")
 print("Circular bounded trace:", visited)
 `;
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w5-q1',
-    question: 'What is the time complexity of inserting a new node at the HEAD of a singly linked list?',
-    options: ['O(1)', 'O(log n)', 'O(n)', 'O(n²)'],
-    correctIndex: 0,
-    explanation: 'Prepending only creates one node and updates two references (new_node.next and head), taking constant O(1) time.',
-  },
-  {
-    id: 'w5-q2',
-    question: 'Why does accessing the k-th element in a linked list take O(n) time instead of O(1)?',
-    options: [
-      'Because nodes are scattered in memory, so you must follow next pointers one by one from the head.',
-      'Because linked lists cannot store numbers.',
-      'Because Python forbids indexing.',
-      'Because linked lists are sorted.',
-    ],
-    correctIndex: 0,
-    explanation: 'Without contiguous memory offsets, there is no base + k*size formula; traversal is required.',
-  },
-  {
-    id: 'w5-q3',
-    question: 'What extra advantage does a Doubly Linked List with a tail pointer have over a Singly Linked List?',
-    options: [
-      'It uses zero memory.',
-      'It can traverse backwards and delete the tail node in O(1) time because each node knows its prev neighbour.',
-      'It gives O(1) binary search.',
-      'It eliminates all pointers.',
-    ],
-    correctIndex: 1,
-    explanation: 'Having prev references allows updating tail = tail.prev directly in O(1) without scanning from head.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w5-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week05LinkedLists: React.FC<{ onNavigateWeek: (w: number) => void }> = ({
   onNavigateWeek,

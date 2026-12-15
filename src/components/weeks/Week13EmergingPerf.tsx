@@ -71,50 +71,7 @@ function percentile(sorted: number[], p: number): number {
   return Math.round(sorted[idx]);
 }
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w13-q1',
-    question: 'Why do Internet systems researchers report p95 and p99 tail latency instead of only the arithmetic mean?',
-    options: [
-      'Averages cannot be calculated on latency.',
-      'Averages hide occasional slow outliers (tail latency) that make real applications feel sluggish to users.',
-      'p99 is always smaller than p50.',
-      'Tail latency only applies to CSS.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'Latency distributions are heavily right-skewed; p95/p99 capture the worst-case user experience.',
-  },
-  {
-    id: 'w13-q2',
-    question: 'What browser technology enables a Progressive Web App (PWA) to serve cached pages while offline?',
-    options: ['Service Worker', 'SMTP Relay', 'BGP Router', 'SQLite Foreign Key'],
-    correctIndex: 0,
-    explanation:
-      'A Service Worker intercepts network fetch events and can serve cached responses from the Cache Storage API offline.',
-  },
-  {
-    id: 'w13-q3',
-    question: 'Approximately how much unplanned downtime per year does 99.9% ("three nines") availability allow?',
-    options: ['~3.65 days', '~8.76 hours', '~5 minutes', 'Zero seconds'],
-    correctIndex: 1,
-    explanation:
-      '0.1% of 365 days (8,760 hours) equals 8.76 hours per year (whereas 99.99% allows only ~52.6 minutes/year).',
-  },
-  {
-    id: 'w13-q4',
-    question: 'What makes a web performance benchmark academically valid and reproducible?',
-    options: [
-      'Running only 1 request and guessing the rest.',
-      'Comparing against a clear baseline, documenting controlled latency/cache settings, running multiple trials, and reporting limitations.',
-      'Deleting slow outliers before plotting.',
-      'Testing only when nobody else is online.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'Controlled baselines, sufficient trial counts, transparent methodology, and honest limitations define rigorous MSc evaluation.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w13-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week13EmergingPerf: React.FC<{
   onNavigateWeek: (week: number) => void;

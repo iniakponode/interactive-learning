@@ -194,12 +194,14 @@
     syncIdentityToCourses(session.name, session.matricId);
   }
 
-  function signOut() {
+  async function signOut() {
     try {
       window.localStorage.removeItem(AUTH_CONFIG.storageKey);
     } catch {
       // ignore
     }
+    const fb = await loadFirebaseRuntime();
+    if (fb.enabled) await fb.authMod.signOut(fb.auth);
     window.location.reload();
   }
 
@@ -233,6 +235,25 @@
     }
   }
 
+  function showShieldToast(msg) {
+    let toast = document.getElementById("cs-shield-toast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.id = "cs-shield-toast";
+      toast.style.cssText =
+        "position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:100000;" +
+        "padding:10px 16px;border-radius:10px;background:#be123c;color:#fff;" +
+        "font:700 12px/1.4 system-ui,-apple-system,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,0.3);";
+      document.body.appendChild(toast);
+    }
+    toast.textContent = msg;
+    toast.style.display = "block";
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => {
+      toast.style.display = "none";
+    }, 2500);
+  }
+
   // ===== Anti-Screenshot & Print Protection (Enforced for Students on Course Pages) =====
   let shieldInstalled = false;
   function installCourseContentProtection() {
@@ -248,25 +269,6 @@
         }
       `;
       document.head.appendChild(style);
-    }
-
-    function showShieldToast(msg) {
-      let toast = document.getElementById("cs-shield-toast");
-      if (!toast) {
-        toast = document.createElement("div");
-        toast.id = "cs-shield-toast";
-        toast.style.cssText =
-          "position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:100000;" +
-          "padding:10px 16px;border-radius:10px;background:#be123c;color:#fff;" +
-          "font:700 12px/1.4 system-ui,-apple-system,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,0.3);";
-        document.body.appendChild(toast);
-      }
-      toast.textContent = msg;
-      toast.style.display = "block";
-      clearTimeout(toast._t);
-      toast._t = setTimeout(() => {
-        toast.style.display = "none";
-      }, 2500);
     }
 
     function isEditableTarget(el) {
@@ -316,6 +318,11 @@
     flushScoreOutbox,
     portalBase,
     currentCourseId,
+    assessmentMaterial,
+    gradeNlpLab,
+    submitAssessment,
+    recordPublicPage,
+    loadPublicVisits: (days) => portalRequest({ action: "visitsReport", days }),
   };
 
   function isDark() {
@@ -615,50 +622,28 @@
               signedInAt: new Date().toISOString(),
             };
             saveSession(session);
+            if (currentCourseId) { window.location.reload(); return; }
             host.remove();
             renderFloatingPill(session);
             window.dispatchEvent(new CustomEvent("cs-portal-auth-ready", { detail: session }));
             return;
           } else {
             if (!matricId || !code) throw new Error("Enter both your Matric ID and Personal Access Key.");
-            const credHash = await computeSha256(`${matricId.toLowerCase()}:${code}`);
-            const credRef = fb.fsMod.doc(fb.db, "student_credentials", credHash);
-            const snap = await fb.fsMod.getDoc(credRef);
-            if (!snap.exists()) throw new Error("Invalid Matric ID or Personal Access Key.");
-            const data = snap.data();
-            if (!data.active) throw new Error("This student credential has been revoked.");
-            const allowed = Array.isArray(data.allowedCourses) ? data.allowedCourses : [];
-            if (currentCourseId && !allowed.includes(currentCourseId)) {
-              throw new Error(`Your credential is not enrolled in ${courseLabel}.`);
-            }
             const localDeviceId = getOrCreateDeviceId();
-            if (!data.boundDeviceId) {
-              await fb.fsMod.updateDoc(credRef, {
-                boundDeviceId: localDeviceId,
-                boundDeviceInfo: getDeviceLabel(),
-                boundAt: fb.fsMod.serverTimestamp(),
-              });
-            } else if (data.boundDeviceId !== localDeviceId) {
-              throw new Error("This credential is already locked to another device. Ask your Lecturer or TA to reset it.");
-            }
-            const session = {
-              role: "student",
-              name: data.studentName || matricId,
-              matricId: data.matricNumber || matricId,
-              credHash,
-              deviceId: localDeviceId,
-              unlockedCourses: allowed,
-              signedInAt: new Date().toISOString(),
-            };
-            saveSession(session);
-            host.remove();
-            renderFloatingPill(session);
+            const { token, ...identity } = await portalRequest({
+              action: "signInStudent", matricId, code, courseId: currentCourseId,
+              deviceId: localDeviceId, deviceInfo: getDeviceLabel(),
+            });
+            await fb.authMod.signInWithCustomToken(fb.auth, token);
+            saveSession({ ...identity, role: "student", deviceId: localDeviceId, signedInAt: new Date().toISOString() });
+            window.location.reload();
             return;
           }
         }
 
         // Fallback Static 4-Tier SHA-256 Gate
         const digest = await computeSha256(code);
+        if (currentCourseId) throw new Error("Connect to the internet to sign in to a private course.");
         const isAdminCode = AUTH_CONFIG.adminCodeHashes.includes(digest);
         const isLecturerCode = AUTH_CONFIG.lecturerCodeHashes.includes(digest);
         const isAssistantCode = AUTH_CONFIG.assistantCodeHashes.includes(digest);
@@ -1034,14 +1019,85 @@
     } catch {}
   }
 
-  async function pushScoreRecordToFirestore(scoreId, payload) {
-    const fb = await loadFirebaseRuntime();
-    if (!fb.enabled) return false;
-    await fb.fsMod.setDoc(fb.fsMod.doc(fb.db, "student_scores", scoreId), {
-      ...payload,
-      updatedAt: fb.fsMod.serverTimestamp(),
+  function sendToGradingWorker(data, authToken, keepalive = false) {
+    const url = window.CS_FIREBASE_CONFIG?.gradingApiUrl;
+    if (!url) throw new Error("The grading backend has not been configured.");
+    return fetch(url, {
+      method: "POST",
+      credentials: "omit",
+      cache: "no-store",
+      keepalive,
+      headers: authToken ? { Authorization: "Bearer " + authToken } : {},
+      body: JSON.stringify(data),
     });
-    return true;
+  }
+
+  async function portalRequest(data) {
+    const fb = await loadFirebaseRuntime();
+    if (!fb.enabled) throw new Error("Connect to the internet to use graded activities.");
+    let token;
+    if (data.action !== "signInStudent") {
+      await fb.auth.authStateReady();
+      token = await fb.auth.currentUser?.getIdToken();
+    }
+    const response = await sendToGradingWorker(data, token);
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.data) {
+      const code = result.error?.code || (response.status === 429 ? "resource-exhausted" : "unavailable");
+      const message = result.error?.message || "The grading service is temporarily unavailable.";
+      throw Object.assign(new Error(message), { code: "functions/" + code });
+    }
+    return result.data;
+  }
+
+  function assessmentMaterial(kind, unitId) {
+    return portalRequest({ action: "material", courseId: currentCourseId, kind, unitId });
+  }
+
+  function submitAssessment(kind, unitId, answers) {
+    return portalRequest({ action: "submit", courseId: currentCourseId, kind, unitId, answers });
+  }
+
+  function gradeNlpLab(unitId, topicCode, config, attemptMode) {
+    return portalRequest({ action: "submit", courseId: currentCourseId, kind: "lab", unitId, topicCode, config, attemptMode });
+  }
+
+  let openMode = "private";
+  let pendingPage = "";
+  let lastPublicPage = "";
+  let publicVisits = [];
+  let visitTimer;
+  function flushPublicVisits() {
+    clearTimeout(visitTimer);
+    visitTimer = undefined;
+    if (!publicVisits.length || !window.CS_FIREBASE_CONFIG?.gradingApiUrl) return;
+    const pages = publicVisits;
+    publicVisits = [];
+    sendToGradingWorker({ action: "visit", courseId: currentCourseId, pages }, undefined, true).catch(() => {});
+  }
+  window.addEventListener("pagehide", flushPublicVisits);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushPublicVisits();
+  });
+  function recordPublicPage(page) {
+    if (page !== "course") pendingPage = page;
+    if (openMode !== "public" || lastPublicPage === page) return;
+    if (page === "course-home") {
+      lastPublicPage = "";
+      return;
+    }
+    lastPublicPage = page;
+    if (!window.CS_FIREBASE_CONFIG?.gradingApiUrl) return;
+    publicVisits.push(page);
+    if (publicVisits.length === 12) flushPublicVisits();
+    else visitTimer ??= setTimeout(flushPublicVisits, 3000);
+  }
+
+  async function pushScoreRecordToFirestore(payload) {
+    if (payload.credHash !== getSession()?.credHash) return false;
+    const { courseId, unitId, scorePct, sha256, attemptMode } = payload;
+    const result = await portalRequest({ action: "submit", kind: "lab", courseId, unitId, scorePct, sha256, attemptMode });
+    return result.saved === true;
   }
 
   async function submitLabScore(input) {
@@ -1049,10 +1105,16 @@
       const session = getSession();
       const courseId = String(input?.courseId || currentCourseId || "").trim();
       if (!ALL_COURSE_IDS.includes(courseId)) return { synced: false, reason: "invalid-course" };
+      if (openMode === "public") return { synced: false, reason: "functions/failed-precondition" };
+      if (isStaff(session)) {
+        const access = await portalRequest({ action: "access", courseId });
+        return access.mode === "private" ? { preview: true } :
+          { synced: false, reason: "functions/failed-precondition" };
+      }
       // Only sync for students with a valid 64-char Firestore credHash (staff testing does not pollute student gradebook)
       const credHash = session?.credHash || "";
       if (!/^[a-f0-9]{64}$/i.test(credHash)) {
-        return { synced: false, reason: "no-student-cred" };
+        return { synced: false, reason: "functions/permission-denied" };
       }
       const unitId = String(input?.unitId || "").trim().slice(0, 60);
       const sha256 = String(input?.sha256 || "").trim().toLowerCase();
@@ -1078,7 +1140,7 @@
 
       if (navigator.onLine) {
         try {
-          const ok = await pushScoreRecordToFirestore(scoreId, payload);
+          const ok = await pushScoreRecordToFirestore(payload);
           if (ok) {
             const box = readScoreOutbox();
             if (box[scoreId]) {
@@ -1088,8 +1150,12 @@
             showShieldToast(`Lab score (${scorePct}%) synced to cloud ✓`);
             return { synced: true };
           }
-        } catch {
-          // Fall through to offline outbox queue
+        } catch (error) {
+          if (["functions/failed-precondition", "functions/permission-denied", "functions/invalid-argument",
+               "functions/not-found", "functions/unauthenticated"].includes(error.code)) {
+            showShieldToast(error.message);
+            return { synced: false, reason: error.code };
+          }
         }
       }
 
@@ -1111,7 +1177,7 @@
     let syncedCount = 0;
     for (const [scoreId, payload] of entries) {
       try {
-        const ok = await pushScoreRecordToFirestore(scoreId, payload);
+        const ok = await pushScoreRecordToFirestore(payload);
         if (ok) {
           delete box[scoreId];
           syncedCount++;
@@ -1133,15 +1199,10 @@
 
   async function initGate() {
     initPwaSupport();
-    flushScoreOutbox().catch(() => {});
+    if (currentCourseId) document.documentElement.dataset.courseAccess = "checking";
     const fb = await loadFirebaseRuntime();
     const fbEnabled = Boolean(fb.enabled);
     const session = getSession();
-
-    // Enforce anti-screenshot/print protection on course pages for students (or unauthenticated)
-    if (currentCourseId && (!session || session.role === "student")) {
-      installCourseContentProtection();
-    }
 
     if (requireRole === "public") {
       if (session) renderFloatingPill(session);
@@ -1157,39 +1218,59 @@
       return;
     }
 
-    const hasLocalAccess =
-      session &&
-      (session.role === "admin" ||
-        (currentCourseId && session.unlockedCourses.includes(currentCourseId)));
-
-    if (!hasLocalAccess) {
-      renderAuthOverlay(session, fbEnabled);
-      return;
-    }
-
-    if (fbEnabled && session.role === "student" && session.credHash) {
+    if (fbEnabled && currentCourseId) {
+      const modeRef = fb.fsMod.doc(fb.db, "course_access", currentCourseId);
       try {
-        const snap = await fb.fsMod.getDoc(fb.fsMod.doc(fb.db, "student_credentials", session.credHash));
-        const d = snap.exists() ? snap.data() : null;
-        const localDeviceId = getOrCreateDeviceId();
-        if (
-          !d ||
-          !d.active ||
-          !(d.allowedCourses || []).includes(currentCourseId) ||
-          (d.boundDeviceId && d.boundDeviceId !== localDeviceId)
-        ) {
-          renderAuthOverlay(null, fbEnabled);
+        const setting = await fb.fsMod.getDocFromServer(modeRef);
+        openMode = setting.data()?.mode === "public" ? "public" : "private";
+        fb.fsMod.onSnapshot(modeRef, { includeMetadataChanges: true }, (snapshot) => {
+          if (snapshot.metadata.fromCache) return;
+          const nextMode = snapshot.data()?.mode === "public" ? "public" : "private";
+          if (nextMode !== openMode) window.location.reload();
+        }, () => {});
+        if (openMode === "public") {
+          const notice = document.createElement("p");
+          notice.setAttribute("role", "status");
+          notice.style.cssText = "margin:0;padding:0.65rem 1rem;text-align:center;background:#1e3a5f;color:white;font:500 0.9rem system-ui;";
+          notice.textContent = "Public course. Graded labs, quizzes and midterms are locked.";
+          document.body.prepend(notice);
+          const initialPage = pendingPage;
+          recordPublicPage("course");
+          if (initialPage) recordPublicPage(initialPage);
+          delete document.documentElement.dataset.courseAccess;
           return;
         }
-      } catch {
-        // Offline resilience
+        if (session) await portalRequest({ action: "access", courseId: currentCourseId });
+        else {
+          renderAuthOverlay(null, true);
+          return;
+        }
+      } catch (error) {
+        if (navigator.onLine || !session?.credHash || !session.unlockedCourses.includes(currentCourseId)) {
+          renderAuthOverlay(null, true);
+          return;
+        }
       }
+    } else if (!session?.credHash || !session.unlockedCourses.includes(currentCourseId)) {
+      renderAuthOverlay(null, fbEnabled || Boolean(currentCourseId));
+      return;
+    }
+    delete document.documentElement.dataset.courseAccess;
+    if (session.role === "student") {
+      installCourseContentProtection();
+      flushScoreOutbox().catch(() => {});
     }
 
     syncIdentityToCourses(session.name, session.matricId);
     renderFloatingPill(session);
   }
 
+  if (currentCourseId) {
+    document.documentElement.dataset.courseAccess = "checking";
+    const gateStyle = document.createElement("style");
+    gateStyle.textContent = 'html[data-course-access="checking"] body > :not(#cs-auth-gate-host) { visibility: hidden; }';
+    document.head.appendChild(gateStyle);
+  }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initGate);
   } else {

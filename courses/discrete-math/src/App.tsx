@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import { recordPublicPage } from '../../../portal/assessment-client';
+import React, { useEffect, useState } from 'react';
 import { Menu, Moon, Sun } from 'lucide-react';
 import { CourseView } from './types/course';
 import { useProgress } from './store/progressStore';
@@ -12,6 +13,8 @@ import { WeekLessonView } from './components/weeks/WeekLessonView';
 export function App() {
   const { state, toggleTheme, setLastVisitedWeek } = useProgress();
   const [view, setView] = useState<CourseView>({ type: 'dashboard' });
+  const viewedPage = view.type === 'week' ? 'week-' + view.week : 'course-home';
+  useEffect(() => { recordPublicPage(viewedPage); }, [viewedPage]);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleSelectView = (next: CourseView) => {

@@ -80,39 +80,7 @@ print("WEEK7_QUEUES_PASSED")
 print("Served first:", served, "| Remaining:", list(dq))
 `;
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w7-q1',
-    question: 'Why should you use collections.deque.popleft() instead of list.pop(0) for a large FIFO queue in Python?',
-    options: [
-      'deque.popleft() runs in O(1) time, whereas list.pop(0) shifts all remaining n-1 items in O(n) time.',
-      'list.pop(0) deletes the last element.',
-      'deque automatically sorts items.',
-      'list cannot store strings.',
-    ],
-    correctIndex: 0,
-    explanation: 'Shifting elements on every dequeue turns n queue operations into O(n²) total time.',
-  },
-  {
-    id: 'w7-q2',
-    question: 'In a Circular Buffer of capacity 5, if front = 3 and size = 3, which array slot holds the next enqueued item (rear)?',
-    options: ['Index 6', 'Index 1 (because (3 + 3) % 5 = 1)', 'Index 0', 'Index 4'],
-    correctIndex: 1,
-    explanation: 'Modulo arithmetic (front + size) % capacity wraps index 6 smoothly back to index 1.',
-  },
-  {
-    id: 'w7-q3',
-    question: 'Which operations does a Double-Ended Queue (Deque) support in O(1) time?',
-    options: [
-      'Only append at the back.',
-      'Insert and remove from BOTH the front and the back.',
-      'Binary search by value.',
-      'Sorting in O(1).',
-    ],
-    correctIndex: 1,
-    explanation: 'A deque generalizes both Stack and Queue with O(1) operations at both ends.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w7-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week07QueuesDeques: React.FC<{ onNavigateWeek: (w: number) => void }> = ({
   onNavigateWeek,

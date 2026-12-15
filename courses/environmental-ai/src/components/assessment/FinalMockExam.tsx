@@ -14,10 +14,10 @@ const FINAL_EXAM_QUESTIONS: QuizQuestion[] = [
   },
   {
     id: 'eai-fin-2',
-    question: 'Which statement accurately distinguishes weather from climate?',
-    options: ['Weather is short-term atmospheric state; climate is long-term statistical distribution over decades', 'Climate changes hourly', 'Weather only applies to oceans', 'They are synonyms'],
+    question: 'A station records a heavy rainstorm today and calculates its average August rainfall over 30 years. Which observation describes climate?',
+    options: ['The 30-year August rainfall average', 'The duration of today’s rainstorm', 'The wind speed during the rainstorm', 'The total rain that fell today'],
     correctIndex: 0,
-    explanation: 'Weather spans hours to days; climate describes multi-decade patterns.',
+    explanation: 'The 30-year average describes a long-term pattern. Today’s conditions describe weather.',
   },
   {
     id: 'eai-fin-3',

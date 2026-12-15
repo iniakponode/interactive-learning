@@ -78,29 +78,7 @@ print("WEEK9_SEARCH_PASSED")
 print(f"Target 145 -> Linear ops: {ops_lin}, Binary ops: {ops_bin} | First 108 at index {first_108}")
 `;
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w9-q1',
-    question: 'What precondition MUST hold before running Binary Search on a list?',
-    options: ['The list length must be even.', 'The list must be sorted in monotonic order.', 'All elements must be strings.', 'The list must have no duplicates.'],
-    correctIndex: 1,
-    explanation: 'Binary search relies on ordering to safely eliminate half the remaining elements at each comparison.',
-  },
-  {
-    id: 'w9-q2',
-    question: 'What is the worst-case number of comparisons Binary Search needs on 1,024 sorted records?',
-    options: ['11 comparisons (⌊log₂ 1024⌋ + 1)', '512 comparisons', '1,024 comparisons', '2 comparisons'],
-    correctIndex: 0,
-    explanation: '2¹⁰ = 1024, so halving 10 times leaves 1 element (at most 11 checks).',
-  },
-  {
-    id: 'w9-q3',
-    question: 'Which Python standard-library function locates the leftmost insertion/occurrence index in a sorted list in O(log n)?',
-    options: ['list.index()', 'bisect.bisect_left()', 'sorted()', 'min()'],
-    correctIndex: 1,
-    explanation: 'bisect_left performs O(log n) lower-bound binary search.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w9-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week09Searching: React.FC<{ onNavigateWeek: (w: number) => void }> = ({
   onNavigateWeek,

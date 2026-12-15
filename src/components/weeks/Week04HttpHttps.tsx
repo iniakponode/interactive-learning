@@ -78,50 +78,7 @@ const TLS_STEPS = [
   },
 ];
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w4-q1',
-    question: 'What problem does HTTP/3 (over QUIC) solve that HTTP/2 (over TCP) still suffers from?',
-    options: [
-      'HTTP/2 cannot send CSS files.',
-      'Transport-level TCP head-of-line blocking when a single packet is lost on a multiplexed connection.',
-      'HTTP/2 does not support HTTPS.',
-      'HTTP/3 removes the need for URLs.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'Because HTTP/2 runs over a single TCP stream, one lost TCP packet stalls all multiplexed streams until retransmitted. QUIC runs over UDP with independent streams.',
-  },
-  {
-    id: 'w4-q2',
-    question: 'A browser sends "If-None-Match: \\"v42\\"" and the file has not changed on the server. Which HTTP status code should the server return?',
-    options: ['200 OK with full file', '304 Not Modified', '404 Not Found', '500 Internal Server Error'],
-    correctIndex: 1,
-    explanation:
-      '304 Not Modified tells the browser its cached copy is still fresh, saving bandwidth by sending zero response body.',
-  },
-  {
-    id: 'w4-q3',
-    question: 'How many round trips (RTT) does a fresh TLS 1.3 handshake require before encrypted HTTP data can be sent?',
-    options: ['1-RTT', '4-RTT', '7-RTT', 'TLS 1.3 requires no certificates'],
-    correctIndex: 0,
-    explanation:
-      'TLS 1.3 (RFC 8446) sends key shares in the very first ClientHello, cutting the full handshake down to 1-RTT.',
-  },
-  {
-    id: 'w4-q4',
-    question: 'Are https://portal.campus.edu:443/a and http://portal.campus.edu:80/a considered the Same Origin by a web browser?',
-    options: [
-      'Yes, because the hostname is identical.',
-      'No, because both the scheme (https vs http) and the port (443 vs 80) differ.',
-      'Yes, because the path /a matches.',
-      'Origin only checks the top-level domain .edu.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'A Web Origin is the exact tuple (scheme, host, port). Any difference in scheme, host, or port creates a distinct origin.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w4-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week04HttpHttps: React.FC<{
   onNavigateWeek: (week: number) => void;

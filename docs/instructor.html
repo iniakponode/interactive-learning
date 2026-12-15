@@ -334,13 +334,66 @@
       <div class="kpi"><div class="kpi-label">Verified Avg Score</div><div class="kpi-val" id="kpi-avg">—</div></div>
     </div>
 
+    <section class="card" id="course-access-section" hidden>
+      <h2>Course access</h2>
+      <p class="sub">Public courses allow visitors to study without signing in. Graded labs, quizzes and midterms are locked. Private courses require authorised accounts.</p>
+      <table>
+        <thead><tr><th scope="col">Course</th><th scope="col">Access</th><th scope="col">Save</th></tr></thead>
+        <tbody id="course-access-rows"></tbody>
+      </table>
+      <p id="course-access-status" role="status"></p>
+    </section>
+
+    <section class="card" id="public-visits-section" hidden>
+      <h2>Public course traffic</h2>
+      <p class="sub">Counts show visits and views recorded while a course was public. Repeat visits count separately. Dates use UTC.</p>
+      <div class="toolbar">
+        <label>Period
+          <select id="visits-period"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select>
+        </label>
+        <label>Page details
+          <select id="visits-course"><option value="">All courses</option></select>
+        </label>
+        <button type="button" class="btn" id="refresh-visits-btn">Refresh visits</button>
+      </div>
+      <p id="public-visits-status" role="status"></p>
+      <table>
+        <thead><tr><th scope="col">Course</th><th scope="col">Course opens</th><th scope="col">Lesson views</th></tr></thead>
+        <tbody id="public-visits-rows"></tbody>
+      </table>
+      <ul id="public-pages-list"></ul>
+    </section>
+
     <section class="card">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
         <div>
-          <h2>All Students’ Assessment Scores &amp; SHA-256 Receipt Verifier</h2>
-          <p class="sub">Accessible to Administrators, Lecturers, and Teaching Assistants (TAs). Drop student <code>.json</code> receipts or load cloud scores to verify integrity and download CSV gradebooks.</p>
+          <h2>Assessment grades and lab receipts</h2>
+          <p class="sub">Accessible to Administrators, Lecturers, and Teaching Assistants (TAs). View saved lab, quiz and midterm results for your courses. Use the receipt verifier below for lab exports.</p>
         </div>
         <button type="button" class="btn btn-ok" id="download-cloud-scores-btn" disabled>Download Cloud Student Scores (.csv)</button>
+      </div>
+
+      <div class="toolbar">
+        <label>Course <select id="grade-course"><option value="">All assigned courses</option></select></label>
+        <label>Assessment
+          <select id="grade-kind">
+            <option value="">All assessments</option><option value="lab">Graded lab</option>
+            <option value="quiz">Quiz</option><option value="midterm">Midterm exam</option>
+          </select>
+        </label>
+        <button type="button" class="btn" id="refresh-grades-btn">Refresh grades</button>
+      </div>
+      <p id="grade-status" role="status"></p>
+      <div style="overflow:auto">
+        <table>
+          <thead><tr><th scope="col">Course</th><th scope="col">Assessment</th><th scope="col">Unit</th>
+            <th scope="col">Student</th><th scope="col">Matric ID</th><th scope="col">Score</th><th scope="col">Saved date</th></tr></thead>
+          <tbody id="grade-rows"></tbody>
+        </table>
+      </div>
+      <div class="toolbar">
+        <button type="button" class="btn" id="grades-prev-btn" disabled>Previous</button>
+        <button type="button" class="btn" id="grades-next-btn" disabled>Next</button>
       </div>
 
       <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload student JSON receipts">
@@ -407,7 +460,11 @@
       }
 
       function downloadCsv(rows, filename) {
-        const csvEsc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+        const csvEsc = (value) => {
+          const text = String(value ?? "");
+          const safe = /^(?:\s*[=+\-@]|[\t\r\n])/.test(text) ? "'" + text : text;
+          return '"' + safe.replace(/"/g, '""') + '"';
+        };
         const blob = new Blob([rows.map((r) => r.map(csvEsc).join(",")).join("\n")], { type: "text/csv;charset=utf-8" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
@@ -599,10 +656,169 @@
         return `${chars.slice(0, 4).join("")}-${chars.slice(4).join("")}`;
       }
 
+      const element = (id) => document.getElementById(id);
+      const gradeLabels = { lab: "Graded lab", quiz: "Quiz", midterm: "Midterm exam" };
+      const formatCourse = (id) => window.CSPortalAuth.COURSE_LABELS[id] || id;
+      let gradePage = 0;
+      let gradeLoad = 0;
+      let visitsLoad = 0;
+      let gradeError = "";
+
+      function appendRow(body, values) {
+        const row = body.insertRow();
+        for (const value of values) row.insertCell().textContent = value ?? "";
+        return row;
+      }
+
+      function addCourseOptions(select, ids) {
+        const previous = select.value;
+        select.options.length = 1;
+        for (const id of ids) select.add(new Option(formatCourse(id), id));
+        if (ids.includes(previous)) select.value = previous;
+      }
+
+      function selectedGrades() {
+        const course = element("grade-course").value;
+        const kind = element("grade-kind").value;
+        return cloudScoresCache.filter((score) =>
+          (!course || course === score.courseId) && (!kind || kind === (score.assessmentKind || "lab")));
+      }
+
+      const gradeDate = (score) => score.updatedAt?.toDate?.()?.toISOString().slice(0, 10) || "";
+
+      function renderGrades() {
+        const items = selectedGrades();
+        const pageSize = 50;
+        const offset = gradePage * pageSize;
+        const table = element("grade-rows");
+        table.replaceChildren();
+        for (const grade of items.slice(offset, offset + pageSize)) {
+          appendRow(table, [formatCourse(grade.courseId), gradeLabels[grade.assessmentKind || "lab"],
+            grade.unitId, grade.studentName, grade.matricNumber, grade.scorePct + "%", gradeDate(grade)]);
+        }
+        element("grade-status").textContent = gradeError || (items.length
+          ? "Showing " + (offset + 1) + "–" + Math.min(offset + pageSize, items.length) + " of " + items.length + " records."
+          : "No results for the selected courses and assessment.");
+        element("grades-prev-btn").disabled = gradePage === 0;
+        element("grades-next-btn").disabled = offset + pageSize >= items.length;
+        const button = element("download-cloud-scores-btn");
+        button.disabled = items.length === 0;
+        button.textContent = "Download Grades (.csv) (" + items.length + ")";
+      }
+
+      async function loadGrades(fb, assigned, isAdmin) {
+        const request = ++gradeLoad;
+        cloudScoresCache = [];
+        gradePage = 0;
+        gradeError = "Loading grades…";
+        addCourseOptions(element("grade-course"), assigned);
+        renderGrades();
+        try {
+          const sdk = fb.fsMod;
+          const collection = sdk.collection(fb.db, "student_scores");
+          const snapshots = isAdmin ? [await sdk.getDocs(collection)] :
+            await Promise.all(assigned.map((id) => sdk.getDocs(sdk.query(collection, sdk.where("courseId", "==", id)))));
+          if (request !== gradeLoad) return;
+          cloudScoresCache = snapshots.flatMap((snapshot) => snapshot.docs.map((doc) => doc.data()));
+          cloudScoresCache.sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
+          gradeError = "";
+        } catch {
+          if (request !== gradeLoad) return;
+          gradeError = "Grades could not be loaded. Check your staff access and connection.";
+        }
+        renderGrades();
+      }
+
+      async function loadCourseAccess(fb, uid) {
+        const body = element("course-access-rows");
+        const status = element("course-access-status");
+        body.replaceChildren();
+        status.textContent = "Loading course settings…";
+        try {
+          const sdk = fb.fsMod;
+          const settings = await sdk.getDocsFromServer(sdk.collection(fb.db, "course_access"));
+          const modes = new Map(settings.docs.map((doc) => [doc.id, doc.data().mode]));
+          for (const id of window.CSPortalAuth.ALL_COURSE_IDS) {
+            const row = appendRow(body, [formatCourse(id), "", ""]);
+            const select = document.createElement("select");
+            select.setAttribute("aria-label", "Access for " + formatCourse(id));
+            select.add(new Option("Private", "private"));
+            select.add(new Option("Public", "public"));
+            let saved = modes.get(id) === "public" ? "public" : "private";
+            select.value = saved;
+            row.cells[1].append(select);
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "btn";
+            button.textContent = "Save";
+            button.disabled = true;
+            select.addEventListener("change", () => { button.disabled = select.value === saved; });
+            button.addEventListener("click", async () => {
+              const mode = select.value;
+              button.disabled = true;
+              select.disabled = true;
+              try {
+                await sdk.setDoc(sdk.doc(fb.db, "course_access", id), { mode, updatedBy: uid, updatedAt: sdk.serverTimestamp() });
+                saved = mode;
+                status.textContent = formatCourse(id) + " is now " + mode + ".";
+              } catch {
+                status.textContent = "The change could not be saved. Check your administrator access and connection.";
+              } finally {
+                select.disabled = false;
+                button.disabled = select.value === saved;
+              }
+            });
+            row.cells[2].append(button);
+          }
+          status.textContent = "";
+        } catch {
+          status.textContent = "Course settings could not be loaded.";
+        }
+      }
+
+      async function loadVisits() {
+        if (!currentFbRef || element("public-visits-section").hidden) return;
+        const request = ++visitsLoad;
+        const days = Number(element("visits-period").value);
+        const status = element("public-visits-status");
+        const pages = element("public-pages-list");
+        const body = element("public-visits-rows");
+        const course = element("visits-course").value;
+        status.textContent = "Loading public visits…";
+        pages.replaceChildren();
+        body.replaceChildren();
+        try {
+          const { rows } = await window.CSPortalAuth.loadPublicVisits(days);
+          if (request !== visitsLoad) return;
+          const totals = new Map();
+          const details = new Map();
+          for (const { courseId, page, views } of rows) {
+            const total = totals.get(courseId) || { opens: 0, lessons: 0 };
+            if (page === "course") total.opens += views;
+            else {
+              total.lessons += views;
+              if (course === courseId) details.set(page, (details.get(page) || 0) + views);
+            }
+            totals.set(courseId, total);
+          }
+          for (const [id, total] of [...totals].sort((a, b) => b[1].opens - a[1].opens || b[1].lessons - a[1].lessons)) {
+            appendRow(body, [formatCourse(id), total.opens, total.lessons]);
+          }
+          for (const [page, count] of [...details].sort((a, b) => b[1] - a[1])) {
+            const item = document.createElement("li");
+            item.textContent = page.startsWith("week-") ? "Week " + page.slice(5) : page.slice(6).replaceAll("-", " ");
+            item.append(" · " + count + " views");
+            pages.append(item);
+          }
+          status.textContent = totals.size ? "" : "No public visits recorded in this period.";
+        } catch {
+          if (request === visitsLoad) status.textContent = "Public visits could not be loaded.";
+        }
+      }
+
       async function loadCloudData() {
-        const session = window.CSPortalAuth.getSession();
+        let session = window.CSPortalAuth.getSession();
         if (!session) return;
-        applyRoleUI(session);
 
         const fb = await window.CSPortalAuth.loadFirebaseRuntime();
         const banner = document.getElementById("fb-mode-banner");
@@ -619,7 +835,33 @@
           return;
         }
 
-        banner.innerHTML = '<span class="pill pill-ok">Firebase Connected</span> 4-Tier RBAC, first-device locking, and cloud score CSV export are live.';
+        await fb.auth.authStateReady();
+        try {
+          if (!fb.auth.currentUser) throw new Error("No staff sign-in");
+          const uid = fb.auth.currentUser.uid;
+          const profile = (await fb.fsMod.getDocFromServer(fb.fsMod.doc(fb.db, "staff_accounts", uid))).data();
+          if (!profile?.active || !["admin", "lecturer", "assistant"].includes(profile.role)) throw new Error("Inactive staff account");
+          session = { ...session, uid, role: profile.role, unlockedCourses: profile.assignedCourses || [] };
+        } catch {
+          banner.textContent = "Sign in with an active Firebase staff account to use the gradebook.";
+          cloudScoresCache = [];
+          gradeError = "Staff access is required.";
+          renderGrades();
+          element("course-access-section").hidden = true;
+          element("public-visits-section").hidden = true;
+          return;
+        }
+        applyRoleUI(session);
+        const isAdmin = session.role === "admin";
+        element("course-access-section").hidden = !isAdmin;
+        element("public-visits-section").hidden = !isAdmin;
+        currentFbRef = fb;
+        if (isAdmin) {
+          addCourseOptions(element("visits-course"), window.CSPortalAuth.ALL_COURSE_IDS);
+          loadCourseAccess(fb, session.uid);
+          loadVisits();
+        }
+        banner.textContent = "Connected to Firebase.";
         refreshCreds.disabled = false;
         refreshStaff.disabled = session.role !== "admin";
 
@@ -647,21 +889,7 @@
           credTbody.innerHTML = `<tr><td colspan="6" style="color:var(--err);padding:16px;">Error loading credentials: ${escapeHtml(err.message || err)}</td></tr>`;
         }
 
-        // 2. Load Cloud Student Scores for CSV download (Admin, Lecturer, TA)
-        try {
-          const scoreSnap = await fb.fsMod.getDocs(fb.fsMod.collection(fb.db, "student_scores"));
-          cloudScoresCache = [];
-          scoreSnap.forEach((d) => {
-            const s = d.data();
-            if (session.role === "admin" || assigned.includes(s.courseId)) {
-              cloudScoresCache.push(s);
-            }
-          });
-          cloudCsvBtn.disabled = cloudScoresCache.length === 0;
-          cloudCsvBtn.textContent = `Download Cloud Student Scores (.csv) (${cloudScoresCache.length})`;
-        } catch {
-          cloudCsvBtn.disabled = true;
-        }
+        await loadGrades(fb, assigned, isAdmin);
 
         // 3. Admin-Only Staff Accounts Table
         if (session.role === "admin") {
@@ -845,12 +1073,22 @@
       document.getElementById("refresh-creds-btn").addEventListener("click", loadCloudData);
       document.getElementById("refresh-staff-btn").addEventListener("click", loadCloudData);
 
-      document.getElementById("download-cloud-scores-btn").addEventListener("click", () => {
-        const rows = [["Course", "Unit", "Student Name", "Matric ID", "Score %", "Attempt Mode", "SHA-256"]];
-        for (const s of cloudScoresCache) {
-          rows.push([s.courseId, s.unitId, s.studentName, s.matricNumber, s.scorePct, s.attemptMode, s.sha256]);
+      for (const id of ["grade-course", "grade-kind"]) {
+        element(id).addEventListener("change", () => { gradePage = 0; renderGrades(); });
+      }
+      element("grades-prev-btn").addEventListener("click", () => { gradePage--; renderGrades(); });
+      element("grades-next-btn").addEventListener("click", () => { gradePage++; renderGrades(); });
+      element("refresh-grades-btn").addEventListener("click", loadCloudData);
+      element("refresh-visits-btn").addEventListener("click", loadVisits);
+      element("visits-period").addEventListener("change", loadVisits);
+      element("visits-course").addEventListener("change", loadVisits);
+      element("download-cloud-scores-btn").addEventListener("click", () => {
+        const rows = [["Course", "Assessment", "Unit", "Student Name", "Matric ID", "Score %", "Attempt Mode", "SHA-256", "Saved Date"]];
+        for (const score of selectedGrades()) {
+          rows.push([formatCourse(score.courseId), gradeLabels[score.assessmentKind || "lab"], score.unitId,
+            score.studentName, score.matricNumber, score.scorePct, score.attemptMode, score.sha256, gradeDate(score)]);
         }
-        downloadCsv(rows, `all-student-scores-${new Date().toISOString().slice(0, 10)}.csv`);
+        downloadCsv(rows, "student-grades-" + new Date().toISOString().slice(0, 10) + ".csv");
       });
 
       document.getElementById("create-staff-form").addEventListener("submit", async (e) => {

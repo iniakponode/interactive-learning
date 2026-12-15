@@ -135,47 +135,7 @@ const EVENT_LOOP_FRAMES = [
   },
 ];
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w7-q1',
-    question: 'Why must server-side validation ALWAYS be enforced even when you already wrote JavaScript form validation in the browser?',
-    options: [
-      'JavaScript cannot check if an input is empty.',
-      'An attacker or tool like curl can bypass browser JavaScript completely and send raw HTTP requests straight to the server.',
-      'Browsers delete JavaScript before submitting forms.',
-      'Server validation is only needed for CSS.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'Client-side validation improves user experience, while server-side validation is the real security boundary.',
-  },
-  {
-    id: 'w7-q2',
-    question: 'In the JavaScript Event Loop, if both a resolved Promise (.then) and a setTimeout(..., 0) callback are ready when the Call Stack empties, which runs first?',
-    options: [
-      'setTimeout runs first.',
-      'The resolved Promise runs first because the Microtask Queue has higher priority than the Macrotask Queue.',
-      'They run simultaneously on two threads.',
-      'Neither runs until the user clicks.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'Microtasks (Promises/await continuations) are always drained completely before the next Macrotask (timers/UI events).',
-  },
-  {
-    id: 'w7-q3',
-    question: 'Why should sensitive authentication session tokens NOT be stored in localStorage?',
-    options: [
-      'localStorage cannot store strings.',
-      'Any Cross-Site Scripting (XSS) payload on the page can read localStorage directly, whereas HttpOnly cookies are invisible to JavaScript.',
-      'localStorage is deleted every 5 seconds.',
-      'Browsers disable localStorage on HTTPS.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'HttpOnly Secure cookies protect session tokens from client-side JavaScript exfiltration.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w7-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week07JavaScriptAsync: React.FC<{
   onNavigateWeek: (week: number) => void;

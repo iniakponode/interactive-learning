@@ -121,34 +121,7 @@ print("WEEK10_SORTING_PASSED")
 print("All 5 sorts matched Python sorted() across empty, sorted, reverse, and duplicate datasets!")
 `;
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w10-q1',
-    question: 'Which sorting algorithm guarantees O(n log n) worst-case time AND is Stable?',
-    options: ['Quicksort', 'Selection Sort', 'Merge Sort', 'Bubble Sort'],
-    correctIndex: 2,
-    explanation: 'Merge Sort always divides evenly and merges stably in Θ(n log n) time (using O(n) extra space).',
-  },
-  {
-    id: 'w10-q2',
-    question: 'What does it mean for a sorting algorithm to be "Stable"?',
-    options: [
-      'It never crashes.',
-      'Two items with equal sort keys keep their original relative order from the input.',
-      'It uses O(1) memory.',
-      'It only sorts integers.',
-    ],
-    correctIndex: 1,
-    explanation: 'Stability preserves prior ordering when sorting by secondary then primary keys.',
-  },
-  {
-    id: 'w10-q3',
-    question: 'Which algorithm powers Python’s built-in sorted() and list.sort()?',
-    options: ['Bubble Sort', 'Timsort (hybrid Merge Sort + Insertion Sort)', 'Selection Sort', 'Random Shuffle'],
-    correctIndex: 1,
-    explanation: 'Timsort exploits naturally sorted runs for O(n) best-case and O(n log n) worst-case stable sorting.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w10-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week10Sorting: React.FC<{ onNavigateWeek: (w: number) => void }> = ({
   onNavigateWeek,

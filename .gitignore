@@ -3,3 +3,6 @@ dist
 dist-ssr
 *.local
 .DS_Store
+
+# Local Cloudflare Worker service-account credentials
+/CloudFlare-Datastore-Account/

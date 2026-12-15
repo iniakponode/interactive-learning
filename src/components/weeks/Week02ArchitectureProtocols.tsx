@@ -124,63 +124,7 @@ function computeCidr(ipStr: string, prefix: number) {
   };
 }
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w2-q1',
-    question: 'How many usable host IPv4 addresses are available in the subnet 192.168.10.0/26?',
-    options: ['30', '62', '64', '126'],
-    correctIndex: 1,
-    explanation:
-      'A /26 leaves 32 - 26 = 6 host bits. 2^6 = 64 total addresses minus 2 (network address .0 and broadcast address .63) = 62 usable hosts.',
-  },
-  {
-    id: 'w2-q2',
-    question: 'What is the correct order of the TCP 3-way handshake?',
-    options: [
-      'ACK -> SYN -> FIN',
-      'SYN -> SYN-ACK -> ACK',
-      'GET -> 200 OK -> ACK',
-      'SYN-ACK -> SYN -> RST',
-    ],
-    correctIndex: 1,
-    explanation:
-      'The client initiates with SYN, the server replies with SYN-ACK, and the client confirms with ACK before data transfer begins.',
-  },
-  {
-    id: 'w2-q3',
-    question: 'Why is UDP often preferred over TCP for live voice/video conferencing?',
-    options: [
-      'UDP encrypts all audio automatically.',
-      'UDP avoids retransmission stalls so real-time audio stays fresh instead of freezing to wait for an old dropped packet.',
-      'UDP has larger IP headers than TCP.',
-      'TCP cannot carry binary data.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'In live voice/video, a packet arriving 500 ms late is useless. UDP delivers packets immediately without head-of-line retransmission delays.',
-  },
-  {
-    id: 'w2-q4',
-    question: 'Which protocol exchanges reachability routes between different Autonomous Systems (ISPs) across the global Internet?',
-    options: ['ARP', 'BGP', 'DHCP', 'SMTP'],
-    correctIndex: 1,
-    explanation:
-      'Border Gateway Protocol (BGP) is the inter-domain routing protocol that glues Autonomous Systems together on the global Internet.',
-  },
-  {
-    id: 'w2-q5',
-    question: 'What does TCP Congestion Control (AIMD) do immediately when it detects packet loss via triple duplicate ACKs?',
-    options: [
-      'Doubles its sending rate to finish faster.',
-      'Cuts its Congestion Window (cwnd) roughly in half to relieve router congestion.',
-      'Switches automatically to UDP.',
-      'Deletes the IP header.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'Multiplicative Decrease halves cwnd upon congestion signals so shared links recover quickly without collapsing.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w2-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week02ArchitectureProtocols: React.FC<{
   onNavigateWeek: (week: number) => void;

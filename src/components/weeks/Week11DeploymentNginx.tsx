@@ -81,55 +81,7 @@ const CICD_STAGES = [
   { name: '5. Instant Rollback', detail: 'If error rate spikes, Nginx flips back to previous healthy container in seconds.' },
 ];
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w11-q1',
-    question: 'Why do production web applications usually place Nginx in front of Python Flask/FastAPI?',
-    options: [
-      'Python cannot return JSON.',
-      'Nginx efficiently handles TLS encryption, static files, buffering slow clients, and reverse-proxying traffic to app workers.',
-      'Nginx replaces the SQL database.',
-      'Browsers only connect to Nginx.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'A reverse proxy offloads TLS, static assets, rate limiting, and connection handling from application workers.',
-  },
-  {
-    id: 'w11-q2',
-    question: 'Which Linux file permission mode is safest for a .env file containing database credentials?',
-    options: ['chmod 777 .env', 'chmod 644 .env', 'chmod 600 .env', 'chmod 755 .env'],
-    correctIndex: 2,
-    explanation:
-      'chmod 600 grants read/write ONLY to the file owner, blocking all other system users from reading secrets.',
-  },
-  {
-    id: 'w11-q3',
-    question: 'Why do Docker containers start much faster and use less RAM than traditional Virtual Machines?',
-    options: [
-      'Containers share the host Linux kernel instead of booting a full separate guest operating system.',
-      'Containers do not run application code.',
-      'Virtual machines cannot run Linux.',
-      'Containers disable TCP/IP.',
-    ],
-    correctIndex: 0,
-    explanation:
-      'OS-level virtualization (namespaces + cgroups) avoids duplicating a full kernel per workload.',
-  },
-  {
-    id: 'w11-q4',
-    question: 'How do you prove a database backup strategy actually works?',
-    options: [
-      'Check that the backup filename has today’s date.',
-      'Regularly test restoring the backup into an isolated environment and verify data integrity.',
-      'Keep the backup on the same failing disk.',
-      'Disable logging.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'Untested backups frequently fail during real outages due to corruption, missing schemas, or permission errors.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w11-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week11DeploymentNginx: React.FC<{
   onNavigateWeek: (week: number) => void;

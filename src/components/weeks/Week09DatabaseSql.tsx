@@ -134,60 +134,7 @@ const NORM_STAGES = [
   },
 ];
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w9-q1',
-    question: 'Why do parameterized SQL queries (using ? or $1 placeholders) prevent SQL Injection?',
-    options: [
-      'They encrypt the database file.',
-      'The database engine strictly separates the compiled SQL command from user data values, so user input can never alter SQL syntax.',
-      'They delete all quotes from user names.',
-      'They only allow SELECT queries.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'Bound parameters are treated strictly as literal data values, never as executable SQL code.',
-  },
-  {
-    id: 'w9-q2',
-    question: 'In SQLite EXPLAIN QUERY PLAN, what does "SEARCH students USING INDEX idx_students_email" tell you?',
-    options: [
-      'SQLite is reading every row in the table one by one.',
-      'SQLite is using the B-Tree index to locate matching rows quickly in logarithmic time.',
-      'The query failed with a syntax error.',
-      'The table is empty.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'SEARCH USING INDEX confirms index utilization (O(log N)) instead of a full SCAN (O(N)).',
-  },
-  {
-    id: 'w9-q3',
-    question: 'What is the "N+1 Query Problem" commonly seen with ORMs?',
-    options: [
-      'Running 1 query to load N parent rows and then accidentally firing N separate extra queries inside a loop instead of using a single JOIN.',
-      'Adding 1 extra column to a table.',
-      'Backing up a database twice.',
-      'Using 2 foreign keys.',
-    ],
-    correctIndex: 0,
-    explanation:
-      'Lazy-loading relationships inside a loop multiplies database round trips and severely degrades tail latency.',
-  },
-  {
-    id: 'w9-q4',
-    question: 'What does Atomicity in an ACID database transaction guarantee?',
-    options: [
-      'Either every statement inside the transaction succeeds together, or none of them take effect (rollback).',
-      'Queries run without indexes.',
-      'Tables have at least 10 columns.',
-      'Passwords are stored in plain text.',
-    ],
-    correctIndex: 0,
-    explanation:
-      'Atomicity prevents partial, corrupted writes when an error occurs halfway through a multi-step update.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w9-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week09DatabaseSql: React.FC<{
   onNavigateWeek: (week: number) => void;

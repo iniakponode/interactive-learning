@@ -132,29 +132,7 @@ const TAXONOMY: {
   },
 ];
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w1-q1',
-    question: 'In Python, if a = [10, 20], b = a, and then b.append(30), what is the value of a?',
-    options: ['[10, 20]', '[10, 20, 30]', '[30]', 'Raises a TypeError'],
-    correctIndex: 1,
-    explanation: 'b = a creates an alias pointing to the exact same mutable list object in memory, so mutating b also changes a.',
-  },
-  {
-    id: 'w1-q2',
-    question: 'Which pair contains ONLY non-linear data structures?',
-    options: ['Stack and Queue', 'Array and Linked List', 'Binary Tree and Graph', 'Tuple and String'],
-    correctIndex: 2,
-    explanation: 'Trees and graphs organise elements hierarchically or in networks rather than a single linear sequence.',
-  },
-  {
-    id: 'w1-q3',
-    question: 'Which Python built-in type is IMMUTABLE (cannot be modified in place after creation)?',
-    options: ['list', 'dict', 'tuple', 'set'],
-    correctIndex: 2,
-    explanation: 'Tuples (like strings and ints) are immutable, which prevents accidental aliasing mutations and allows them to be used as dictionary keys.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w1-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week01FoundationsPython: React.FC<{ onNavigateWeek: (w: number) => void }> = ({
   onNavigateWeek,

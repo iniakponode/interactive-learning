@@ -1,17 +1,57 @@
-import React, { useState } from 'react';
+import { assessmentClient, assessmentError } from '../../../../../portal/assessment-client';
+import React, { useEffect, useState } from 'react';
 import { Award, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
 import { QuizQuestion } from '../../types/course';
 
 interface QuizEngineProps {
   title: string;
+  assessmentKind?: 'quiz' | 'midterm';
   subtitle?: string;
   questions: QuizQuestion[];
   bestScore?: number | null;
   onComplete: (scorePct: number) => void;
 }
 
-export const QuizEngine: React.FC<QuizEngineProps> = ({
+export const QuizEngine: React.FC<QuizEngineProps> = (props) => {
+  const unitId = props.questions[0]?.id;
+  if (props.questions[0]?.correctIndex !== -1) return <QuizForm {...props} />;
+  return <ControlledQuiz key={unitId} {...props} unitId={unitId} />;
+};
+
+function ControlledQuiz(props: QuizEngineProps & { unitId: string }) {
+  const kind = props.assessmentKind ?? 'quiz';
+  const { unitId } = props;
+  const [questions, setQuestions] = useState<QuizQuestion[]>([]);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    setError('');
+    Promise.resolve().then(() => assessmentClient().assessmentMaterial(kind, unitId))
+      .then((data) => {
+        if (active) setQuestions((data as { questions: QuizQuestion[] }).questions);
+      })
+      .catch((exception) => {
+        if (active) setError(assessmentError(exception));
+      });
+    return () => { active = false; };
+  }, [kind, unitId, attempt]);
+
+  if (questions.length) return <QuizForm {...props} questions={questions} controlledId={unitId} />;
+  return (
+    <section className="rounded-xl border border-slate-300 p-5" aria-live="polite">
+      <h3 className="font-bold">{props.title}</h3>
+      <p>{error || 'Loading questions…'}</p>
+      {error && <button type="button" className="underline" onClick={() => setAttempt(attempt + 1)}>Retry</button>}
+    </section>
+  );
+}
+
+const QuizForm: React.FC<QuizEngineProps & { controlledId?: string }> = ({
   title,
+  assessmentKind = 'quiz',
+  controlledId,
   subtitle,
   questions,
   bestScore,
@@ -19,16 +59,42 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
 }) => {
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [result, setResult] = useState<Awaited<ReturnType<ReturnType<typeof assessmentClient>['submitAssessment']>>>();
+  const displayedQuestions = questions.map((question, index) => ({
+    ...question,
+    ...(result?.feedback[index] ?? {}),
+  }));
 
   const answeredCount = Object.keys(answers).length;
   const allAnswered = answeredCount === questions.length;
-  const correctCount = questions.reduce(
+  const correctCount = result?.correctCount ?? questions.reduce(
     (acc, q) => acc + (answers[q.id] === q.correctIndex ? 1 : 0),
     0
   );
-  const scorePct = questions.length
-    ? Math.round((correctCount / questions.length) * 100)
-    : 0;
+  const scorePct = result?.scorePct ?? (questions.length ? Math.round((correctCount / questions.length) * 100) : 0);
+
+  const submit = async () => {
+    if (busy || !allAnswered || submitted) return;
+    setError('');
+    if (!controlledId) {
+      setSubmitted(true);
+      onComplete(scorePct);
+      return;
+    }
+    setBusy(true);
+    try {
+      const grade = await assessmentClient().submitAssessment(assessmentKind, controlledId, questions.map((q) => answers[q.id]));
+      setResult(grade);
+      setSubmitted(true);
+      if (grade.saved) onComplete(grade.scorePct);
+    } catch (exception) {
+      setError(assessmentError(exception));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-xs">
@@ -60,7 +126,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
               You scored {correctCount} / {questions.length} ({scorePct}%)
             </p>
             <p className="text-sm opacity-90">
-              {scorePct >= 70
+              {result?.preview ? 'Staff preview. No student score was recorded.' : scorePct >= 70
                 ? 'Well done! Your score has been saved to your CSC 723 Gradebook.'
                 : 'Review the plain-English explanations below and try again to reach 70% or higher.'}
             </p>
@@ -69,7 +135,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
             type="button"
             onClick={() => {
               setAnswers({});
-              setSubmitted(false);
+              setSubmitted(false); setResult(undefined); setError('');
             }}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer"
           >
@@ -80,7 +146,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
       )}
 
       <div className="space-y-6">
-        {questions.map((q, idx) => {
+        {displayedQuestions.map((q, idx) => {
           const selected = answers[q.id];
           const isCorrect = selected === q.correctIndex;
           return (
@@ -121,7 +187,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                     <button
                       key={optIdx}
                       type="button"
-                      disabled={submitted}
+                      disabled={submitted || busy}
                       onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: optIdx }))}
                       className={`w-full text-left px-3.5 py-2.5 rounded-lg border text-sm transition-all flex items-center justify-between gap-2 ${style} ${
                         submitted ? 'cursor-default' : 'cursor-pointer'
@@ -152,6 +218,8 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
         })}
       </div>
 
+      {error && <p role="alert" className="my-3 font-medium">{error}</p>}
+      {busy && <p role="status">Submitting answers…</p>}
       {!submitted && (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -159,11 +227,8 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
           </p>
           <button
             type="button"
-            disabled={!allAnswered}
-            onClick={() => {
-              setSubmitted(true);
-              onComplete(scorePct);
-            }}
+            disabled={!allAnswered || busy}
+            onClick={submit}
             className="px-5 py-2.5 rounded-xl font-semibold text-sm bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
             Submit Answers &amp; Save Score

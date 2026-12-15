@@ -69,39 +69,7 @@ print("WEEK8_RECURSION_PASSED")
 print("fact(5) =", fact_rec(5), "| gcd(48, 18) =", gcd_rec(48, 18))
 `;
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w8-q1',
-    question: 'What happens in Python if a recursive function lacks a reachable base case?',
-    options: [
-      'It returns 0 automatically.',
-      'It keeps pushing stack frames until Python raises RecursionError.',
-      'It converts itself to a for-loop.',
-      'It runs in O(1) space.',
-    ],
-    correctIndex: 1,
-    explanation: 'Every recursive call consumes a call-stack frame; without a base case, the stack hits Python’s recursion limit.',
-  },
-  {
-    id: 'w8-q2',
-    question: 'What is the auxiliary space complexity of recursive factorial(n) compared to an iterative loop?',
-    options: [
-      'Recursive: O(n) stack space; Iterative: O(1) space.',
-      'Both use O(1) space.',
-      'Recursive uses O(1); Iterative uses O(n²).',
-      'Both use O(2ⁿ) space.',
-    ],
-    correctIndex: 0,
-    explanation: 'n nested call frames live on the call stack simultaneously during recursive factorial.',
-  },
-  {
-    id: 'w8-q3',
-    question: 'What is the time complexity of the recurrence T(n) = T(n/2) + O(1) (recursive binary search)?',
-    options: ['Θ(1)', 'Θ(log n)', 'Θ(n)', 'Θ(n²)'],
-    correctIndex: 1,
-    explanation: 'Halving the search range each step yields at most ⌊log₂ n⌋ + 1 calls.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w8-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week08Recursion: React.FC<{ onNavigateWeek: (w: number) => void }> = ({
   onNavigateWeek,

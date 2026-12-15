@@ -4,10 +4,10 @@
  *
  * - Precaches core portal shell for instant offline launches
  * - Caches course assets (HTML, JS, CSS, JSON, SQL WASM) via Stale-While-Revalidate
- * - Caches Pyodide WASM & Google Fonts (Cache-First) so Python Graded Labs run 100% offline after 1st load
+ * - Caches Pyodide WASM & Google Fonts (Cache-First) for offline Python practice
  * - Bypasses Firebase Auth / Firestore APIs so online authentication & 1-device lock stay live
  */
-const SHELL_CACHE = "cs-portal-shell-v8";
+const SHELL_CACHE = "cs-portal-shell-v10";
 const RUNTIME_CACHE = "cs-portal-runtime-v1";
 
 const CORE_SHELL_URLS = [
@@ -25,45 +25,46 @@ const CORE_SHELL_URLS = [
 const COURSE_ASSETS = {
   "python-prog": [
     "./python-prog/",
-    "./python-prog/assets/index-Dgm0JFXf.js",
-    "./python-prog/assets/index-zSl8gT2n.css",
+    "./python-prog/assets/index-DKqWw7Js.js",
+    "./python-prog/assets/index-BsXZ_3sR.css",
     "./python-prog/index.html"
   ],
   "stat-comp": [
     "./stat-comp/",
-    "./stat-comp/assets/index-Dk5Fug2g.js",
-    "./stat-comp/assets/index-Cs8hr5y2.css",
+    "./stat-comp/assets/index-B1K7XZUA.js",
+    "./stat-comp/assets/index-QbcN35eA.css",
     "./stat-comp/index.html"
   ],
   "csc817": [
     "./csc817/",
-    "./csc817/assets/index-BVyw0edi.js",
-    "./csc817/assets/index-JKrbBfsS.css",
+    "./csc817/assets/index-DM45qqmc.js",
+    "./csc817/assets/index-BDKqV1zx.css",
     "./csc817/index.html",
     "./csc817/sql-wasm.wasm"
   ],
   "csc723": [
     "./csc723/",
-    "./csc723/assets/index-CQmVtg27.js",
-    "./csc723/assets/index-DzpSS-xw.css",
+    "./csc723/assets/index-SY-dVIYb.js",
+    "./csc723/assets/index-CImIWlHM.css",
     "./csc723/index.html"
   ],
   "discrete-math": [
     "./discrete-math/",
-    "./discrete-math/assets/index-CFtLOKWH.js",
-    "./discrete-math/assets/index-B0K9CjK3.css",
+    "./discrete-math/assets/index-D_VSB9br.js",
+    "./discrete-math/assets/index-DX55hnUe.css",
     "./discrete-math/index.html"
   ],
   "ml": [
     "./ml/",
-    "./ml/assets/index-D3zRUMee.js",
-    "./ml/assets/index-Dp3bMMfo.css",
+    "./ml/assets/index-BFZ8Mr6K.js",
+    "./ml/assets/index-CMgTrP-c.css",
     "./ml/index.html"
   ],
   "nlp": [
     "./nlp/",
     "./lesson-animation.js",
     "./nlp/app.js",
+    "./nlp/components/assessment_access.js",
     "./nlp/components/concept_diagrams.js",
     "./nlp/components/beginner_python_notes.js",
     "./nlp/components/nlp_animations.js",
@@ -87,14 +88,14 @@ const COURSE_ASSETS = {
   ],
   "cpp": [
     "./cpp/",
-    "./cpp/assets/index-Bhf89L56.js",
-    "./cpp/assets/index-BUo_fLNO.css",
+    "./cpp/assets/index-DBH10z9X.js",
+    "./cpp/assets/index-BLjTFRdR.css",
     "./cpp/index.html"
   ],
   "env-ai": [
     "./env-ai/",
-    "./env-ai/assets/index-CeublVTY.css",
-    "./env-ai/assets/index-D5HNoLFz.js",
+    "./env-ai/assets/index-CJsmIBUq.css",
+    "./env-ai/assets/index-BPiF7bCZ.js",
     "./env-ai/index.html"
   ]
 };

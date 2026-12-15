@@ -98,39 +98,7 @@ assert result.wasSuccessful()
 print("WEEK2_BAG_UNITTEST_PASSED")
 `;
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w2-q1',
-    question: 'What is the main difference between an Abstract Data Type (ADT) and a concrete implementation?',
-    options: [
-      'An ADT specifies WHAT operations and invariants exist; an implementation defines HOW data is stored in memory.',
-      'An ADT only works in C++, while implementations only work in Python.',
-      'ADTs cannot have methods.',
-      'There is no difference.',
-    ],
-    correctIndex: 0,
-    explanation: 'ADTs decouple public behaviour from internal representation (e.g., list vs. dict).',
-  },
-  {
-    id: 'w2-q2',
-    question: 'Which Python special (dunder) method allows callers to write len(my_bag)?',
-    options: ['__size__', '__len__', '__count__', '__init__'],
-    correctIndex: 1,
-    explanation: 'Python’s built-in len(obj) delegates directly to obj.__len__().',
-  },
-  {
-    id: 'w2-q3',
-    question: 'Why do we test removing an item from an empty Bag using assertRaises(ValueError)?',
-    options: [
-      'To make the program crash unexpectedly in production.',
-      'To verify that the ADT enforces its boundary contract and protects its size invariant (>= 0).',
-      'Because Python lists cannot be empty.',
-      'To slow down the unit test.',
-    ],
-    correctIndex: 1,
-    explanation: 'Boundary tests confirm error paths behave predictably without corrupting internal invariants.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w2-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week02AdtsOop: React.FC<{ onNavigateWeek: (w: number) => void }> = ({
   onNavigateWeek,

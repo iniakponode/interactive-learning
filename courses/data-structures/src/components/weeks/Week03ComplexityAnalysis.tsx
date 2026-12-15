@@ -81,34 +81,7 @@ assert quadratic_pairs(list(range(10)))[1] == 45  # 10*9/2
 print("WEEK3_COMPLEXITY_PASSED")
 `;
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w3-q1',
-    question: 'What is the tight time complexity of two nested loops where both i and j run from 0 to n-1?',
-    options: ['Θ(1)', 'Θ(log n)', 'Θ(n)', 'Θ(n²)'],
-    correctIndex: 3,
-    explanation: 'The inner body executes n × n = n² times, giving quadratic complexity Θ(n²).',
-  },
-  {
-    id: 'w3-q2',
-    question: 'Why is Python list.append() classified as O(1) amortised even though resizing an array takes O(n)?',
-    options: [
-      'Because Python lists never resize.',
-      'Because capacity grows geometrically (roughly doubling), so expensive O(n) copies happen so rarely that average cost per append stays constant.',
-      'Because Python deletes old items.',
-      'Because append uses a linked list.',
-    ],
-    correctIndex: 1,
-    explanation: 'Geometric over-allocation spreads the O(n) copy cost across Θ(n) cheap O(1) appends.',
-  },
-  {
-    id: 'w3-q3',
-    question: 'Which growth rate scales BEST (slowest growth) as n approaches 1,000,000?',
-    options: ['O(n²)', 'O(n log n)', 'O(log n)', 'O(2ⁿ)'],
-    correctIndex: 2,
-    explanation: 'log₂(1,000,000) ≈ 20 steps, making O(log n) vastly faster than linear, linearithmic, quadratic, or exponential.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w3-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week03ComplexityAnalysis: React.FC<{ onNavigateWeek: (w: number) => void }> = ({
   onNavigateWeek,

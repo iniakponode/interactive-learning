@@ -110,55 +110,7 @@ const NETWORK_PROFILES = [
   { id: 'fiber', name: 'Campus Fiber (100 Mbps)', mbps: 100 },
 ];
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w6-q1',
-    question: 'Which CSS selector has the highest specificity?',
-    options: ['p', '.card', '#main-header', 'div p'],
-    correctIndex: 2,
-    explanation:
-      'ID selectors (#main-header) carry weight (1,0,0), which outranks class selectors (0,1,0) and element selectors (0,0,1).',
-  },
-  {
-    id: 'w6-q2',
-    question: 'Why is SVG better than PNG for a university logo or technical diagram?',
-    options: [
-      'SVG is a vector format that stays razor-sharp at any screen resolution and usually has a tiny file size.',
-      'PNG cannot show colours.',
-      'SVG only works on desktop computers.',
-      'Browsers cannot cache PNG files.',
-    ],
-    correctIndex: 0,
-    explanation:
-      'SVG describes shapes mathematically, scaling cleanly to retina displays with minimal bandwidth.',
-  },
-  {
-    id: 'w6-q3',
-    question: 'What is the purpose of the HTML <track kind="captions"> element inside a <video> tag?',
-    options: [
-      'It increases the video frame rate.',
-      'It provides synchronized text captions for deaf/hard-of-hearing viewers and muted playback.',
-      'It encrypts the video file.',
-      'It disables mobile playback.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'The <track> element attaches WebVTT caption/subtitle files to HTML5 audio and video elements for WCAG compliance.',
-  },
-  {
-    id: 'w6-q4',
-    question: 'How does Adaptive Bitrate Streaming (HLS / MPEG-DASH) prevent constant video buffering on fluctuating mobile networks?',
-    options: [
-      'It downloads the entire 2-hour movie before playing.',
-      'It splits video into short HTTP segments at multiple bitrates and dynamically switches resolution (e.g., 1080p → 480p) as bandwidth changes.',
-      'It removes the audio track permanently.',
-      'It switches from HTTP to SMTP.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'Chunked HTTP segments allow instant quality adaptation and standard CDN caching.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w6-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week06ResponsiveMultimedia: React.FC<{
   onNavigateWeek: (week: number) => void;

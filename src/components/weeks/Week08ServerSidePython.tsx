@@ -119,47 +119,7 @@ const PIPELINE_STAGES = [
   { name: '5. Controller & Response', desc: 'Saves record and returns HTTP 201 Created JSON response.' },
 ];
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w8-q1',
-    question: 'What is the main role of server-side middleware in frameworks like Flask or FastAPI?',
-    options: [
-      'Styling buttons with CSS.',
-      'Running shared cross-cutting logic (like logging, auth checks, or error handling) before and after route handlers.',
-      'Replacing the database completely.',
-      'Converting Python into HTML.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'Middleware centralizes cross-cutting concerns so every route handler stays clean and focused on business logic.',
-  },
-  {
-    id: 'w8-q2',
-    question: 'Why is a clean Modular Monolith often a better starting architecture than Microservices for a small MSc project team?',
-    options: [
-      'Monoliths cannot use databases.',
-      'Monoliths avoid distributed network latency, complex service discovery, and deployment overhead while still supporting clean layered modules.',
-      'Microservices do not support HTTP.',
-      'Monoliths are always slower.',
-    ],
-    correctIndex: 1,
-    explanation:
-      'Microservices solve organizational and independent-scaling problems at the cost of distributed-systems complexity.',
-  },
-  {
-    id: 'w8-q3',
-    question: 'Why should a production web server NEVER display raw Python stack traces to external users on a 500 error?',
-    options: [
-      'Stack traces leak internal file paths, library versions, and query details that help attackers.',
-      'Browsers cannot render stack traces.',
-      'Stack traces slow down CSS rendering.',
-      'HTTP 500 forbids response bodies.',
-    ],
-    correctIndex: 0,
-    explanation:
-      'Log full stack traces privately with a correlation ID, and show the user a safe generic error message.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w8-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week08ServerSidePython: React.FC<{
   onNavigateWeek: (week: number) => void;

@@ -1,0 +1,5 @@
+{
+  "name": "interactive-learning-grading",
+  "private": true,
+  "scripts": { "test": "node --test grading.test.cjs" }
+}

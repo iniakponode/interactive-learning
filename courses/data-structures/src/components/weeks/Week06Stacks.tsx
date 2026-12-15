@@ -90,34 +90,7 @@ print("WEEK6_STACKS_PASSED")
 print("eval_postfix('3 4 + 2 *') =", eval_postfix("3 4 + 2 *"))
 `;
 
-const QUIZ: QuizQuestion[] = [
-  {
-    id: 'w6-q1',
-    question: 'What is the result of evaluating the postfix expression "8 2 - 3 *"?',
-    options: ['2', '18', '21', '14'],
-    correctIndex: 1,
-    explanation: '8 - 2 = 6, then 6 * 3 = 18.',
-  },
-  {
-    id: 'w6-q2',
-    question: 'Which end of a Python list should be used as the TOP of an array-backed Stack for O(1) push and pop?',
-    options: ['Index 0 (left end)', 'The right end (append / pop)', 'The middle index', 'Random index'],
-    correctIndex: 1,
-    explanation: 'list.append() and list.pop() at the right end run in O(1), whereas insert(0)/pop(0) cost O(n).',
-  },
-  {
-    id: 'w6-q3',
-    question: 'Why does the balanced-bracket checker return False for "((()" even though no mismatched closing bracket appeared?',
-    options: [
-      'Because the stack is NOT empty at the end of the string (unclosed opening brackets remain).',
-      'Because parentheses are not allowed.',
-      'Because stacks only check square brackets.',
-      'Because the string has length 4.',
-    ],
-    correctIndex: 0,
-    explanation: 'A balanced string must both match every closing bracket AND end with an empty stack.',
-  },
-];
+const QUIZ: QuizQuestion[] = [{"id":"w6-q1","question":"","options":[],"correctIndex":-1,"explanation":""}];
 
 export const Week06Stacks: React.FC<{ onNavigateWeek: (w: number) => void }> = ({
   onNavigateWeek,
