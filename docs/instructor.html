@@ -450,7 +450,10 @@
       let cloudScoresCache = [];
       let cloudCredsCache = [];
       let lastBulkGeneratedRows = [];
-      let currentCanRevoke = false;
+      let currentCredentialRole = null;
+      let currentCredentialCourses = [];
+      let credentialLoadVersion = 0;
+      let credentialLoadMessage = "";
       let currentFbRef = null;
 
       function escapeHtml(s) {
@@ -817,8 +820,18 @@
       }
 
       async function loadCloudData() {
+        const loadVersion = ++credentialLoadVersion;
+        cloudCredsCache = [];
+        currentCredentialRole = null;
+        currentCredentialCourses = [];
+        credentialLoadMessage = "Checking staff access…";
+        renderCredentialsTable();
         let session = window.CSPortalAuth.getSession();
-        if (!session) return;
+        if (!session) {
+          credentialLoadMessage = "Staff sign-in is required.";
+          renderCredentialsTable();
+          return;
+        }
 
         const fb = await window.CSPortalAuth.loadFirebaseRuntime();
         const banner = document.getElementById("fb-mode-banner");
@@ -830,6 +843,8 @@
           banner.innerHTML =
             'Firebase Firestore is currently <strong>not configured</strong> (<code>docs/firebase-config.js</code> has <code>enabled: false</code>). Static 4-tier passcodes are active; configure Firebase for cloud persistence, staff role management &amp; 1-click device resets.';
           refreshCreds.disabled = true;
+          credentialLoadMessage = "Student access records require Firebase.";
+          renderCredentialsTable();
           refreshStaff.disabled = true;
           cloudCsvBtn.disabled = true;
           return;
@@ -840,10 +855,14 @@
           if (!fb.auth.currentUser) throw new Error("No staff sign-in");
           const uid = fb.auth.currentUser.uid;
           const profile = (await fb.fsMod.getDocFromServer(fb.fsMod.doc(fb.db, "staff_accounts", uid))).data();
-          if (!profile?.active || !["admin", "lecturer", "assistant"].includes(profile.role)) throw new Error("Inactive staff account");
+          if (loadVersion !== credentialLoadVersion) return;
+          if (fb.auth.currentUser?.uid !== uid || !profile?.active || !["admin", "lecturer", "assistant"].includes(profile.role)) throw new Error("Inactive staff account");
           session = { ...session, uid, role: profile.role, unlockedCourses: profile.assignedCourses || [] };
         } catch {
+          if (loadVersion !== credentialLoadVersion) return;
           banner.textContent = "Sign in with an active Firebase staff account to use the gradebook.";
+          credentialLoadMessage = "Staff access is required.";
+          renderCredentialsTable();
           cloudScoresCache = [];
           gradeError = "Staff access is required.";
           renderGrades();
@@ -865,30 +884,43 @@
         refreshCreds.disabled = false;
         refreshStaff.disabled = session.role !== "admin";
 
-        const assigned = session.role === "admin" ? window.CSPortalAuth.ALL_COURSE_IDS : (session.unlockedCourses || []);
-        const canRevoke = session.role === "admin" || session.role === "lecturer";
+        const validCourses = window.CSPortalAuth.ALL_COURSE_IDS;
+        const assigned = isAdmin ? validCourses : validCourses.filter((id) =>
+          Array.isArray(session.unlockedCourses) && session.unlockedCourses.includes(id));
+        currentCredentialRole = session.role;
+        currentCredentialCourses = assigned;
+        const courseFilter = document.getElementById("cred-filter-course");
+        for (const option of courseFilter.options) {
+          option.hidden = option.value !== "all" && !assigned.includes(option.value);
+          option.disabled = option.hidden;
+        }
+        if (courseFilter.selectedOptions[0]?.disabled) courseFilter.value = "all";
 
-        // 1. Load Student Credentials scoped to assigned courses
-        const credTbody = document.getElementById("creds-tbody");
-        currentCanRevoke = canRevoke;
-        currentFbRef = fb;
+        // Non-admin requests name an assigned course, which Firestore verifies.
+        // Do not use a cached snapshot after access has been revoked.
         try {
-          const snap = await fb.fsMod.getDocs(fb.fsMod.collection(fb.db, "student_credentials"));
-          const items = [];
-          snap.forEach((d) => {
-            const data = d.data();
-            const courses = Array.isArray(data.allowedCourses) ? data.allowedCourses : [];
-            if (session.role === "admin" || courses.some((c) => assigned.includes(c))) {
-              items.push({ id: d.id, ...data });
-            }
-          });
-          items.sort((a, b) => String(a.studentName || "").localeCompare(String(b.studentName || "")));
-          cloudCredsCache = items;
+          const sdk = fb.fsMod;
+          const source = sdk.collection(fb.db, "student_credentials");
+          const snapshots = isAdmin
+            ? [await sdk.getDocsFromServer(source)]
+            : await Promise.all(assigned.map((id) =>
+                sdk.getDocsFromServer(sdk.query(source, sdk.where("allowedCourses", "array-contains", id)))));
+          if (loadVersion !== credentialLoadVersion || fb.auth.currentUser?.uid !== session.uid) return;
+          const items = new Map();
+          for (const snap of snapshots) {
+            snap.forEach((d) => { items.set(d.id, { ...d.data(), id: d.id }); });
+          }
+          cloudCredsCache = [...items.values()].sort((a, b) =>
+            String(a.studentName || "").localeCompare(String(b.studentName || "")));
+          credentialLoadMessage = "";
           renderCredentialsTable();
-        } catch (err) {
-          credTbody.innerHTML = `<tr><td colspan="6" style="color:var(--err);padding:16px;">Error loading credentials: ${escapeHtml(err.message || err)}</td></tr>`;
+        } catch {
+          if (loadVersion !== credentialLoadVersion) return;
+          credentialLoadMessage = "Could not load the student list. Refresh or check the staff course assignments.";
+          renderCredentialsTable();
         }
 
+        if (loadVersion !== credentialLoadVersion || fb.auth.currentUser?.uid !== session.uid) return;
         await loadGrades(fb, assigned, isAdmin);
 
         // 3. Admin-Only Staff Accounts Table
@@ -1159,6 +1191,11 @@
 
       function renderCredentialsTable() {
         const credTbody = document.getElementById("creds-tbody");
+        if (credentialLoadMessage) {
+          document.getElementById("cred-count-label").textContent = "";
+          credTbody.innerHTML = `<tr><td colspan="6" style="padding:16px;">${escapeHtml(credentialLoadMessage)}</td></tr>`;
+          return;
+        }
         const q = (document.getElementById("cred-search")?.value || "").trim().toLowerCase();
         const cFilter = document.getElementById("cred-filter-course")?.value || "all";
         const dFilter = document.getElementById("cred-filter-device")?.value || "all";
@@ -1182,35 +1219,48 @@
 
         const displayItems = filtered.slice(0, 250);
         credTbody.innerHTML = displayItems.length
-          ? displayItems.map((c) => `
+          ? displayItems.map((c) => {
+            const courses = Array.isArray(c.allowedCourses) ? c.allowedCourses : [];
+            const scoped = currentCredentialRole === "admin" ||
+              (courses.length > 0 && courses.every((id) => currentCredentialCourses.includes(id)));
+            const canRevoke = scoped && ["admin", "lecturer"].includes(currentCredentialRole);
+            return `
             <tr>
               <td><strong>${escapeHtml(c.studentName)}</strong></td>
               <td class="mono">${escapeHtml(c.matricNumber)}</td>
-              <td>${(c.allowedCourses || []).map((cid) => `<span class="pill" style="background:var(--muted);margin-right:3px;">${escapeHtml(cid)}</span>`).join("")}</td>
+              <td>${courses.filter((cid) => currentCredentialRole === "admin" || currentCredentialCourses.includes(cid)).map((cid) => `<span class="pill" style="background:var(--muted);margin-right:3px;">${escapeHtml(cid)}</span>`).join("")}</td>
               <td><span class="pill ${c.active ? "pill-ok" : "pill-err"}">${c.active ? "Active" : "Revoked"}</span></td>
               <td>${c.boundDeviceId ? `<span class="pill pill-warn">Locked</span> <span class="mono">${escapeHtml(c.boundDeviceInfo || c.boundDeviceId.slice(0, 10))}</span>` : `<span class="pill pill-ok">Unclaimed</span>`}</td>
               <td style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button type="button" class="btn" style="padding:4px 9px;font-size:11.5px;" data-reset-id="${escapeHtml(c.id)}" ${c.boundDeviceId ? "" : "disabled"}>Reset Device</button>
-                ${currentCanRevoke ? `<button type="button" class="btn btn-danger" style="padding:4px 9px;font-size:11.5px;" data-toggle-id="${escapeHtml(c.id)}" data-next-active="${c.active ? "false" : "true"}">${c.active ? "Revoke" : "Reactivate"}</button>` : ""}
+                <button type="button" class="btn" style="padding:4px 9px;font-size:11.5px;" data-reset-id="${escapeHtml(c.id)}" ${scoped && c.boundDeviceId ? "" : "disabled"}>Reset Device</button>
+                ${canRevoke ? `<button type="button" class="btn btn-danger" style="padding:4px 9px;font-size:11.5px;" data-toggle-id="${escapeHtml(c.id)}" data-next-active="${c.active ? "false" : "true"}">${c.active ? "Revoke" : "Reactivate"}</button>` : ""}
               </td>
-            </tr>`).join("") + (filtered.length > 250 ? `<tr><td colspan="6" style="text-align:center;color:var(--sub);padding:12px;">Showing first 250 of ${filtered.length} matches. Use the search box above to narrow down a specific student.</td></tr>` : "")
+            </tr>`; }).join("") + (filtered.length > 250 ? `<tr><td colspan="6" style="text-align:center;color:var(--sub);padding:12px;">Showing first 250 of ${filtered.length} matches. Use the search box above to narrow down a specific student.</td></tr>` : "")
           : '<tr><td colspan="6" style="text-align:center;color:var(--sub);padding:16px;">No matching student credentials found.</td></tr>';
 
         credTbody.querySelectorAll("[data-reset-id]").forEach((btn) => {
           btn.addEventListener("click", async () => {
             if (!currentFbRef?.enabled) return;
-            await currentFbRef.fsMod.updateDoc(currentFbRef.fsMod.doc(currentFbRef.db, "student_credentials", btn.dataset.resetId), {
-              boundDeviceId: null, boundDeviceInfo: null, boundAt: null,
-            });
+            try {
+              await currentFbRef.fsMod.updateDoc(currentFbRef.fsMod.doc(currentFbRef.db, "student_credentials", btn.dataset.resetId), {
+                boundDeviceId: null, boundDeviceInfo: null, boundAt: null,
+              });
+            } catch {
+              window.alert("Could not change this credential. Check your course assignment or ask an administrator.");
+            }
             loadCloudData();
           });
         });
         credTbody.querySelectorAll("[data-toggle-id]").forEach((btn) => {
           btn.addEventListener("click", async () => {
             if (!currentFbRef?.enabled) return;
-            await currentFbRef.fsMod.updateDoc(currentFbRef.fsMod.doc(currentFbRef.db, "student_credentials", btn.dataset.toggleId), {
-              active: btn.dataset.nextActive === "true",
-            });
+            try {
+              await currentFbRef.fsMod.updateDoc(currentFbRef.fsMod.doc(currentFbRef.db, "student_credentials", btn.dataset.toggleId), {
+                active: btn.dataset.nextActive === "true",
+              });
+            } catch {
+              window.alert("Could not change this credential. Check your course assignment or ask an administrator.");
+            }
             loadCloudData();
           });
         });
