@@ -112,17 +112,31 @@ service cloud.firestore {
     }
 
     // For a shared credential, a global change must not affect a course
-    // outside the staff member's current remit.
+    // outside the staff member's current remit. Lecturers and TAs may also
+    // perform allowedCourses-only updates that add or remove only courses
+    // within their own assignedCourses.
     function canUpdateStudentCredential() {
       let staff = staffDoc().data;
       return staff.active == true &&
              (staff.role == 'admin' ||
-              (staff.assignedCourses.hasAll(resource.data.allowedCourses) &&
+              (staff.assignedCourses is list &&
+               staff.assignedCourses.hasAll(resource.data.allowedCourses) &&
                ((staff.role == 'lecturer' &&
                  staff.assignedCourses.hasAll(request.resource.data.allowedCourses)) ||
                 (staff.role == 'assistant' &&
                  request.resource.data.diff(resource.data).affectedKeys()
-                   .hasOnly(['boundDeviceId', 'boundDeviceInfo', 'boundAt'])))));
+                   .hasOnly(['boundDeviceId', 'boundDeviceInfo', 'boundAt'])))) ||
+              (staff.role in ['lecturer', 'assistant'] &&
+               staff.assignedCourses is list &&
+               resource.data.allowedCourses is list &&
+               request.resource.data.allowedCourses is list &&
+               request.resource.data.diff(resource.data).affectedKeys().hasOnly(['allowedCourses']) &&
+               staff.assignedCourses.hasAll(
+                 request.resource.data.allowedCourses.removeAll(resource.data.allowedCourses)
+               ) &&
+               staff.assignedCourses.hasAll(
+                 resource.data.allowedCourses.removeAll(request.resource.data.allowedCourses)
+               )));
     }
 
     // 4-Tier RBAC Role Helpers
@@ -166,12 +180,20 @@ service cloud.firestore {
              courseId in ['csc817', 'csc723', 'discrete-math', 'ml', 'nlp', 'cpp', 'env-ai', 'python-prog', 'stat-comp'];
     }
 
-    // Check if authenticated staff member can manage a specific course
+    // Evaluate course management permission using an already-fetched staff document
+    function canManageCourseWithStaff(staff, courseId) {
+      return staff.active == true &&
+             (staff.role == 'admin' ||
+              (staff.role in ['lecturer', 'assistant'] &&
+               staff.assignedCourses is list &&
+               courseId in staff.assignedCourses));
+    }
+
+    // Check if authenticated staff member can manage a specific course (single staff lookup)
     function canManageCourse(courseId) {
-      return isAdmin() ||
-             ((isLecturer() || isAssistant()) &&
-              staffDoc().data.assignedCourses is list &&
-              courseId in staffDoc().data.assignedCourses);
+      return isAuthenticated() &&
+             exists(/databases/$(database)/documents/staff_accounts/$(request.auth.uid)) &&
+             canManageCourseWithStaff(staffDoc().data, courseId);
     }
 
     // Validate 64-character lowercase hex SHA-256 digest

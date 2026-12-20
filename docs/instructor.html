@@ -236,7 +236,7 @@
         </div>
         <div class="checks-row" id="cred-course-checks">
           <span style="color:var(--sub);">Allowed Courses:</span>
-          <label><input type="checkbox" name="cred-course" value="csc817" checked /> CSC 817</label>
+          <label><input type="checkbox" name="cred-course" value="csc817" /> CSC 817</label>
           <label><input type="checkbox" name="cred-course" value="csc723" /> CSC 723</label>
           <label><input type="checkbox" name="cred-course" value="discrete-math" /> Discrete Math</label>
           <label><input type="checkbox" name="cred-course" value="ml" /> ML Algorithms</label>
@@ -325,6 +325,20 @@
       </div>
     </section>
 
+    <!-- Edit Student Courses Modal (Admin, Lecturer, TA) -->
+    <div id="edit-courses-modal" hidden style="position:fixed;inset:0;z-index:99995;background:rgba(15,23,42,0.65);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;">
+      <div class="card" style="width:100%;max-width:520px;margin:0;box-shadow:0 20px 50px rgba(0,0,0,0.3);">
+        <h2 style="margin-bottom:4px;">Assign / Update Student Courses</h2>
+        <p class="sub" id="edit-courses-student-label" style="margin-bottom:12px;"></p>
+        <div id="edit-courses-checkboxes" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-bottom:14px;font-size:13px;"></div>
+        <div id="edit-courses-msg" class="sub" style="min-height:18px;margin-bottom:10px;"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn" id="edit-courses-cancel-btn">Cancel</button>
+          <button type="button" class="btn btn-primary" id="edit-courses-save-btn">Save Course Assignments</button>
+        </div>
+      </div>
+    </div>
+
     <!-- All Students' Assessment Scores & Bulk SHA-256 Receipt Verifier (Admin, Lecturer, TA) -->
     <div class="grid-kpi">
       <div class="kpi"><div class="kpi-label">Total Receipts / Scores</div><div class="kpi-val" id="kpi-total">0</div></div>
@@ -374,6 +388,7 @@
       </div>
 
       <div class="toolbar">
+        <label>Search <input type="text" id="grade-search" placeholder="Student name or Matric ID…" style="min-width:180px;" /></label>
         <label>Course <select id="grade-course"><option value="">All assigned courses</option></select></label>
         <label>Assessment
           <select id="grade-kind">
@@ -501,11 +516,21 @@
         document.getElementById("hash-gen-section").hidden = role === "assistant";
 
         // Scope student creation course checkboxes to assignedCourses
+        let anyEnabledChecked = false;
+        let firstAllowedCb = null;
         document.querySelectorAll('input[name="cred-course"]').forEach((cb) => {
           const allowed = assigned.includes(cb.value);
           cb.disabled = !allowed;
-          if (!allowed) cb.checked = false;
+          if (!allowed) {
+            cb.checked = false;
+          } else {
+            if (!firstAllowedCb) firstAllowedCb = cb;
+            if (cb.checked) anyEnabledChecked = true;
+          }
         });
+        if (!anyEnabledChecked && firstAllowedCb) {
+          firstAllowedCb.checked = true;
+        }
 
         // Populate Course Timeline Selector scoped to assignedCourses
         const tlSel = document.getElementById("timeline-course-select");
@@ -681,10 +706,18 @@
       }
 
       function selectedGrades() {
+        const q = (element("grade-search")?.value || "").trim().toLowerCase();
         const course = element("grade-course").value;
         const kind = element("grade-kind").value;
-        return cloudScoresCache.filter((score) =>
-          (!course || course === score.courseId) && (!kind || kind === (score.assessmentKind || "lab")));
+        return cloudScoresCache.filter((score) => {
+          if (course && course !== score.courseId) return false;
+          if (kind && kind !== (score.assessmentKind || "lab")) return false;
+          if (q) {
+            const hay = `${score.studentName || ""} ${score.matricNumber || ""} ${score.unitId || ""}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
       }
 
       const gradeDate = (score) => score.updatedAt?.toDate?.()?.toISOString().slice(0, 10) || "";
@@ -696,7 +729,7 @@
         const table = element("grade-rows");
         table.replaceChildren();
         for (const grade of items.slice(offset, offset + pageSize)) {
-          appendRow(table, [formatCourse(grade.courseId), gradeLabels[grade.assessmentKind || "lab"],
+          appendRow(table, [formatCourse(grade.courseId), gradeLabels[grade.assessmentKind || "lab"] || grade.assessmentKind || "Graded lab",
             grade.unitId, grade.studentName, grade.matricNumber, grade.scorePct + "%", gradeDate(grade)]);
         }
         element("grade-status").textContent = gradeError || (items.length
@@ -707,6 +740,23 @@
         const button = element("download-cloud-scores-btn");
         button.disabled = items.length === 0;
         button.textContent = "Download Grades (.csv) (" + items.length + ")";
+
+        // Keep top KPI cards in sync with cloud grades when no manual JSON receipts are loaded
+        if (records.length === 0) {
+          const indep = cloudScoresCache.filter((s) => (s.attemptMode || "independent") === "independent");
+          const avg = cloudScoresCache.length
+            ? (cloudScoresCache.reduce((sum, s) => sum + Number(s.scorePct || 0), 0) / cloudScoresCache.length).toFixed(1) + "%"
+            : "—";
+          element("kpi-total").textContent = String(cloudScoresCache.length);
+          element("kpi-verified").textContent = String(cloudScoresCache.length);
+          element("kpi-tampered").textContent = "0";
+          element("kpi-indep").textContent = String(indep.length);
+          element("kpi-avg").textContent = avg;
+        }
+      }
+
+      if (element("grade-search")) {
+        element("grade-search").addEventListener("input", () => { gradePage = 0; renderGrades(); });
       }
 
       async function loadGrades(fb, assigned, isAdmin) {
@@ -719,15 +769,16 @@
         try {
           const sdk = fb.fsMod;
           const collection = sdk.collection(fb.db, "student_scores");
-          const snapshots = isAdmin ? [await sdk.getDocs(collection)] :
-            await Promise.all(assigned.map((id) => sdk.getDocs(sdk.query(collection, sdk.where("courseId", "==", id)))));
+          const fetchDocs = typeof sdk.getDocsFromServer === "function" ? sdk.getDocsFromServer : sdk.getDocs;
+          const snapshots = isAdmin ? [await fetchDocs(collection)] :
+            await Promise.all(assigned.map((id) => fetchDocs(sdk.query(collection, sdk.where("courseId", "==", id)))));
           if (request !== gradeLoad) return;
           cloudScoresCache = snapshots.flatMap((snapshot) => snapshot.docs.map((doc) => doc.data()));
           cloudScoresCache.sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
           gradeError = "";
-        } catch {
+        } catch (err) {
           if (request !== gradeLoad) return;
-          gradeError = "Grades could not be loaded. Check your staff access and connection.";
+          gradeError = "Grades could not be loaded (" + (err?.code || err?.message || "check staff access and published Firestore rules") + ").";
         }
         renderGrades();
       }
@@ -1151,9 +1202,9 @@
         e.preventDefault();
         const studentName = document.getElementById("cred-name").value.trim();
         const matricNumber = document.getElementById("cred-matric").value.trim();
-        const allowedCourses = Array.from(document.querySelectorAll('input[name="cred-course"]:checked')).map((el) => el.value);
+        const allowedCourses = Array.from(document.querySelectorAll('input[name="cred-course"]:checked:not(:disabled)')).map((el) => el.value);
         if (!studentName || !matricNumber || allowedCourses.length === 0) {
-          alert("Enter Student Name, Matric ID, and at least one allowed course.");
+          alert("Enter Student Name, Matric ID, and tick at least one of your assigned courses.");
           return;
         }
         const accessKey = generateAccessKey();
@@ -1161,13 +1212,19 @@
         const fb = await window.CSPortalAuth.loadFirebaseRuntime();
         if (fb.enabled) {
           const session = window.CSPortalAuth.getSession();
-          await fb.fsMod.setDoc(fb.fsMod.doc(fb.db, "student_credentials", credHash), {
-            studentName, matricNumber, allowedCourses, active: true,
-            boundDeviceId: null, boundDeviceInfo: null, boundAt: null,
-            createdAt: fb.fsMod.serverTimestamp(),
-            createdBy: session?.uid || session?.role || "staff",
-          });
-          loadCloudData();
+          const creatorUid = fb.auth?.currentUser?.uid || session?.uid || session?.role || "staff";
+          try {
+            await fb.fsMod.setDoc(fb.fsMod.doc(fb.db, "student_credentials", credHash), {
+              studentName, matricNumber, allowedCourses, active: true,
+              boundDeviceId: null, boundDeviceInfo: null, boundAt: null,
+              createdAt: fb.fsMod.serverTimestamp(),
+              createdBy: creatorUid,
+            });
+            await loadCloudData();
+          } catch (err) {
+            alert(`Could not save student credential: ${err?.message || err}`);
+            return;
+          }
         }
         const shareMsg =
           `Course Portal Login Credentials for ${studentName}\n` +
@@ -1179,6 +1236,10 @@
         document.getElementById("share-cred-text").textContent = shareMsg;
         document.getElementById("share-cred-box").hidden = false;
         document.getElementById("create-cred-form").reset();
+        const freshSession = window.CSPortalAuth.getSession();
+        if (freshSession) {
+          applyRoleUI({ ...freshSession, role: currentCredentialRole || freshSession.role, unlockedCourses: currentCredentialCourses.length ? currentCredentialCourses : freshSession.unlockedCourses });
+        }
       });
 
       document.getElementById("copy-share-btn").addEventListener("click", async () => {
@@ -1187,6 +1248,56 @@
           document.getElementById("copy-share-btn").textContent = "Copied!";
           setTimeout(() => { document.getElementById("copy-share-btn").textContent = "Copy Message"; }, 1800);
         } catch {}
+      });
+
+      let editingCredObj = null;
+
+      function openEditCoursesModal(cred) {
+        const assigned = currentCredentialRole === "admin" ? window.CSPortalAuth.ALL_COURSE_IDS : currentCredentialCourses;
+        const labels = window.CSPortalAuth.COURSE_LABELS || {};
+        editingCredObj = cred;
+        document.getElementById("edit-courses-student-label").textContent =
+          `${cred.studentName} (${cred.matricNumber}) — Tick or untick courses within your assigned scope.`;
+        const box = document.getElementById("edit-courses-checkboxes");
+        const currentCourses = Array.isArray(cred.allowedCourses) ? cred.allowedCourses : [];
+        box.innerHTML = window.CSPortalAuth.ALL_COURSE_IDS.map((cid) => {
+          const checked = currentCourses.includes(cid);
+          const editable = currentCredentialRole === "admin" || assigned.includes(cid);
+          return `<label style="display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;opacity:${editable ? "1" : "0.55"};cursor:${editable ? "pointer" : "not-allowed"};">
+            <input type="checkbox" name="edit-student-course" value="${escapeHtml(cid)}" ${checked ? "checked" : ""} ${editable ? "" : "disabled"} />
+            <span>${escapeHtml(labels[cid] || cid)}</span>
+          </label>`;
+        }).join("");
+        document.getElementById("edit-courses-msg").textContent = "";
+        document.getElementById("edit-courses-modal").hidden = false;
+      }
+
+      document.getElementById("edit-courses-cancel-btn").addEventListener("click", () => {
+        document.getElementById("edit-courses-modal").hidden = true;
+        editingCredObj = null;
+      });
+
+      document.getElementById("edit-courses-save-btn").addEventListener("click", async () => {
+        if (!editingCredObj || !currentFbRef?.enabled) return;
+        const msgEl = document.getElementById("edit-courses-msg");
+        const nextCourses = Array.from(document.querySelectorAll('input[name="edit-student-course"]:checked')).map((el) => el.value);
+        if (nextCourses.length === 0) {
+          msgEl.style.color = "var(--err)";
+          msgEl.textContent = "A student must remain enrolled in at least one course.";
+          return;
+        }
+        try {
+          await currentFbRef.fsMod.updateDoc(
+            currentFbRef.fsMod.doc(currentFbRef.db, "student_credentials", editingCredObj.id),
+            { allowedCourses: nextCourses }
+          );
+          document.getElementById("edit-courses-modal").hidden = true;
+          editingCredObj = null;
+          await loadCloudData();
+        } catch (err) {
+          msgEl.style.color = "var(--err)";
+          msgEl.textContent = `Could not update courses: ${err?.message || err}`;
+        }
       });
 
       function renderCredentialsTable() {
@@ -1232,11 +1343,19 @@
               <td><span class="pill ${c.active ? "pill-ok" : "pill-err"}">${c.active ? "Active" : "Revoked"}</span></td>
               <td>${c.boundDeviceId ? `<span class="pill pill-warn">Locked</span> <span class="mono">${escapeHtml(c.boundDeviceInfo || c.boundDeviceId.slice(0, 10))}</span>` : `<span class="pill pill-ok">Unclaimed</span>`}</td>
               <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" style="padding:4px 9px;font-size:11.5px;" data-edit-courses-id="${escapeHtml(c.id)}">Edit Courses</button>
                 <button type="button" class="btn" style="padding:4px 9px;font-size:11.5px;" data-reset-id="${escapeHtml(c.id)}" ${scoped && c.boundDeviceId ? "" : "disabled"}>Reset Device</button>
                 ${canRevoke ? `<button type="button" class="btn btn-danger" style="padding:4px 9px;font-size:11.5px;" data-toggle-id="${escapeHtml(c.id)}" data-next-active="${c.active ? "false" : "true"}">${c.active ? "Revoke" : "Reactivate"}</button>` : ""}
               </td>
             </tr>`; }).join("") + (filtered.length > 250 ? `<tr><td colspan="6" style="text-align:center;color:var(--sub);padding:12px;">Showing first 250 of ${filtered.length} matches. Use the search box above to narrow down a specific student.</td></tr>` : "")
           : '<tr><td colspan="6" style="text-align:center;color:var(--sub);padding:16px;">No matching student credentials found.</td></tr>';
+
+        credTbody.querySelectorAll("[data-edit-courses-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const cred = cloudCredsCache.find((x) => x.id === btn.dataset.editCoursesId);
+            if (cred) openEditCoursesModal(cred);
+          });
+        });
 
         credTbody.querySelectorAll("[data-reset-id]").forEach((btn) => {
           btn.addEventListener("click", async () => {
@@ -1343,7 +1462,7 @@
           return;
         }
         const assigned = session.role === "admin" ? window.CSPortalAuth.ALL_COURSE_IDS : (session.unlockedCourses || []);
-        const defaultCourses = Array.from(document.querySelectorAll('input[name="cred-course"]:checked'))
+        const defaultCourses = Array.from(document.querySelectorAll('input[name="cred-course"]:checked:not(:disabled)'))
           .map((el) => el.value)
           .filter((cid) => assigned.includes(cid));
 
