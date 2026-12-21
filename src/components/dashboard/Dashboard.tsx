@@ -54,7 +54,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSelectView }) => {
       return `| Week ${String(w.week).padStart(2, '0')} | ${w.shortTitle} | ${labAssScore} | ${demoChecks} | ${quiz} |`;
     }).join('\n');
 
-    const md = `# CSC 817 / CSC 815 — Course Assessment Transcript
+    const md = `# CSC 817 — Course Assessment Transcript
 
 - **Course:** ${COURSE_INFO.code} / ${COURSE_INFO.bridgeCode} — ${COURSE_INFO.title}
 - **Student Name:** ${state.studentName.trim() || 'Student'}

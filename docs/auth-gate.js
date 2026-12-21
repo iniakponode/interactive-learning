@@ -12,7 +12,7 @@
   "use strict";
 
   const COURSE_LABELS = {
-    csc817: "CSC 817 / CSC 815 — Internet Technologies",
+    csc817: "CSC 817 — Internet Technologies",
     csc723: "CSC 723 — Data Structures & Algorithms Using Python",
     "discrete-math": "Discrete Mathematics for Computer Science",
     ml: "Introduction to Machine Learning Algorithms",

@@ -21,7 +21,7 @@ export const CapstoneStudio: React.FC = () => {
 
   const exportMarkdownReport = () => {
     const lines = [
-      `# CSC 817 / CSC 815 — MSc Capstone Technical Report Summary`,
+      `# CSC 817 — MSc Capstone Technical Report Summary`,
       ``,
       `- **Student:** ${state.studentName}`,
       `- **Project Title:** ${capstone.projectTitle || 'Untitled Project'}`,

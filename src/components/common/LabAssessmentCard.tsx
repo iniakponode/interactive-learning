@@ -253,7 +253,7 @@ const LabForm: React.FC<LabAssessmentCardProps & { assessment: WeeklyLabAssessme
       const timestamp = new Date().toISOString();
 
       const canonicalReceipt = JSON.stringify({
-        course: 'CSC 817 / CSC 815: Internet Technologies',
+        course: 'CSC 817: Internet Technologies',
         week,
         title: assessment.title,
         studentName: state.studentName.trim() || 'Student',
@@ -311,9 +311,9 @@ const LabForm: React.FC<LabAssessmentCardProps & { assessment: WeeklyLabAssessme
       )
       .join('\n');
 
-    const md = `# CSC 817 / CSC 815 Practical Lab Assessment Receipt
+    const md = `# CSC 817 Practical Lab Assessment Receipt
 
-- **Course:** CSC 817 / CSC 815 — Internet Technologies
+- **Course:** CSC 817 — Internet Technologies
 - **Assessment:** Week ${String(week).padStart(2, '0')} — ${assessment.title}
 - **Student Name:** ${state.studentName.trim() || 'Student'}
 - **Student / Matric ID:** ${(state.matricNumber || '').trim() || 'N/A'}
@@ -345,7 +345,7 @@ ${code.trimEnd()}
   const handleExportReceiptJson = () => {
     if (!graderResult || !receiptHash || !gradedAtIso) return;
     const bundle = {
-      course: 'CSC 817 / CSC 815: Internet Technologies',
+      course: 'CSC 817: Internet Technologies',
       week,
       title: assessment.title,
       studentName: state.studentName.trim() || 'Student',

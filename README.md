@@ -1,4 +1,4 @@
-# CSC 817 / CSC 815 — MSc Internet Technologies Interactive Lab
+# CSC 817 — MSc Internet Technologies Interactive Lab
 
 A comprehensive, 100% browser-based, offline-capable interactive learning platform covering all **14 weeks** of the MSc Computer Science *Internet Technologies* syllabus.
 

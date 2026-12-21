@@ -2,7 +2,7 @@ import { WeekMeta } from '../types/course';
 
 export const COURSE_INFO = {
   code: 'CSC 817',
-  bridgeCode: 'CSC 815',
+  bridgeCode: 'CSC 817',
   title: 'Internet Technologies',
   level: 'MSc Computer Science',
   credits: 3,
@@ -283,7 +283,7 @@ export const SYLLABUS_WEEKS: WeekMeta[] = [
     sandboxEngine: 'Capstone Studio',
     estimatedMinutes: 60,
     references: [
-      { label: 'Full CSC 817 / CSC 815 Syllabus Rubric' },
+      { label: 'Full CSC 817 Syllabus Rubric' },
       { label: 'IETF RFCs 9110, 9114, 9000, 8446', url: 'https://www.rfc-editor.org/' },
     ],
     implemented: true,
