@@ -80,6 +80,12 @@
     .field { display: flex; flex-direction: column; gap: 4px; }
     .field label { font-size: 12px; font-weight: 700; }
     .checks-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: 12.5px; font-weight: 600; }
+    [hidden] { display: none !important; }
+    #edit-courses-modal {
+      position: fixed; inset: 0; z-index: 99995;
+      background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
   </style>
   <meta name="theme-color" content="#4f46e5" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -326,7 +332,7 @@
     </section>
 
     <!-- Edit Student Courses Modal (Admin, Lecturer, TA) -->
-    <div id="edit-courses-modal" hidden style="position:fixed;inset:0;z-index:99995;background:rgba(15,23,42,0.65);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;">
+    <div id="edit-courses-modal" hidden>
       <div class="card" style="width:100%;max-width:520px;margin:0;box-shadow:0 20px 50px rgba(0,0,0,0.3);">
         <h2 style="margin-bottom:4px;">Assign / Update Student Courses</h2>
         <p class="sub" id="edit-courses-student-label" style="margin-bottom:12px;"></p>
@@ -1269,16 +1275,29 @@
           </label>`;
         }).join("");
         document.getElementById("edit-courses-msg").textContent = "";
-        document.getElementById("edit-courses-modal").hidden = false;
+        const modal = document.getElementById("edit-courses-modal");
+        modal.hidden = false;
       }
 
-      document.getElementById("edit-courses-cancel-btn").addEventListener("click", () => {
-        document.getElementById("edit-courses-modal").hidden = true;
+      function closeEditCoursesModal() {
+        const modal = document.getElementById("edit-courses-modal");
+        if (modal) modal.hidden = true;
         editingCredObj = null;
+      }
+
+      document.getElementById("edit-courses-cancel-btn").addEventListener("click", closeEditCoursesModal);
+      document.getElementById("edit-courses-modal").addEventListener("click", (e) => {
+        if (e.target.id === "edit-courses-modal") closeEditCoursesModal();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !document.getElementById("edit-courses-modal").hidden) closeEditCoursesModal();
       });
 
       document.getElementById("edit-courses-save-btn").addEventListener("click", async () => {
-        if (!editingCredObj || !currentFbRef?.enabled) return;
+        if (!editingCredObj || !currentFbRef?.enabled) {
+          closeEditCoursesModal();
+          return;
+        }
         const msgEl = document.getElementById("edit-courses-msg");
         const nextCourses = Array.from(document.querySelectorAll('input[name="edit-student-course"]:checked')).map((el) => el.value);
         if (nextCourses.length === 0) {
@@ -1291,8 +1310,7 @@
             currentFbRef.fsMod.doc(currentFbRef.db, "student_credentials", editingCredObj.id),
             { allowedCourses: nextCourses }
           );
-          document.getElementById("edit-courses-modal").hidden = true;
-          editingCredObj = null;
+          closeEditCoursesModal();
           await loadCloudData();
         } catch (err) {
           msgEl.style.color = "var(--err)";

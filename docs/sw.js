@@ -7,7 +7,7 @@
  * - Caches Pyodide WASM & Google Fonts (Cache-First) for offline Python practice
  * - Bypasses Firebase Auth / Firestore APIs so online authentication & 1-device lock stay live
  */
-const SHELL_CACHE = "cs-portal-shell-v11";
+const SHELL_CACHE = "cs-portal-shell-v12";
 const RUNTIME_CACHE = "cs-portal-runtime-v1";
 
 const CORE_SHELL_URLS = [
