@@ -1217,8 +1217,12 @@
         const credHash = await window.CSPortalAuth.computeSha256(`${matricNumber.toLowerCase()}:${accessKey}`);
         const fb = await window.CSPortalAuth.loadFirebaseRuntime();
         if (fb.enabled) {
-          const session = window.CSPortalAuth.getSession();
-          const creatorUid = fb.auth?.currentUser?.uid || session?.uid || session?.role || "staff";
+          await fb.auth.authStateReady();
+          const creatorUid = fb.auth?.currentUser?.uid;
+          if (!creatorUid) {
+            alert("Your Firebase staff sign-in is not active. Please click Sign Out and sign in again with your staff email and password.");
+            return;
+          }
           try {
             await fb.fsMod.setDoc(fb.fsMod.doc(fb.db, "student_credentials", credHash), {
               studentName, matricNumber, allowedCourses, active: true,
@@ -1228,7 +1232,7 @@
             });
             await loadCloudData();
           } catch (err) {
-            alert(`Could not save student credential: ${err?.message || err}`);
+            alert(`Could not save student credential (${err?.code || "permission-denied"}): ${err?.message || err}\n\nAssigned courses sent: ${allowedCourses.join(", ")}. If this persists, ensure the latest firestore.rules is published in Firebase Console.`);
             return;
           }
         }

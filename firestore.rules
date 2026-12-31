@@ -196,6 +196,67 @@ service cloud.firestore {
              canManageCourseWithStaff(staffDoc().data, courseId);
     }
 
+    // Single-lookup helpers for student_credentials (1 exists + 1 get = 2 calls total)
+    function canListStudentCredentialsWithStaff(staff) {
+      return staff.active == true &&
+             (staff.role == 'admin' ||
+              (staff.role in ['lecturer', 'assistant'] &&
+               staff.assignedCourses is list &&
+               resource.data.allowedCourses.hasAny(staff.assignedCourses)));
+    }
+
+    function canListStudentCredentials() {
+      return isAuthenticated() &&
+             exists(/databases/$(database)/documents/staff_accounts/$(request.auth.uid)) &&
+             canListStudentCredentialsWithStaff(staffDoc().data);
+    }
+
+    function canGetStudentCredentialWithStaff(staff) {
+      return staff.active == true &&
+             (staff.role == 'admin' ||
+              (staff.role in ['lecturer', 'assistant'] &&
+               resource != null &&
+               resource.data.allowedCourses is list &&
+               staff.assignedCourses is list &&
+               staff.assignedCourses.hasAny(resource.data.allowedCourses)));
+    }
+
+    function canGetStudentCredential() {
+      return isAuthenticated() &&
+             exists(/databases/$(database)/documents/staff_accounts/$(request.auth.uid)) &&
+             canGetStudentCredentialWithStaff(staffDoc().data);
+    }
+
+    function canCreateStudentCredentialWithStaff(staff, allowedCourses) {
+      return staff.active == true &&
+             (staff.role == 'admin' ||
+              (staff.role in ['lecturer', 'assistant'] &&
+               staff.assignedCourses is list &&
+               allowedCourses is list &&
+               staff.assignedCourses.hasAll(allowedCourses)));
+    }
+
+    function canCreateStudentCredential(allowedCourses) {
+      return isAuthenticated() &&
+             exists(/databases/$(database)/documents/staff_accounts/$(request.auth.uid)) &&
+             canCreateStudentCredentialWithStaff(staffDoc().data, allowedCourses);
+    }
+
+    function canDeleteStudentCredentialWithStaff(staff) {
+      return staff.active == true &&
+             (staff.role == 'admin' ||
+              (staff.role == 'lecturer' &&
+               staff.assignedCourses is list &&
+               resource.data.allowedCourses is list &&
+               staff.assignedCourses.hasAll(resource.data.allowedCourses)));
+    }
+
+    function canDeleteStudentCredential() {
+      return isAuthenticated() &&
+             exists(/databases/$(database)/documents/staff_accounts/$(request.auth.uid)) &&
+             canDeleteStudentCredentialWithStaff(staffDoc().data);
+    }
+
     // Validate 64-character lowercase hex SHA-256 digest
     function isValidCredHash(hash) {
       return hash is string && hash.matches('^[a-f0-9]{64}$');
@@ -381,21 +442,18 @@ service cloud.firestore {
     match /student_credentials/{credHash} {
       // Staff queries must prove an assigned course is present in every result.
       // A browser-side filter is never an authorization control.
-      allow list: if isAdmin() ||
-                     ((isLecturer() || isAssistant()) &&
-                      resource.data.allowedCourses.hasAny(staffDoc().data.assignedCourses));
+      allow list: if canListStudentCredentials();
 
-      allow get: if isAdmin() ||
-                    (isCourseStaff() && resource != null && hasCourseScope(resource.data.allowedCourses)) ||
-                    (isAuthenticated() && request.auth.token.learner == credHash &&
+      allow get: if canGetStudentCredential() ||
+                    (isAuthenticated() && resource != null &&
+                     request.auth.token.learner == credHash &&
                      resource.data.boundDeviceId == request.auth.token.learnerDevice);
 
       // Active course staff can create credentials strictly within their assignedCourses scope
-      allow create: if isCourseStaff() &&
+      allow create: if canCreateStudentCredential(request.resource.data.allowedCourses) &&
                        isValidCredHash(credHash) &&
                        isValidStudentCredential(request.resource.data) &&
-                       request.resource.data.createdBy == request.auth.uid &&
-                       coursesWithinScope(request.resource.data.allowedCourses);
+                       request.resource.data.createdBy == request.auth.uid;
 
       // Check authorization before validating a whole record. Staff changes to
       // shared accounts can affect every course attached to the credential.
@@ -405,9 +463,7 @@ service cloud.firestore {
                        isValidStudentCredential(request.resource.data) &&
                        areImmutableFieldsUnchanged(['createdAt', 'createdBy']);
 
-      allow delete: if isAdmin() ||
-                       (isLecturer() &&
-                        staffDoc().data.assignedCourses.hasAll(resource.data.allowedCourses));
+      allow delete: if canDeleteStudentCredential();
     }
 
     // 4. Cloud-synced student assessment scores (CSV exportable by staff)
