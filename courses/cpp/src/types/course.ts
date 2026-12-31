@@ -2,7 +2,8 @@ export type PhaseGroup =
   | 'Foundations, Syntax & Control Flow'
   | 'Functions, Collections & Strings'
   | 'Memory, Classes & File I/O'
-  | 'Inheritance, Polymorphism & Capstone';
+  | 'Inheritance, Polymorphism & Capstone'
+  | 'Desktop GUI Applications';
 
 export interface QuizQuestion {
   id: string;

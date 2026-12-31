@@ -52,9 +52,9 @@ export function calculateGrades(state: CourseProgressState): GradeSummary {
   let weeklyLabPctSum = 0;
   let completedWeeks = 0;
   let overallStepsDone = 0;
-  const totalSteps = 14 * 4;
+  const totalSteps = 16 * 4;
 
-  for (let w = 1; w <= 14; w++) {
+  for (let w = 1; w <= 16; w++) {
     const wp = state.weeks[w] ?? createDefaultWeekProgress();
     const demoLabRatio =
       wp.labChecksTotal > 0 ? Math.min(1, wp.labChecksPassed.length / wp.labChecksTotal) : 0;
@@ -65,7 +65,7 @@ export function calculateGrades(state: CourseProgressState): GradeSummary {
     const labRatio = Math.max(demoLabRatio, assessmentRatio);
     const quizRatio = Math.min(1, (wp.quizBestScore || 0) / 100);
 
-    if (w <= 13) {
+    if (w !== 14) {
       weeklyLabPctSum += labRatio * 0.6 + quizRatio * 0.4;
     }
 
@@ -89,7 +89,7 @@ export function calculateGrades(state: CourseProgressState): GradeSummary {
     }
   }
 
-  const labsScore = Number(((weeklyLabPctSum / 13) * 12).toFixed(1));
+  const labsScore = Number(((weeklyLabPctSum / 15) * 12).toFixed(1));
   const midSemesterScore =
     state.midSemesterBestScore !== null
       ? Number(((state.midSemesterBestScore / 100) * 6).toFixed(1))

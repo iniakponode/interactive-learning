@@ -166,4 +166,50 @@ export const CPP_ANIMATIONS_8_TO_14: Record<number, [LessonAnimation, LessonAnim
       ["Finish the loop", "if (a[i] > 5) total += a[i]; // i is 2", "6 also passes. Add it to the previous total of 8.", "Index=2|Value=6|total=14"],
     ),
   ],
+  15: [
+    trace(
+      "Trace an event-driven GUI loop",
+      "A desktop GUI waits inside app.exec() and runs your C++ slot only when the user clicks a button.",
+      ["Show window and enter event loop", "window.show();\nreturn app.exec();", "The desktop window appears and waits calmly for user events.", "Event=Idle|State=Waiting in app.exec()"],
+      ["User clicks Calculate button", "calc_btn emits QPushButton::clicked()", "Qt routes the signal through QObject::connect straight to your lambda slot.", "Event=clicked()|Slot=Running calculation"],
+      ["Update result label", "result_label->setText(summary);", "The window redraws with Naira totals and returns to waiting for the next click.", "Event=Done|Window=Showing NGN 40312.50"],
+    ),
+    trace(
+      "Validate text-box input safely before calculating VAT",
+      "Check the boolean ok flag from toDouble(&ok) so letters trigger a polite dialog instead of wrong math.",
+      ["User types valid Naira price and qty", "double p = price_input->text().toDouble(&ok);", "Parsing '12500' succeeds and sets ok = true.", "Text='12500'|ok=true|price=12500.00"],
+      ["Compute 7.5% VAT and total", "double sub = p * 3;\ndouble vat = sub * 0.075;", "Pure C++ functions calculate subtotal and Nigerian VAT.", "Subtotal=NGN 37500.00|VAT=NGN 2812.50|Total=NGN 40312.50"],
+      ["User types invalid letters 'abc'", "if (!ok) QMessageBox::warning(...);", "ok is false, so the slot pops up a warning and returns cleanly.", "Text='abc'|ok=false|Action=Show warning dialog"],
+    ),
+    trace(
+      "Parent-child widget cleanup on window close",
+      "Attaching child widgets to a parent QWidget ensures Qt frees all children automatically.",
+      ["Create parent window and children", "QWidget window;\nauto* btn = new QPushButton(&window);", "window owns btn inside its child list.", "Parent=window|Children=greeting, btn"],
+      ["User closes the window", "window.close();", "app.exec() exits and window leaves main() scope.", "Event=Close|Destructor=~QWidget() running"],
+      ["Automatic child destruction", "// Qt deletes greeting and btn automatically", "All child widgets are freed with zero manual delete calls.", "Memory Leaks=0|Status=Clean exit (0)"],
+    ),
+  ],
+  16: [
+    trace(
+      "Reuse Chapter 14 core under a desktop GUI",
+      "Swapping Layer 1 from console to Qt Widgets keeps your Product class and CSV storage 100% unchanged.",
+      ["Load CSV on startup", "std::vector<Product> stock = load_inventory(DATA_FILE);", "Layer 4 loads saved records directly into RAM.", "Records=3|Layer=4 (CSV Storage)"],
+      ["Render table from single source of truth", "refresh_ui();", "Layer 1 draws every Product into QTableWidget and updates the status bar.", "Rows=3|Valuation=NGN 935500.00"],
+      ["Persist updates to disk", "save_inventory(DATA_FILE, stock);", "Clicking Save writes all current vector items back to inventory_gui.csv.", "File=inventory_gui.csv|Status=Saved cleanly"],
+    ),
+    trace(
+      "Trace clicking Sell 1 Selected safely",
+      "Guard table->currentRow() against -1 and check Product::sell(1) before redrawing.",
+      ["Read selected row index", "int row = table->currentRow();", "If no row is highlighted, Qt returns -1 and we show an info dialog.", "row=-1|Action=Show 'Click a product row first'"],
+      ["Sell 1 unit from highlighted row 0", "bool ok = stock[0].sell(1);", "USB-C Hub drops from 15 to 14 units.", "row=0|SKU=SKU-101|Qty=15 -> 14|ok=true"],
+      ["Refresh table and status bar", "refresh_ui();", "Both the table cell and Naira valuation update immediately.", "UI=Synced|Low-Stock Alerts=1"],
+    ),
+    trace(
+      "Package a Release desktop executable",
+      "CMake and windeployqt turn your C++ source into a standalone desktop folder for end users.",
+      ["Configure with CMakeLists.txt", "cmake -B build", "CMake locates Qt6 Widgets and sets C++17.", "Build System=Configured|Qt6=Found"],
+      ["Compile Release binary", "cmake --build build --config Release", "Generates fast native inventory_gui.exe with WIN32 (no black console).", "Binary=inventory_gui.exe|Console=Hidden"],
+      ["Bundle shared Qt libraries", "windeployqt build/Release/inventory_gui.exe", "Copies required Qt DLLs so any Windows PC runs the app offline.", "Deployment=Standalone folder ready"],
+    ),
+  ],
 };

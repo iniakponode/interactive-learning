@@ -163,4 +163,44 @@ export const LESSON_NOTES_WEEKS_8_TO_14: Record<number, string[][]> = {
       'Use the Capstone Studio (12%) and Comprehensive Final Mock Exam (70%) right here in the course to verify your readiness and export your complete Markdown Transcript.',
     ],
   ],
+  15: [
+    [
+      'Up until Week 14, every C++ program we built ran inside a text terminal, reading keystrokes from `std::cin` and printing tables to `std::cout`. That is ideal for developer utilities and servers, yet everyday users in pharmacies, supermarkets, and offices expect clickable desktop windows with text boxes, buttons, and friendly dialogs.',
+      'Moving to a Graphical User Interface (GUI) changes who controls the timeline. In a console program, your code marches from top to bottom in a fixed order. In a desktop GUI, the user is in charge: they may fill the second box before the first, click Clear, resize the window, or click Close at any moment.',
+      'To handle that freedom, Qt starts a continuous listener called an event loop (`app.exec()`). While idle, the event loop sleeps calmly using almost zero CPU; the millisecond a mouse click or key press arrives, it delivers that event to your C++ handler.',
+      'Remember one golden rule: never call `std::cin` inside a GUI button handler, because blocking the main thread freezes the entire desktop window.',
+    ],
+    [
+      'Every visible building block inside a Qt desktop window (`QLabel`, `QLineEdit`, `QPushButton`, `QTableWidget`) is a widget. When you create child widgets and attach them to a parent `QWidget` window, Qt links them into a parent-child widget tree.',
+      'That widget tree gives you automatic memory safety: the instant the user closes the parent window, Qt walks down the tree and deletes every child widget automatically, guaranteeing zero memory leaks.',
+      'To connect a user action to your C++ code, Qt uses signals and slots. A button emits its `clicked` signal, and `QObject::connect` routes that signal straight to your C++ function or compact lambda expression `[&]() { ... }`.',
+      'Always keep your pure C++ business logic (such as `compute_subtotal` and `compute_vat` at 7.5% Nigerian VAT) separate from Qt widgets, and validate text-box entries with `.toDouble(&ok)` plus `QMessageBox::warning` so invalid letters never crash your app.',
+    ],
+    [
+      'Never place buttons and text boxes at fixed pixel coordinates like `(120, 85)`, because resizing the window or opening the app on a high-resolution laptop will clip labels and overlap buttons.',
+      'Instead, arrange widgets inside layout managers: `QVBoxLayout` stacks items vertically, `QHBoxLayout` places buttons side by side, and `QFormLayout` aligns descriptive labels neatly beside input boxes.',
+      'Because GUI applications link multiple graphics libraries, real-world C++ teams use `CMakeLists.txt` with `find_package(Qt6 REQUIRED COMPONENTS Widgets)` so the exact same project compiles cleanly on Windows, macOS, and Linux.',
+      'Always remember the two final lines of `main()`: `window.show();` to draw the window on screen, and `return app.exec();` to start the event loop.',
+    ],
+  ],
+  16: [
+    [
+      'In Week 14, we separated our Smart Inventory Manager into four clean layers: Presentation (Layer 1), Application Services (Layer 2), Domain Models (Layer 3), and CSV Persistence (Layer 4). Today you see the massive payoff of that discipline.',
+      'Layers 2, 3, and 4 (`Product`, `compute_total_valuation`, `count_low_stock`, `save_inventory`, and `load_inventory`) stay 100% unchanged! We simply swap Layer 1 from `std::cout` to a live Qt 6 desktop window.',
+      'Before typing GUI code, always sketch a quick wireframe dividing the window into clear layout bands: an Entry Bar at the top, a multi-column `QTableWidget` in the centre, an Action Bar below, and a Live Naira Status Bar anchored at the bottom.',
+      'Use `QString::fromStdString()` and `.toStdString()` whenever moving text cleanly between standard C++ `std::string` and Qt widgets.',
+    ],
+    [
+      'A classic desktop bug is letting UI table cells drift out of sync with in-memory data. Solve this permanently by keeping `std::vector<Product> stock` as your single source of truth, and centralising all screen redraws inside one `refresh_ui()` helper.',
+      'Lock direct cell editing on `QTableWidget` using `QAbstractItemView::NoEditTriggers` so clerks cannot accidentally type letters into a price cell; every change flows through your validated `Product` methods.',
+      'Always guard `table->currentRow()` against `-1` (the value Qt returns when no row is highlighted) before indexing `stock[row]`, and show polite `QMessageBox` feedback when stock hits zero.',
+      'Follow the four-step click-to-disk pipeline on every action: Signal emitted, Validate Product model, Refresh UI table and Naira totals, and Save cleanly to `inventory_gui.csv`.',
+    ],
+    [
+      'Compiling a debug build on your own laptop is only half the story; real software must run smoothly on a shop owner or office colleague computer that has no C++ compiler or Qt installed.',
+      'In `CMakeLists.txt`, adding `WIN32` to `add_executable(inventory_gui WIN32 inventory_gui.cpp)` hides the extra black console window on Windows so your app launches cleanly like commercial software.',
+      'Compile in Release mode for maximum native speed, then run `windeployqt` on Windows (or `macdeployqt` on macOS / `linuxdeployqt` on Linux) to bundle every required Qt shared library right beside your executable.',
+      'Congratulations: you now have the full-stack C++ engineering toolkit to design, build, test, and ship both command-line utilities and live real-world desktop applications!',
+    ],
+  ],
 };

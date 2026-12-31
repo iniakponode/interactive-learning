@@ -25,6 +25,7 @@ const GROUPS: PhaseGroup[] = [
   'Functions, Collections & Strings',
   'Memory, Classes & File I/O',
   'Inheritance, Polymorphism & Capstone',
+  'Desktop GUI Applications',
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({

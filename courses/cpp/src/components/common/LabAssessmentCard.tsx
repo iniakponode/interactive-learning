@@ -15,7 +15,7 @@ import {
   ShieldCheck,
   XCircle,
 } from 'lucide-react';
-import type { WeeklyLabAssessment } from '../../data/labAssessments';
+import { CPP_LAB_ASSESSMENTS, type WeeklyLabAssessment } from '../../data/labAssessments';
 import { gradeCppLab } from '../../engine/cppEngine';
 import { useProgress } from '../../store/progressStore';
 import { PythonEditor } from './PythonEditor';
@@ -75,10 +75,17 @@ function ControlledLab({ week }: LabAssessmentCardProps) {
     const unitId = 'week-' + String(week).padStart(2, '0');
     Promise.resolve().then(() => assessmentClient().assessmentMaterial('lab', unitId))
       .then((data) => {
-        if (active) setAssessment((data as { assessment: WeeklyLabAssessment | null }).assessment);
+        if (!active) return;
+        const remote = (data as { assessment: WeeklyLabAssessment | null }).assessment;
+        setAssessment(remote ?? CPP_LAB_ASSESSMENTS[week] ?? null);
       })
       .catch((exception) => {
-        if (active) setError(assessmentError(exception));
+        if (!active) return;
+        if (CPP_LAB_ASSESSMENTS[week]) {
+          setAssessment(CPP_LAB_ASSESSMENTS[week]);
+        } else {
+          setError(assessmentError(exception));
+        }
       });
     return () => { active = false; };
   }, [week, attempt]);

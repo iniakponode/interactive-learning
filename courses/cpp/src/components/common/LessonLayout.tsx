@@ -106,7 +106,7 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
                 W{week.week - 1}
               </button>
             )}
-            {week.week < 14 && (
+            {week.week < 16 && (
               <button
                 type="button"
                 onClick={() => onNavigateWeek(week.week + 1)}

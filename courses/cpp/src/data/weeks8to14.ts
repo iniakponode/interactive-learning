@@ -422,4 +422,241 @@ int main() {
     quizzes: [{"id":"w14-q1","question":"","options":[],"correctIndex":-1,"explanation":""}],
     proofNote: 'Great software engineering unites clean modular architecture, zero-warning C++17 builds, thorough test evidence, and clear documentation.',
   },
+  15: {
+    week: 15,
+    summary: "Move from terminal screens to clickable desktop windows using event-driven programming, Qt 6 Widgets, signals and slots, layout managers, and CMake.",
+    concepts: [
+      {
+        heading: "Console flow vs. event-driven GUI loops",
+        body: "A console program controls execution from top to bottom and exits immediately. A desktop Graphical User Interface (GUI) starts a continuous event loop (app.exec()) that listens for mouse clicks, typing, window resizes, and close requests, calling your C++ handler functions only when events occur.",
+        bullets: [
+          "Every visible element inside a desktop window (QLabel, QLineEdit, QPushButton, QTableWidget) is a widget.",
+          "Never block the GUI event loop with std::cin; read user input from widgets instead.",
+        ],
+      },
+      {
+        heading: "Parent-child widget trees, signals, and slots",
+        body: "When child widgets are attached to a parent QWidget window, Qt automatically deletes every child when the parent closes, preventing memory leaks. A signal (such as QPushButton::clicked) announces a user action, and QObject::connect wires it directly to a C++ slot function or lambda expression.",
+        bullets: [
+          "Keep pure C++ business logic (such as compute_vat) completely separate from Qt widgets so it stays 100% testable.",
+          "Validate text-box numbers using .toDouble(&ok) and show polite QMessageBox::warning dialogs on bad input.",
+        ],
+      },
+      {
+        heading: "Responsive layout managers and CMake builds",
+        body: "Instead of hard-coding fixed pixel coordinates that break on different screens, use QVBoxLayout (vertical), QHBoxLayout (horizontal), and QFormLayout (label-and-field pairs) so windows resize cleanly. Use CMakeLists.txt with find_package(Qt6 REQUIRED COMPONENTS Widgets) to compile cleanly across Windows, macOS, and Linux.",
+        callout: "Always call window.show() before return app.exec(), otherwise your desktop window stays hidden.",
+      },
+    ],
+    labPrompt: "Build and verify the pure C++ Naira VAT pricing engine powering the QuickLedger Desktop Calculator (compute_subtotal, compute_vat at 7.5%, and grand total formatted to 2 decimal places).",
+    starterCode: `#include <iomanip>
+#include <iostream>
+
+constexpr double VAT_RATE = 0.075;
+
+double compute_subtotal(double unit_price, int quantity) {
+    if (unit_price <= 0.0 || quantity <= 0) return 0.0;
+    return unit_price * quantity;
+}
+
+double compute_vat(double subtotal) {
+    return subtotal * VAT_RATE;
+}
+
+int main() {
+    double subtotal = compute_subtotal(12500.00, 3);
+    double vat = compute_vat(subtotal);
+    double grand_total = subtotal + vat;
+
+    std::cout << std::fixed << std::setprecision(2);
+    std::cout << "Subtotal: NGN " << subtotal << std::endl;
+    std::cout << "VAT (7.5%): NGN " << vat << std::endl;
+    std::cout << "Grand Total: NGN " << grand_total << std::endl;
+    return 0;
+}
+`,
+    labChecks: [
+      { id: 'w15-c1', label: 'Defines 7.5% VAT rate and pure compute_vat helper', hint: 'Keep VAT_RATE = 0.075 and compute_vat(subtotal).', verify: (c) => c.includes('0.075') && c.includes('compute_vat') },
+      { id: 'w15-c2', label: 'Prints Subtotal NGN 37500.00 and VAT NGN 2812.50', hint: '12500 * 3 = 37500.00; 7.5% VAT = 2812.50.', verify: (_c, out) => out.includes('37500.00') && out.includes('2812.50') },
+      { id: 'w15-c3', label: 'Prints Grand Total NGN 40312.50 cleanly', hint: '37500.00 + 2812.50 = 40312.50.', verify: (_c, out) => out.includes('40312.50') },
+    ],
+    quizzes: [
+      {
+        id: 'w15-q1',
+        question: 'What is the primary job of app.exec() at the end of main() in a Qt desktop GUI application?',
+        options: [
+          'It compiles the C++ source code into machine code.',
+          'It starts the continuous event loop that listens for clicks, typing, and window events until the user closes the app.',
+          'It reads numbers sequentially from std::cin.',
+          'It deletes all CSV files in the project folder.',
+        ],
+        correctIndex: 1,
+        explanation: 'app.exec() runs the GUI event loop, dispatching mouse clicks, key presses, and redraw events to connected slots until the main window closes.',
+      },
+      {
+        id: 'w15-q2',
+        question: 'How does Qt prevent memory leaks for child widgets created with new QPushButton("Calculate", &window)?',
+        options: [
+          'Qt uses the parent-child widget tree so destroying the parent window automatically deletes all its child widgets.',
+          'Child widgets are never stored in RAM.',
+          'The user must manually press Delete on the keyboard.',
+          'Qt relies on std::cin to free widgets.',
+        ],
+        correctIndex: 0,
+        explanation: 'In Qt parent-child ownership, when the parent QWidget is destroyed, it automatically deletes every child widget attached to it.',
+      },
+      {
+        id: 'w15-q3',
+        question: 'Why should you use QVBoxLayout, QHBoxLayout, and QFormLayout instead of hard-coded pixel positions?',
+        options: [
+          'Layout managers automatically align and resize widgets cleanly across different screen sizes and window resizes.',
+          'Hard-coded pixel coordinates cannot draw buttons.',
+          'Layout managers replace the need for a C++ compiler.',
+          'Layout managers automatically calculate 7.5% VAT.',
+        ],
+        correctIndex: 0,
+        explanation: 'Layout managers recalculate widget geometry dynamically so labels never clip and buttons never overlap when users resize windows.',
+      },
+      {
+        id: 'w15-q4',
+        question: 'Why should you never call std::cin >> price inside a QPushButton::clicked slot?',
+        options: [
+          'std::cin only works with integer numbers.',
+          'Blocking for terminal input freezes the GUI event loop so the desktop window stops responding.',
+          'QPushButton cannot connect to lambda expressions.',
+          'Qt forbids including <iostream>.',
+        ],
+        correctIndex: 1,
+        explanation: 'The GUI event loop runs on the main thread; blocking on std::cin freezes window redraws and mouse events. Always read input from QLineEdit or dialog widgets.',
+      },
+    ],
+    proofNote: 'Clean desktop C++ engineering keeps pure calculation functions separate from widgets and wires user clicks cleanly via signals and slots.',
+  },
+  16: {
+    week: 16,
+    summary: "Wrap your Chapter 14 four-layer Product domain model, analytics services, and CSV persistence inside a live multi-widget Smart Inventory Desktop Application.",
+    concepts: [
+      {
+        heading: "Swapping Layer 1: one C++ core for CLI and GUI",
+        body: "Because Chapter 14 separated Domain Models (Product), Application Services (compute_total_valuation, count_low_stock), and CSV Persistence (save_inventory, load_inventory) from std::cout, you can snap a full Qt 6 desktop window right on top of the exact same C++ core with zero rewritten business rules.",
+        bullets: [
+          "Sketch a desktop wireframe first: Entry Bar at top, QTableWidget in the centre, Action Bar below, and Live Status Bar at the bottom.",
+          "Convert cleanly between std::string and Qt Unicode strings using QString::fromStdString() and .toStdString().",
+        ],
+      },
+      {
+        heading: "Single source of truth and safe table selection",
+        body: "Keep std::vector<Product> stock as your single source of truth in RAM, and centralise all screen redraws inside one refresh_ui() helper. Lock direct cell edits with NoEditTriggers so clerks always go through validated Product methods, and guard table->currentRow() against -1 (no row selected).",
+        bullets: [
+          "Every button click follows four crisp steps: Signal emitted -> Validate Product model -> Refresh UI table and status bar -> Save CSV.",
+          "Display clear QMessageBox alerts if a clerk tries to sell from 0 stock or clicks Sell without selecting a row.",
+        ],
+      },
+      {
+        heading: "Packaging real desktop apps with CMake and windeployqt",
+        body: "Add WIN32 to add_executable(inventory_gui WIN32 inventory_gui.cpp) in CMakeLists.txt to hide the extra black console window on Windows. Build in Release mode and run windeployqt (or macdeployqt / linuxdeployqt) to bundle required Qt libraries into a standalone folder ready for any shop or office computer.",
+        callout: "Your C++ desktop executable runs at full native speed offline with persistent CSV storage.",
+      },
+    ],
+    labPrompt: "Run and verify the live Smart Inventory Desktop Controller core: deduct sold stock with zero-stock protection, calculate total Naira valuation, and count low-stock alerts (< 10 units).",
+    starterCode: `#include <iomanip>
+#include <iostream>
+#include <string>
+#include <vector>
+
+class Product {
+private:
+    std::string sku_;
+    std::string name_;
+    int quantity_;
+    double unit_price_;
+
+public:
+    Product(std::string sku, std::string name, int qty, double price)
+        : sku_(sku), name_(name),
+          quantity_(qty >= 0 ? qty : 0),
+          unit_price_(price >= 0.0 ? price : 0.0) {}
+
+    const std::string& sku() const { return sku_; }
+    const std::string& name() const { return name_; }
+    int quantity() const { return quantity_; }
+    double stock_value() const { return quantity_ * unit_price_; }
+
+    bool sell(int count) {
+        if (count <= 0 || count > quantity_) return false;
+        quantity_ -= count;
+        return true;
+    }
+};
+
+int main() {
+    std::vector<Product> stock = {
+        Product("SKU-101", "USB-C Hub", 15, 24500.00),
+        Product("SKU-102", "Wireless Mouse", 8, 18000.00)
+    };
+    stock[0].sell(2);
+    double total = 0.0;
+    int low_alerts = 0;
+    for (const Product& p : stock) {
+        total += p.stock_value();
+        if (p.quantity() < 10) ++low_alerts;
+    }
+    std::cout << std::fixed << std::setprecision(2);
+    std::cout << "Total Valuation: NGN " << total << std::endl;
+    std::cout << "Low-Stock Alerts: " << low_alerts << std::endl;
+    return 0;
+}
+`,
+    labChecks: [
+      { id: 'w16-c1', label: 'Encapsulates Product with sell() stock guard', hint: 'Keep private fields and count > quantity_ check.', verify: (c) => c.includes('class Product') && c.includes('sell(') },
+      { id: 'w16-c2', label: 'Prints Total Valuation NGN 462500.00 after selling 2 hubs', hint: '13 * 24500 + 8 * 18000 = 318500 + 144000 = 462500.00.', verify: (_c, out) => out.includes('462500.00') },
+      { id: 'w16-c3', label: 'Reports 1 Low-Stock Alert (< 10 units)', hint: 'Wireless Mouse has 8 units (< 10).', verify: (_c, out) => out.includes('Low-Stock Alerts: 1') },
+    ],
+    quizzes: [
+      {
+        id: 'w16-q1',
+        question: 'Why did Chapter 14 separate Product, compute_total_valuation, and save_inventory from std::cout?',
+        options: [
+          'So the exact same business logic and CSV storage can power both a console tool and a Qt desktop GUI without rewriting core rules.',
+          'Because C++ forbids using std::cout and std::vector in the same program.',
+          'Because Qt cannot display numbers computed in C++.',
+          'To make the program run slower.',
+        ],
+        correctIndex: 0,
+        explanation: 'Separating presentation (Layer 1) from services, models, and persistence (Layers 2 to 4) lets you swap a CLI for a GUI cleanly.',
+      },
+      {
+        id: 'w16-q2',
+        question: 'What does table->currentRow() return when a clerk clicks "Sell 1 Selected" before highlighting any row?',
+        options: ['0', '1', '-1', 'stock.size()'],
+        correctIndex: 2,
+        explanation: 'Qt returns -1 when no row is selected. Always check if (row < 0 || row >= static_cast<int>(stock.size())) before indexing your vector.',
+      },
+      {
+        id: 'w16-q3',
+        question: 'Why should a desktop app keep std::vector<Product> as its single source of truth and redraw QTableWidget via refresh_ui()?',
+        options: [
+          'It guarantees the table cells and status bar totals can never drift out of sync with validated memory objects.',
+          'QTableWidget can only hold 2 rows.',
+          'std::vector automatically draws buttons on screen.',
+          'refresh_ui() replaces CMake.',
+        ],
+        correctIndex: 0,
+        explanation: 'Driving every UI redraw from one validated model vector eliminates stale totals and inconsistent state.',
+      },
+      {
+        id: 'w16-q4',
+        question: 'What is the purpose of running windeployqt on your Release build executable on Windows?',
+        options: [
+          'It deletes your source code.',
+          'It automatically bundles the required Qt shared DLL libraries beside your .exe so end users can run the app on any Windows PC.',
+          'It converts C++ into Python.',
+          'It checks for missing semicolons.',
+        ],
+        correctIndex: 1,
+        explanation: 'windeployqt copies all required Qt runtime DLLs and platform plugins into your release folder so end users do not need Qt installed.',
+      },
+    ],
+    proofNote: 'Shipping a real-world C++ desktop application unites 4-layer architecture, single-source-of-truth UI updates, persistent CSV storage, and clean Release packaging.',
+  },
 };

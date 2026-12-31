@@ -34,7 +34,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSelectView }) => {
       return `| Week ${String(w.week).padStart(2, '0')} | ${w.shortTitle} | ${labAssScore} | ${demoChecks} | ${quiz} |`;
     }).join('\n');
 
-    const md = `# Discrete Mathematics — Course Assessment Transcript
+    const md = `# COS 201 — Computer Programming I (C++17) Transcript
 
 - **Course:** ${COURSE_INFO.title}
 - **Student Name:** ${state.studentName.trim() || 'Student'}
@@ -75,7 +75,7 @@ ${rows}
             {COURSE_INFO.level}
           </span>
           <span className="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20">
-            14 Weeks · Offline Instant C++17 Sandbox
+            16 Weeks · Offline Instant C++17 Sandbox
           </span>
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
@@ -85,8 +85,8 @@ ${rows}
           Develop computational thinking and independent software engineering skills through
           portable C++17. Progress from algorithms, flowcharts, types, and control flow to modular
           functions, std::vector, strings, safe memory use, encapsulated classes, file persistence,
-          exceptions, and runtime polymorphism — with interactive trace animations and auto-graded
-          C++17 laboratories that run offline on phones and laptops.
+          exceptions, runtime polymorphism, and real-world desktop GUI applications with Qt 6
+          Widgets, interactive trace animations, and auto-graded C++17 laboratories.
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
           <button

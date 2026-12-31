@@ -385,4 +385,54 @@ export const CONCEPT_DIAGRAMS: Record<number, [Diagram, Diagram, Diagram]> = {
       ],
     },
   ],
+  15: [
+    {
+      title: "Event-driven GUI execution cycle",
+      caption: "Unlike console programs, a desktop window stays alive inside app.exec() reacting to user events.",
+      steps: ["Show QWidget window", "Wait inside app.exec()", "User clicks QPushButton", "Run connected C++ slot"],
+    },
+    {
+      title: "Signals and slots wiring",
+      caption: "QObject::connect links a widget signal cleanly to a C++ calculation slot.",
+      headers: ["Component", "Role in Qt 6 GUI"],
+      rows: [
+        ["QPushButton::clicked", "Signal emitted when user clicks button"],
+        ["QObject::connect", "Wires signal to slot safely at compile time"],
+        ["Lambda / Slot function", "Validates input, computes VAT, updates QLabel"],
+      ],
+    },
+    {
+      title: "Choosing a responsive layout manager",
+      caption: "Layout managers keep windows crisp across every screen resolution.",
+      headers: ["Layout Class", "Arrangement"],
+      rows: [
+        ["QVBoxLayout", "Stacks widgets top to bottom"],
+        ["QHBoxLayout", "Lines widgets up side by side"],
+        ["QFormLayout", "Aligns label and input field pairs"],
+      ],
+    },
+  ],
+  16: [
+    {
+      title: "Four-layer desktop GUI reuse",
+      caption: "Swap only Layer 1 while reusing Layers 2, 3, and 4 untouched from Chapter 14.",
+      steps: ["Layer 1: Qt 6 Widgets", "Layer 2: Valuation Services", "Layer 3: Product Class", "Layer 4: CSV Persistence"],
+    },
+    {
+      title: "Click-to-disk safety pipeline",
+      caption: "Every table button action validates selection, updates the model, redraws UI, and saves CSV.",
+      headers: ["Step", "Guard / Action"],
+      rows: [
+        ["1. Selection check", "Reject row < 0 (no row highlighted)"],
+        ["2. Model invariant", "stock[row].sell(1) prevents negative stock"],
+        ["3. UI sync", "refresh_ui() redraws table and Naira totals"],
+        ["4. Persistence", "save_inventory() writes inventory_gui.csv"],
+      ],
+    },
+    {
+      title: "Desktop deployment toolchain",
+      caption: "Package your native C++ executable so end users can run it offline without installing Qt.",
+      steps: ["CMakeLists.txt (WIN32)", "Release build", "windeployqt DLL bundle", "Ship standalone folder"],
+    },
+  ],
 };
