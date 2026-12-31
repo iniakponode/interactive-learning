@@ -33,41 +33,68 @@ export interface CppGraderPayload {
 }
 
 /**
- * Lightweight, 100% Offline In-Browser C++17 Transpiler & Execution Sandbox.
- * Designed for COS 201 — Computer Programming I (C++17) so students on phones
- * in low-connectivity environments can compile, trace, and auto-grade C++17
- * instantaneously (<5 ms) with zero external WASM downloads.
+ * Lesson-aligned C++17 Syntax Validator (COS 201 Weeks 1–14).
+ * Catches real C++17 syntax errors that JavaScript's permissive transpilation (ASI,
+ * untyped expressions, etc.) would otherwise silently accept, reporting exact line numbers.
  */
-export function transpileCpp17ToJs(rawCode: string): { js: string; error?: string } {
-  // 1. Balance check for braces and parentheses (ignoring comments & strings)
+export function validateCpp17Syntax(rawCode: string): string | null {
   let inLineComment = false;
   let inBlockComment = false;
+  let blockCommentStartLine = 1;
   let inStr: string | null = null;
+  let strStartLine = 1;
   let braceDepth = 0;
   let parenDepth = 0;
+  let bracketDepth = 0;
+  let lineNo = 1;
+
+  // Build a comment-stripped, string-masked copy with identical line numbers
+  let masked = '';
 
   for (let i = 0; i < rawCode.length; i++) {
     const ch = rawCode[i];
     const next = rawCode[i + 1];
+
     if (inLineComment) {
-      if (ch === '\n') inLineComment = false;
+      if (ch === '\n') {
+        inLineComment = false;
+        lineNo++;
+        masked += '\n';
+      }
       continue;
     }
     if (inBlockComment) {
-      if (ch === '*' && next === '/') {
+      if (ch === '\n') {
+        lineNo++;
+        masked += '\n';
+      } else if (ch === '*' && next === '/') {
         inBlockComment = false;
         i++;
+        masked += ' ';
       }
       continue;
     }
     if (inStr) {
       if (ch === '\\') {
+        if (next === '\n') {
+          lineNo++;
+          masked += '\n';
+        }
         i++;
         continue;
       }
-      if (ch === inStr) inStr = null;
+      if (ch === '\n') {
+        return `Line ${strStartLine}: Syntax Error: unterminated ${inStr === '"' ? 'string' : 'character'} literal.`;
+      }
+      if (ch === inStr) {
+        inStr = null;
+        masked += ch;
+      } else {
+        masked += ' ';
+      }
       continue;
     }
+
     if (ch === '/' && next === '/') {
       inLineComment = true;
       i++;
@@ -75,22 +102,208 @@ export function transpileCpp17ToJs(rawCode: string): { js: string; error?: strin
     }
     if (ch === '/' && next === '*') {
       inBlockComment = true;
+      blockCommentStartLine = lineNo;
       i++;
       continue;
     }
     if (ch === '"' || ch === "'") {
+      if (ch === "'" && next === "'") {
+        return `Line ${lineNo}: Syntax Error: empty character literal ''.`;
+      }
       inStr = ch;
+      strStartLine = lineNo;
+      masked += ch;
       continue;
     }
+
     if (ch === '{') braceDepth++;
-    else if (ch === '}') braceDepth--;
-    else if (ch === '(') parenDepth++;
-    else if (ch === ')') parenDepth--;
-    if (braceDepth < 0) return { js: '', error: "Syntax Error: unexpected '}' with no matching '{'." };
-    if (parenDepth < 0) return { js: '', error: "Syntax Error: unexpected ')' with no matching '('." };
+    else if (ch === '}') {
+      braceDepth--;
+      if (braceDepth < 0) return `Line ${lineNo}: Syntax Error: unexpected '}' with no matching '{'.`;
+    } else if (ch === '(') parenDepth++;
+    else if (ch === ')') {
+      parenDepth--;
+      if (parenDepth < 0) return `Line ${lineNo}: Syntax Error: unexpected ')' with no matching '('.`;
+    } else if (ch === '[') bracketDepth++;
+    else if (ch === ']') {
+      bracketDepth--;
+      if (bracketDepth < 0) return `Line ${lineNo}: Syntax Error: unexpected ']' with no matching '['.`;
+    }
+
+    if (ch === '\n') lineNo++;
+    masked += ch;
   }
-  if (braceDepth !== 0) return { js: '', error: "Syntax Error: unclosed '{' — check your function or block braces." };
-  if (parenDepth !== 0) return { js: '', error: "Syntax Error: unclosed '(' — check your parentheses." };
+
+  if (inBlockComment) {
+    return `Line ${blockCommentStartLine}: Syntax Error: unterminated block comment '/*' (missing '*/').`;
+  }
+  if (inStr) {
+    return `Line ${strStartLine}: Syntax Error: unterminated ${inStr === '"' ? 'string' : 'character'} literal.`;
+  }
+  if (braceDepth !== 0) return "Syntax Error: unclosed '{' — check your function or block braces.";
+  if (parenDepth !== 0) return "Syntax Error: unclosed '(' — check your parentheses.";
+  if (bracketDepth !== 0) return "Syntax Error: unclosed '[' — check your array or index brackets.";
+
+  const hasUsingStd = /\busing\s+namespace\s+std\s*;/.test(masked);
+  const lines = masked.split('\n');
+
+  // Track class/struct/enum definitions to ensure they end with '};'
+  const typeBlockBraceStack: Array<{ kind: string; line: number; depth: number }> = [];
+  let runningDepth = 0;
+
+  for (let idx = 0; idx < lines.length; idx++) {
+    const ln = idx + 1;
+    const trimmed = lines[idx].trim();
+    if (!trimmed) continue;
+
+    // 1. Preprocessor directives (Week 1)
+    if (trimmed.startsWith('#')) {
+      if (/^#\s*include\b/.test(trimmed)) {
+        if (!/^#\s*include\s*(?:<[^<>]+>|"[^"]+")\s*$/.test(trimmed)) {
+          return `Line ${ln}: Syntax Error: malformed #include directive — use '#include <iostream>' or '#include "header.h"'.`;
+        }
+      }
+      continue;
+    }
+
+    // 2. using namespace std without semicolon (Week 1)
+    if (/^using\s+namespace\s+\w+\s*$/.test(trimmed)) {
+      return `Line ${ln}: Syntax Error: expected ';' after 'using namespace ...'.`;
+    }
+
+    // 3. Invalid JS / Python operators accidentally used in C++17 (Weeks 3–5)
+    if (/===|!==/.test(trimmed)) {
+      return `Line ${ln}: Syntax Error: C++17 uses '==' and '!=' (not JavaScript '===' / '!==').`;
+    }
+    if (/\*\*/.test(trimmed)) {
+      return `Line ${ln}: Syntax Error: C++17 has no '**' power operator — use 'std::pow(a, b)' from <cmath>.`;
+    }
+
+    // 4. Reversed stream operators (Weeks 1, 4)
+    if (/\b(?:std::)?(?:cout|cerr)\s*>>/.test(trimmed)) {
+      return `Line ${ln}: Syntax Error: use '<<' (insertion) with cout/cerr, not '>>'.`;
+    }
+    if (/\b(?:std::)?cin\s*<</.test(trimmed)) {
+      return `Line ${ln}: Syntax Error: use '>>' (extraction) with cin, not '<<'.`;
+    }
+    if (/\b(?:std::)?(?:cout|cerr)\s*<<\s*;/.test(trimmed)) {
+      return `Line ${ln}: Syntax Error: expected expression after '<<' before ';'.`;
+    }
+
+    // 5. Unqualified std::cout / cin / cerr / endl without 'using namespace std;' (Weeks 1, 4)
+    if (!hasUsingStd) {
+      const bareStdMatch = trimmed.match(/(?<!std::)(?<!\.)(?<!->)\b(cout|cin|cerr|endl)\b/);
+      if (bareStdMatch) {
+        const sym = bareStdMatch[1];
+        return `Line ${ln}: Syntax Error: '${sym}' was not declared in this scope — use 'std::${sym}' or add 'using namespace std;'.`;
+      }
+    }
+
+    // 6. Control-flow syntax errors (Weeks 5–6): missing parens or Python colons
+    if (/^(?:else\s+)?if\s+(?!\()/.test(trimmed)) {
+      return `Line ${ln}: Syntax Error: expected '(' after 'if' — C++ requires 'if (condition)'.`;
+    }
+    if (/^while\s+(?!\()/.test(trimmed)) {
+      return `Line ${ln}: Syntax Error: expected '(' after 'while' — C++ requires 'while (condition)'.`;
+    }
+    if (/^for\s+(?!\()/.test(trimmed)) {
+      return `Line ${ln}: Syntax Error: expected '(' after 'for' — C++ requires 'for (...)'.`;
+    }
+    if (/^switch\s+(?!\()/.test(trimmed)) {
+      return `Line ${ln}: Syntax Error: expected '(' after 'switch' — C++ requires 'switch (expr)'.`;
+    }
+    if (/^(?:(?:else\s+)?if|while|for|switch)\s*\([^)]*\)\s*:/.test(trimmed) || /^else\s*:/.test(trimmed)) {
+      return `Line ${ln}: Syntax Error: unexpected ':' — C++ uses '{ ... }' blocks, not Python colons.`;
+    }
+    if (/^int\s+main\s*\{/.test(trimmed)) {
+      return `Line ${ln}: Syntax Error: expected '()' after 'main' — write 'int main() {'.`;
+    }
+    // Classic beginner error: commas instead of semicolons in for-loop header
+    const forHeader = trimmed.match(/^for\s*\(([^)]*)\)/);
+    if (forHeader) {
+      const inside = forHeader[1];
+      if (!inside.includes(':') && !inside.includes(';') && (inside.match(/,/g) || []).length >= 2) {
+        return `Line ${ln}: Syntax Error: 'for' loop header requires semicolons ';' (e.g., 'for (int i = 0; i < n; ++i)'), not commas.`;
+      }
+    }
+
+    // 7. Track class/struct/enum blocks requiring trailing '};' (Weeks 11, 13)
+    const typeDecl = trimmed.match(/^(class|struct|enum(?:\s+class)?)\s+\w+/);
+    if (typeDecl && !trimmed.endsWith(';')) {
+      typeBlockBraceStack.push({ kind: typeDecl[1], line: ln, depth: runningDepth + 1 });
+    }
+
+    const openCount = (trimmed.match(/\{/g) || []).length;
+    const closeCount = (trimmed.match(/\}/g) || []).length;
+    const depthBefore = runningDepth;
+    runningDepth += openCount - closeCount;
+
+    if (closeCount > 0 && typeBlockBraceStack.length > 0) {
+      const top = typeBlockBraceStack[typeBlockBraceStack.length - 1];
+      if (depthBefore >= top.depth && runningDepth < top.depth) {
+        typeBlockBraceStack.pop();
+        if (!/\}\s*;\s*$/.test(trimmed)) {
+          return `Line ${ln}: Syntax Error: expected ';' after closing '}' of ${top.kind} definition (started on line ${top.line}).`;
+        }
+      }
+    }
+
+    // 8. Missing semicolon check on complete C++ statements (Weeks 1–14)
+    const nextTrimmed = (() => {
+      for (let j = idx + 1; j < lines.length; j++) {
+        const nt = lines[j].trim();
+        if (nt && !nt.startsWith('#')) return nt;
+      }
+      return '';
+    })();
+
+    const endsWithExemptToken =
+      /[;{}]$/.test(trimmed) ||
+      /^(?:public|private|protected)\s*:$/.test(trimmed) ||
+      /^case\b.*:$/.test(trimmed) ||
+      /^default\s*:$/.test(trimmed) ||
+      /^(?:else|try|do)$/.test(trimmed) ||
+      /^(?:(?:else\s+)?if|for|while|switch|catch)\s*\([^)]*\)$/.test(trimmed) ||
+      /^(?:class|struct|enum(?:\s+class)?)\s+\w+/.test(trimmed) ||
+      /[,+\-*/%&|^?:=([]$/.test(trimmed) ||
+      /(?:<<|>>|&&|\|\||->)$/.test(trimmed) ||
+      // Function signature spanning line before '{' on next line
+      (/^[\w:<>&*\s]+\s+\w+\s*\([^;]*\)\s*(?:const|override)?$/.test(trimmed) && nextTrimmed.startsWith('{')) ||
+      // Multi-line constructor initializer list (e.g. `: x(x), y(y)`)
+      /^:\s*\w+\s*\(/.test(trimmed) ||
+      // Next line continues the current expression/chain
+      /^(?:\{|<<|>>|\.|->|\?|:|&&|\|\||\))/.test(nextTrimmed);
+
+    if (!endsWithExemptToken) {
+      // Check if this line is a recognizable C++ statement that MUST end with ';'
+      const looksLikeStatement =
+        /^(?:return|break|continue|throw|delete|using)\b/.test(trimmed) ||
+        /^(?:const|constexpr)?\s*(?:unsigned\s+)?(?:int|long\s+long|long|double|float|char|bool|auto|size_t|(?:std::)?string|(?:std::)?vector\s*<[^>]+>|(?:std::)?array\s*<[^>]+>|(?:std::)?ifstream|(?:std::)?ofstream)\b/.test(trimmed) ||
+        /^(?:std::)?(?:cout|cerr|cin)\b/.test(trimmed) ||
+        /^[A-Za-z_]\w*(?:\s*(?:\.|->)\s*\w+|\s*\[[^\]]*\])*\s*(?:\+\+|--|\+=|-=|\*=|\/=|%=|=|\()/.test(trimmed) ||
+        /^(?:\+\+|--)\s*[A-Za-z_]\w*/.test(trimmed);
+
+      if (looksLikeStatement) {
+        return `Line ${ln}: Syntax Error: expected ';' at end of statement.`;
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Lightweight, 100% Offline In-Browser C++17 Transpiler & Execution Sandbox.
+ * Designed for COS 201 — Computer Programming I (C++17) so students on phones
+ * in low-connectivity environments can compile, trace, and auto-grade C++17
+ * instantaneously (<5 ms) with zero external WASM downloads.
+ */
+export function transpileCpp17ToJs(rawCode: string): { js: string; error?: string } {
+  // 1. Run lesson-aligned C++17 syntax validation before transpiling
+  const syntaxError = validateCpp17Syntax(rawCode);
+  if (syntaxError) {
+    return { js: '', error: syntaxError };
+  }
 
   let code = rawCode;
 
